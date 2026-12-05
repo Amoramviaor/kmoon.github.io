@@ -43,7 +43,6 @@
       overflow-x: hidden;
     }
 
-    /* Custom Scrollbars */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -59,7 +58,6 @@
       background: #43435e;
     }
 
-    /* Opening Curtain Animation */
     #curtain-overlay {
       position: fixed;
       inset: 0;
@@ -129,7 +127,6 @@
       transform: scale(0.92);
     }
 
-    /* Poster Wall Backdrop */
     .poster-wall {
       position: absolute;
       inset: -12%;
@@ -174,7 +171,6 @@
       z-index: 2;
     }
 
-    /* Auto-hiding Player Overlay Controls */
     .player-wrapper:hover .player-hud,
     .player-wrapper.show-hud .player-hud {
       opacity: 1;
@@ -187,7 +183,6 @@
       transition: opacity 0.28s ease;
     }
 
-    /* Subtle pulse for live badge */
     @keyframes livePulse {
       0%, 100% { box-shadow: 0 0 0 0 rgba(229, 9, 20, 0.7); }
       50% { box-shadow: 0 0 0 7px rgba(229, 9, 20, 0); }
@@ -200,9 +195,7 @@
 </head>
 <body class="bg-obsidian text-zinc-100 antialiased selection:bg-crimson selection:text-white min-h-screen">
 
-  <!-- ===================================================================== -->
-  <!-- 1. OPENING CURTAIN PRELOADER ("K-MOON")                              -->
-  <!-- ===================================================================== -->
+  <!-- 1. OPENING CURTAIN PRELOADER ("K-MOON") -->
   <div id="curtain-overlay" aria-hidden="true">
     <div class="curtain-panel curtain-left"></div>
     <div class="curtain-panel curtain-right"></div>
@@ -230,21 +223,15 @@
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- TOAST / NOTIFICATION BANNER                                           -->
-  <!-- ===================================================================== -->
+  <!-- TOAST / NOTIFICATION BANNER -->
   <div id="toast-container" class="fixed top-4 right-4 z-[90] flex flex-col gap-2 max-w-sm w-full px-3 sm:px-0 pointer-events-none"></div>
 
-  <!-- ===================================================================== -->
-  <!-- 2. ENTRY / LOGIN / REGISTER SCREEN WITH MOVIE POSTER BACKDROP        -->
-  <!-- ===================================================================== -->
+  <!-- 2. ENTRY / LOGIN / REGISTER SCREEN WITH MOVIE POSTER BACKDROP -->
   <section id="auth-screen" class="relative min-h-screen w-full flex flex-col justify-between overflow-hidden bg-obsidian">
-    <!-- Netflix-style movie poster mosaic backdrop -->
     <div id="poster-wall" class="poster-wall"></div>
     <div class="absolute inset-0 bg-gradient-to-b from-black/80 via-black/70 to-obsidian pointer-events-none"></div>
     <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(229,9,20,0.14),transparent_65%)] pointer-events-none"></div>
 
-    <!-- Top Header: Brand & Multi-Language Selector (TR / EN / RU / KA) -->
     <header class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-crimson to-rose-800 flex items-center justify-center font-black text-lg text-white shadow-lg shadow-crimson/30">
@@ -256,7 +243,6 @@
         </div>
       </div>
 
-      <!-- Language Selector -->
       <div class="flex items-center gap-1.5 bg-black/75 backdrop-blur-md p-1 rounded-xl border border-white/15">
         <span class="text-xs text-zinc-400 px-2 hidden sm:inline" data-i18n="language">Dil</span>
         <button type="button" data-lang="tr" class="lang-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">🇹🇷 TR</button>
@@ -266,7 +252,6 @@
       </div>
     </header>
 
-    <!-- Main Auth Card -->
     <main class="relative z-10 flex-1 flex items-center justify-center px-4 py-6">
       <div class="w-full max-w-xl bg-charcoal/92 backdrop-blur-xl border border-white/12 rounded-3xl shadow-2xl p-5 sm:p-8">
         <div class="text-center mb-6">
@@ -276,7 +261,6 @@
           </p>
         </div>
 
-        <!-- Auth Mode Tabs: Member Login / Register / Guest / Admin -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-obsidian/90 p-1.5 rounded-2xl border border-white/10 mb-6">
           <button type="button" id="tab-member-login" class="auth-tab py-2.5 px-2 rounded-xl text-xs font-bold transition cursor-pointer" data-i18n="memberLogin">
             Üye Girişi
@@ -292,7 +276,6 @@
           </button>
         </div>
 
-        <!-- Panel 1: Member Login -->
         <form id="form-member-login" class="auth-panel space-y-4">
           <div>
             <label class="block text-xs font-semibold text-zinc-300 mb-1.5" data-i18n="emailOrUsername">E-posta veya Kullanıcı Adı</label>
@@ -323,7 +306,6 @@
           </button>
         </form>
 
-        <!-- Panel 2: Member Register -->
         <form id="form-member-register" class="auth-panel hidden space-y-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
@@ -376,7 +358,6 @@
           </button>
         </form>
 
-        <!-- Panel 3: Guest Login -->
         <form id="form-guest" class="auth-panel hidden space-y-4">
           <div>
             <label class="block text-xs font-semibold text-zinc-300 mb-1.5" data-i18n="guestNickname">Misafir Adı</label>
@@ -400,7 +381,6 @@
           </button>
         </form>
 
-        <!-- Panel 4: Strict Admin Login (Admin / Z@pevo58) -->
         <form id="form-admin" class="auth-panel hidden space-y-4">
           <div class="flex items-center gap-2.5 p-3 rounded-xl bg-gold/10 border border-gold/30 text-gold text-xs">
             <span class="font-bold">🛡️</span>
@@ -446,11 +426,8 @@
     </footer>
   </section>
 
-  <!-- ===================================================================== -->
-  <!-- 3. ROOM SELECTION SCREEN (3 OPTIONS AFTER LOGIN)                      -->
-  <!-- ===================================================================== -->
+  <!-- 3. ROOM SELECTION SCREEN -->
   <section id="room-screen" class="hidden min-h-screen w-full bg-obsidian flex flex-col justify-between">
-    <!-- Top Bar -->
     <header class="w-full border-b border-white/10 bg-charcoal/80 backdrop-blur-md">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -462,7 +439,6 @@
         </div>
 
         <div class="flex items-center gap-2">
-          <!-- Language switcher inside room lobby too -->
           <div class="flex items-center gap-1 bg-obsidian p-1 rounded-xl border border-white/10">
             <button type="button" data-lang="tr" class="lang-btn px-2 py-1 rounded-lg text-xs font-bold cursor-pointer">TR</button>
             <button type="button" data-lang="en" class="lang-btn px-2 py-1 rounded-lg text-xs font-bold cursor-pointer">EN</button>
@@ -491,7 +467,6 @@
       </div>
     </header>
 
-    <!-- 3 Room Options Grid -->
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 flex flex-col justify-center">
       <div class="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
         <h2 class="text-2xl sm:text-4xl font-black text-white tracking-tight" data-i18n="chooseRoomTitle">Bir Oda Seçin veya Oluşturun</h2>
@@ -501,7 +476,6 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <!-- Option 1: Create New Room -->
         <div class="bg-charcoal border border-white/12 hover:border-crimson/50 rounded-3xl p-6 flex flex-col justify-between transition shadow-xl">
           <div>
             <div class="w-12 h-12 rounded-2xl bg-crimson/15 border border-crimson/30 text-crimson flex items-center justify-center text-xl font-black mb-4">
@@ -542,7 +516,6 @@
           </button>
         </div>
 
-        <!-- Option 2: Join by Room Code -->
         <div class="bg-charcoal border border-white/12 hover:border-sky-400/50 rounded-3xl p-6 flex flex-col justify-between transition shadow-xl">
           <div>
             <div class="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-400/30 text-sky-400 flex items-center justify-center text-xl font-black mb-4">
@@ -577,7 +550,6 @@
           </button>
         </div>
 
-        <!-- Option 3: Direct Connect to Fixed Admin Room -->
         <div class="bg-gradient-to-b from-charcoal to-[#19150c] border border-gold/40 rounded-3xl p-6 flex flex-col justify-between transition shadow-xl relative overflow-hidden">
           <div>
             <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gold/15 border border-gold/30 text-gold text-[11px] font-bold mb-4">
@@ -616,14 +588,10 @@
     </main>
   </section>
 
-  <!-- ===================================================================== -->
-  <!-- 4. MAIN WATCH PARTY & LIVE BROADCAST ROOM                             -->
-  <!-- ===================================================================== -->
+  <!-- 4. MAIN WATCH PARTY & LIVE BROADCAST ROOM -->
   <section id="watch-screen" class="hidden min-h-screen w-full bg-obsidian flex flex-col">
-    <!-- Top Navigation Bar -->
     <header class="sticky top-0 z-40 w-full bg-charcoal/95 backdrop-blur-md border-b border-white/10">
       <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-        <!-- Left: Brand + Room Info -->
         <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <div class="w-9 h-9 rounded-xl bg-crimson flex items-center justify-center font-black text-white shrink-0">K</div>
           <div class="min-w-0">
@@ -632,19 +600,17 @@
               <span id="active-room-code" class="font-mono text-[11px] px-2 py-0.5 rounded-md bg-white/10 text-zinc-300 shrink-0">KMOON-ADMIN-MAIN</span>
             </div>
             <div class="flex items-center gap-2 text-[11px] text-zinc-400">
-            <span class="inline-flex items-center gap-1.5 text-emerald-400 font-semibold">
-              <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
-              <span id="sync-status-label" data-i18n="liveConnected">Bağlı</span>
-            </span>
-            <span>•</span>
-            <span id="current-user-summary" class="truncate"></span>
-          </div>
+              <span class="inline-flex items-center gap-1.5 text-emerald-400 font-semibold">
+                <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+                <span id="sync-status-label" data-i18n="liveConnected">Bağlı</span>
+              </span>
+              <span>•</span>
+              <span id="current-user-summary" class="truncate"></span>
+            </div>
           </div>
         </div>
 
-        <!-- Right: Controls, Language, Profile, Switch Room -->
         <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-          <!-- Compact Language Selector -->
           <div class="flex items-center gap-0.5 bg-obsidian p-1 rounded-xl border border-white/10">
             <button type="button" data-lang="tr" class="lang-btn px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer">TR</button>
             <button type="button" data-lang="en" class="lang-btn px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer">EN</button>
@@ -652,7 +618,6 @@
             <button type="button" data-lang="ka" class="lang-btn px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer">KA</button>
           </div>
 
-          <!-- Reset Broadcast Button (Visible to Admin / Moderator) -->
           <button
             type="button"
             id="reset-broadcast-btn"
@@ -662,7 +627,6 @@
             Yayını Sıfırla
           </button>
 
-          <!-- Member Profile & Watch Stats Button -->
           <button
             type="button"
             id="open-profile-btn"
@@ -684,7 +648,6 @@
       </div>
     </header>
 
-    <!-- Mobile Panel Switcher (Viewers / Chat / Broadcast & Queue) -->
     <div class="lg:hidden grid grid-cols-3 gap-1 p-2 bg-charcoal border-b border-white/10">
       <button type="button" data-mobile-tab="stage" class="mobile-tab py-2 rounded-xl text-xs font-bold bg-crimson text-white cursor-pointer" data-i18n="tabBroadcast">
         Yayın
@@ -697,15 +660,10 @@
       </button>
     </div>
 
-    <!-- Main 3-Column Workspace -->
     <div class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
-      <!-- LEFT / CENTER: Video Stage, Source Studio & Queue (7 cols on desktop) -->
       <div id="col-stage" class="lg:col-span-7 space-y-4">
-
-        <!-- Cinema Video & Screen Stage -->
         <div id="player-container" class="player-wrapper relative w-full aspect-video bg-black rounded-2xl overflow-hidden border border-white/12 shadow-2xl">
-          <!-- Top-left live indicator -->
           <div class="absolute top-3 left-3 z-20 flex items-center gap-2">
             <span id="live-badge" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-crimson text-white text-[11px] font-extrabold tracking-wider uppercase shadow">
               <span class="w-2 h-2 rounded-full bg-white live-dot"></span>
@@ -716,7 +674,6 @@
             </span>
           </div>
 
-          <!-- Dynamic Media Viewport (HTML5 Video, Screen Stream, or Embed Iframe) -->
           <div id="media-viewport" class="w-full h-full flex items-center justify-center bg-gradient-to-b from-[#12121b] to-black relative">
             <video
               id="main-video-player"
@@ -732,7 +689,6 @@
               allowfullscreen
             ></iframe>
 
-            <!-- Idle / Waiting Screen -->
             <div id="idle-stage" class="text-center px-6 py-8 max-w-md">
               <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-3xl">
                 🎬
@@ -744,7 +700,6 @@
             </div>
           </div>
 
-          <!-- Audio Warning Banner if Screen Share has no system audio track -->
           <div id="screen-audio-warning" class="hidden absolute top-14 left-3 right-3 z-20 p-2.5 rounded-xl bg-amber-950/90 border border-amber-400/50 text-amber-200 text-xs flex items-center justify-between gap-2">
             <span data-i18n="screenAudioTip">
               İpucu: Ekran paylaşırken pencere/sekme/sistem sesini paylaşmayı seçtiğinizden emin olun (Chrome/Edge'de "Sekme/Sistem sesini paylaş" kutusunu işaretleyin).
@@ -752,7 +707,6 @@
             <button type="button" id="dismiss-audio-warning" class="px-2 py-0.5 rounded bg-amber-400/20 text-amber-100 font-bold shrink-0 cursor-pointer">✕</button>
           </div>
 
-          <!-- Auto-Hiding Collapsible Fullscreen & Volume HUD (Not permanently visible) -->
           <div class="player-hud absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/90 via-black/55 to-transparent p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <button
@@ -766,7 +720,6 @@
               <span id="hud-now-playing" class="text-xs font-semibold text-zinc-200 truncate max-w-[180px] sm:max-w-xs"></span>
             </div>
 
-            <!-- Collapsible Volume & Fullscreen Controls -->
             <div class="flex items-center gap-2">
               <button
                 type="button"
@@ -801,9 +754,6 @@
           </div>
         </div>
 
-        <!-- =============================================================== -->
-        <!-- BROADCASTER STUDIO (ADMIN & MODERATOR CONTROLS)                 -->
-        <!-- =============================================================== -->
         <div id="broadcaster-studio" class="hidden bg-charcoal border border-white/12 rounded-2xl p-4 sm:p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
             <div>
@@ -816,7 +766,6 @@
               </p>
             </div>
 
-            <!-- Screen Share with Audio Button -->
             <div class="flex items-center gap-2">
               <button
                 type="button"
@@ -837,9 +786,7 @@
             </div>
           </div>
 
-          <!-- Source Input Modes: URL (Multi-Platform) vs Local File Upload -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <!-- Multi-Platform URL / Link -->
             <div class="bg-obsidian/80 border border-white/10 rounded-xl p-3.5 space-y-2.5">
               <label class="block text-xs font-bold text-zinc-200" data-i18n="urlSourceLabel">
                 Video Bağlantısı (YouTube, Vimeo, Twitch, Dailymotion, Odysee, Rumble, PeerTube, Rutube, VK, OK.ru, Yandex, Pornhub, xHamster, NoodleMagazine, ePorner vb.)
@@ -876,7 +823,6 @@
               </div>
             </div>
 
-            <!-- Local Video File from Computer or Phone -->
             <div class="bg-obsidian/80 border border-white/10 rounded-xl p-3.5 space-y-2.5">
               <label class="block text-xs font-bold text-zinc-200" data-i18n="localFileLabel">
                 Bilgisayar veya Telefondan Video Dosyası (Büyük Boyut Destekli)
@@ -912,10 +858,6 @@
           </div>
         </div>
 
-        <!-- =============================================================== -->
-        <!-- TV-STYLE BROADCAST QUEUE (ADMIN & MODERATOR ONLY)               -->
-        <!-- Viewers cannot see or access queue ("İzleyiciler kuyruğu göremezler") -->
-        <!-- =============================================================== -->
         <div id="queue-manager-card" class="hidden bg-charcoal border border-white/12 rounded-2xl p-4 sm:p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -941,10 +883,7 @@
         </div>
       </div>
 
-      <!-- RIGHT SIDEBAR: Chat & Viewers (5 cols on desktop) -->
       <div class="lg:col-span-5 space-y-4">
-
-        <!-- REAL-TIME CHAT BOX -->
         <div id="col-chat" class="bg-charcoal border border-white/12 rounded-2xl flex flex-col h-[480px] sm:h-[540px] overflow-hidden shadow-xl">
           <div class="px-4 py-3 border-b border-white/10 bg-surface/60 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
@@ -955,7 +894,6 @@
               </span>
             </div>
 
-            <!-- Admin Chat Restriction Toggle -->
             <button
               type="button"
               id="admin-toggle-chat-lock-btn"
@@ -966,15 +904,10 @@
             </button>
           </div>
 
-          <!-- Messages Stream -->
           <div id="chat-messages" class="flex-1 overflow-y-auto p-3.5 space-y-2.5"></div>
 
-          <!-- Emoji Picker Bar (Collapsible) -->
-          <div id="emoji-picker-bar" class="hidden px-3 py-2 bg-obsidian border-t border-white/10 flex flex-wrap gap-1.5">
-            <!-- Populated by JS -->
-          </div>
+          <div id="emoji-picker-bar" class="hidden px-3 py-2 bg-obsidian border-t border-white/10 flex flex-wrap gap-1.5"></div>
 
-          <!-- Chat Input Form -->
           <form id="chat-form" class="p-3 bg-obsidian/90 border-t border-white/10 flex items-center gap-2">
             <button
               type="button"
@@ -1001,7 +934,6 @@
           </form>
         </div>
 
-        <!-- VIEWERS LIST (Everyone sees everyone: Members & Guests + Admin/Mod controls) -->
         <div id="col-viewers" class="bg-charcoal border border-white/12 rounded-2xl p-4 shadow-xl">
           <div class="flex items-center justify-between mb-3">
             <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
@@ -1017,9 +949,7 @@
     </div>
   </section>
 
-  <!-- ===================================================================== -->
-  <!-- 5. MEMBER PROFILE & WATCH STATISTICS MODAL                            -->
-  <!-- ===================================================================== -->
+  <!-- 5. MEMBER PROFILE & WATCH STATISTICS MODAL -->
   <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-charcoal border border-white/15 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-5">
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
@@ -1027,7 +957,6 @@
         <button type="button" id="close-profile-modal" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer">✕</button>
       </div>
 
-      <!-- Avatar & Bio Editor -->
       <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4">
         <div class="relative shrink-0">
           <img
@@ -1071,7 +1000,6 @@
         </div>
       </div>
 
-      <!-- Watch Statistics Summary -->
       <div class="grid grid-cols-3 gap-3">
         <div class="bg-obsidian border border-white/10 rounded-2xl p-3 text-center">
           <span class="block text-[11px] text-zinc-400" data-i18n="statVideosWatched">İzlenen İçerik</span>
@@ -1087,7 +1015,6 @@
         </div>
       </div>
 
-      <!-- Watch History Table / List -->
       <div>
         <h4 class="text-xs font-extrabold uppercase tracking-wider text-zinc-400 mb-2" data-i18n="watchHistoryTitle">İzleme Geçmişi ve Takibi</h4>
         <div id="watch-history-list" class="space-y-2 max-h-52 overflow-y-auto"></div>
@@ -1095,9 +1022,7 @@
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- EDIT QUEUE ITEM MODAL (ADMIN & MODERATOR)                             -->
-  <!-- ===================================================================== -->
+  <!-- EDIT QUEUE ITEM MODAL -->
   <div id="edit-queue-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-charcoal border border-white/15 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
       <h3 class="text-base font-extrabold text-white" data-i18n="editQueueItemTitle">Kuyruk Öğesini Düzenle</h3>
@@ -1117,9 +1042,7 @@
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- FIREBASE v10 MODULAR SDK INITIALIZATION & REALTIME SYNC BRIDGE        -->
-  <!-- ===================================================================== -->
+  <!-- FIREBASE v10 MODULAR SDK INITIALIZATION & REALTIME SYNC BRIDGE -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics.js";
@@ -1219,7 +1142,6 @@
       return String(code || "KMOON-ADMIN-MAIN").replace(/[.#$[\]/]/g, "_");
     }
 
-    // Unified Firebase Realtime Database + Firestore bridge
     window.KMoonFirebase = {
       isReady: () => Boolean((fbDb || fbRtdb) && fbUser),
       getUid: () => fbUser?.uid || "local_anon_" + (window.__kmoonClientId || "client"),
@@ -1244,7 +1166,7 @@
             rtdbUpdate(rtdbRef(fbRtdb, `kmoon_rooms/${key}/state`), cleanPayload).catch(() => {})
           );
         }
-        if (fbDb && fbUser) {
+        if (fbDb) {
           tasks.push(
             setDoc(doc(fbDb, "kmoon_rooms", key), {
               ...cleanPayload,
@@ -1299,7 +1221,7 @@
             rtdbSet(rtdbRef(fbRtdb, `kmoon_rooms/${key}/messages/${msg.id}`), record).catch(() => {})
           );
         }
-        if (fbDb && fbUser) {
+        if (fbDb) {
           tasks.push(
             setDoc(doc(fbDb, "kmoon_rooms", key, "messages", msg.id), record).catch(() => {})
           );
@@ -1314,7 +1236,7 @@
         if (fbRtdb) {
           tasks.push(rtdbRemove(rtdbRef(fbRtdb, `kmoon_rooms/${key}/messages/${msgId}`)).catch(() => {}));
         }
-        if (fbDb && fbUser) {
+        if (fbDb) {
           tasks.push(deleteDoc(doc(fbDb, "kmoon_rooms", key, "messages", msgId)).catch(() => {}));
         }
         await Promise.all(tasks);
@@ -1375,7 +1297,7 @@
           } catch (e) {}
           tasks.push(rtdbSet(vRef, record).catch(() => {}));
         }
-        if (fbDb && fbUser) {
+        if (fbDb) {
           tasks.push(
             setDoc(doc(fbDb, "kmoon_rooms", key, "viewers", viewer.id), record, { merge: true }).catch(() => {})
           );
@@ -1390,7 +1312,7 @@
         if (fbRtdb) {
           tasks.push(rtdbRemove(rtdbRef(fbRtdb, `kmoon_rooms/${key}/viewers/${viewerId}`)).catch(() => {}));
         }
-        if (fbDb && fbUser) {
+        if (fbDb) {
           tasks.push(deleteDoc(doc(fbDb, "kmoon_rooms", key, "viewers", viewerId)).catch(() => {}));
         }
         await Promise.all(tasks);
@@ -1439,7 +1361,7 @@
         if (fbRtdb) {
           await rtdbSet(rtdbRef(fbRtdb, `kmoon_rooms/${key}/signals/${signalDoc.id}`), record).catch(() => {});
         }
-        if (fbDb && fbUser) {
+        if (fbDb) {
           await setDoc(doc(fbDb, "kmoon_rooms", key, "signals", signalDoc.id), record).catch(() => {});
         }
         return true;
@@ -1476,7 +1398,7 @@
             updatedAt: Date.now()
           }).catch(() => {});
         }
-        if (fbDb && fbUser) {
+        if (fbDb) {
           await setDoc(doc(fbDb, "kmoon_members", memberId), {
             ...profileData,
             updatedAt: Date.now()
@@ -1486,7 +1408,7 @@
       },
 
       async fetchMemberProfile(memberId) {
-        if (fbDb && fbUser) {
+        if (fbDb) {
           try {
             const snap = await getDoc(doc(fbDb, "kmoon_members", memberId));
             if (snap.exists()) return snap.data();
@@ -1497,29 +1419,21 @@
     };
   </script>
 
-  <!-- ===================================================================== -->
-  <!-- 6. APPLICATION LOGIC, MULTI-LANGUAGE, WEBRTC, QUEUE, CHAT & ROLES    -->
-  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC, MULTI-LANGUAGE, WEBRTC, QUEUE, CHAT & ROLES -->
   <script>
     (function () {
       "use strict";
 
       window.__kmoonClientId = "client_" + Math.random().toString(36).slice(2, 10);
 
-      // -------------------------------------------------------------------
-      // CONSTANTS & CREDENTIALS
-      // -------------------------------------------------------------------
       const FIXED_ADMIN_USER = "Admin";
       const FIXED_ADMIN_PASS = "Z@pevo58";
       const FIXED_ADMIN_ROOM_CODE = "KMOON-ADMIN-MAIN";
       const BROADCAST_CHANNEL_NAME = "kmoon_broadcast_bus_v1";
       const STORAGE_PREFIX = "kmoon_room_sync_v1_";
-      const HEARTBEAT_MS = 4000;
-      const STALE_VIEWER_MS = 20000;
+      const HEARTBEAT_MS = 2000;
+      const STALE_VIEWER_MS = 25000;
 
-      // -------------------------------------------------------------------
-      // MULTI-LANGUAGE TRANSLATIONS (TR / EN / RU / KA)
-      // -------------------------------------------------------------------
       const TRANSLATIONS = {
         tr: {
           tagline: "Sinema & Canlı İzleme Partisi",
@@ -1940,9 +1854,6 @@
         { title: "STARLIGHT VOW", year: "2026", grad: "from-pink-900 via-rose-950 to-black" }
       ];
 
-      // -------------------------------------------------------------------
-      // APPLICATION STATE (RTDB + FIRESTORE + BROADCAST + LOCALSTORAGE)
-      // -------------------------------------------------------------------
       const state = {
         lang: "tr",
         currentUser: null,
@@ -1992,7 +1903,6 @@
         unsubSignals: null
       };
 
-      // Cross-tab & cross-window real-time storage/channel bus
       try {
         if ("BroadcastChannel" in window) {
           state.broadcastChannel = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
@@ -2055,7 +1965,6 @@
 
       function sanitizeStreamForSync(stream) {
         if (!stream) return null;
-        // Strip unshareable tab-local blob URLs while keeping metadata & playable URLs
         const isBlob = typeof stream.url === "string" && stream.url.startsWith("blob:");
         return {
           id: stream.id,
@@ -2105,6 +2014,16 @@
           if (meViewer) {
             window.KMoonFirebase?.upsertPresence(state.room.code, meViewer);
           }
+          if (canManageBroadcastAndQueue()) {
+            window.KMoonFirebase?.publishRoomState(state.room.code, {
+              code: state.room.code,
+              name: state.room.name,
+              chatRestricted: state.room.chatRestricted,
+              stream: sanitizeStreamForSync(state.room.stream),
+              queue: sanitizeQueueForSync(state.room.queue),
+              bannedIds: state.room.bannedIds
+            });
+          }
         }
       });
 
@@ -2129,7 +2048,6 @@
           }
         });
 
-        // Update active language button styles
         document.querySelectorAll(".lang-btn").forEach((btn) => {
           const isActive = btn.getAttribute("data-lang") === state.lang;
           btn.classList.toggle("bg-crimson", isActive);
@@ -2137,7 +2055,6 @@
           btn.classList.toggle("text-zinc-400", !isActive);
         });
 
-        // Update dynamic labels
         const chatInput = $("chat-input");
         if (chatInput) {
           chatInput.placeholder = state.room.chatRestricted && !canModerateChat()
@@ -2189,9 +2106,6 @@
           .replace(/'/g, "&#39;");
       }
 
-      // -------------------------------------------------------------------
-      // ROLE & PERMISSION CHECKS
-      // -------------------------------------------------------------------
       function isAdminUser(user = state.currentUser) {
         return Boolean(user && (user.accountType === "admin" || user.role === "admin"));
       }
@@ -2215,7 +2129,6 @@
 
       function renderRoleBadgesHtml(viewer) {
         const parts = [];
-        // Always clearly indicate Member ("Üye") vs Guest ("Misafir")
         const typeText = formatAccountTypeLabel(viewer.accountType);
         if (viewer.accountType === "guest") {
           parts.push(`<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-zinc-700/70 text-zinc-200">${escapeHtml(typeText)}</span>`);
@@ -2234,15 +2147,11 @@
         return parts.join(" ");
       }
 
-      // -------------------------------------------------------------------
-      // CURTAIN PRELOADER & MOVIE POSTER WALL
-      // -------------------------------------------------------------------
       function buildPosterWall() {
         const wall = $("poster-wall");
         if (!wall) return;
         wall.innerHTML = "";
 
-        // Repeat items to fill screen nicely
         const list = [...POSTER_ITEMS, ...POSTER_ITEMS];
         list.forEach((item) => {
           const card = document.createElement("div");
@@ -2282,9 +2191,6 @@
         setTimeout(finishOpen, 780);
       }
 
-      // -------------------------------------------------------------------
-      // AUTHENTICATION & ENTRY HANDLERS
-      // -------------------------------------------------------------------
       function switchAuthTab(tabName) {
         const tabs = {
           "member-login": { btn: "tab-member-login", panel: "form-member-login" },
@@ -2339,18 +2245,15 @@
         if ($("room-screen-user-badge")) $("room-screen-user-badge").textContent = badgeText;
         if ($("current-user-summary")) $("current-user-summary").textContent = badgeText;
 
-        // Member profile button only visible to registered members (not guests or fixed admin)
         const isMember = u.accountType === "member";
         $("lobby-profile-btn")?.classList.toggle("hidden", !isMember);
         $("open-profile-btn")?.classList.toggle("hidden", !isMember);
 
-        // Studio & Queue only visible to Admin & Moderator
         const canStudio = canManageBroadcastAndQueue();
         $("broadcaster-studio")?.classList.toggle("hidden", !canStudio);
         $("queue-manager-card")?.classList.toggle("hidden", !canStudio);
         $("reset-broadcast-btn")?.classList.toggle("hidden", !canStudio);
 
-        // Chat lock toggle only visible to Admin
         $("admin-toggle-chat-lock-btn")?.classList.toggle("hidden", !isAdminUser());
       }
 
@@ -2360,13 +2263,11 @@
         $("tab-guest")?.addEventListener("click", () => switchAuthTab("guest"));
         $("tab-admin")?.addEventListener("click", () => switchAuthTab("admin"));
 
-        // Member Login
         $("form-member-login")?.addEventListener("submit", async (e) => {
           e.preventDefault();
           const identity = $("login-identity").value.trim();
           if (!identity) return;
 
-          // Check if matches existing member
           const existing = Object.values(state.membersRegistry).find(
             (m) => m.name.toLowerCase() === identity.toLowerCase() || m.email.toLowerCase() === identity.toLowerCase()
           );
@@ -2399,7 +2300,6 @@
           });
         });
 
-        // Member Register
         $("form-member-register")?.addEventListener("submit", async (e) => {
           e.preventDefault();
           const uname = $("reg-username").value.trim();
@@ -2438,7 +2338,6 @@
           });
         });
 
-        // Guest Entry
         $("form-guest")?.addEventListener("submit", (e) => {
           e.preventDefault();
           const rawName = $("guest-name").value.trim() || "Misafir";
@@ -2455,7 +2354,6 @@
           });
         });
 
-        // Strict Admin Login ("Admin" / "Z@pevo58")
         $("form-admin")?.addEventListener("submit", (e) => {
           e.preventDefault();
           const adminUser = $("admin-username").value.trim();
@@ -2486,11 +2384,7 @@
         });
       }
 
-      // -------------------------------------------------------------------
-      // ROOM LOBBY (3 OPTIONS: CREATE, JOIN BY CODE, DIRECT ADMIN ROOM)
-      // -------------------------------------------------------------------
       function bindRoomLobby() {
-        // Option 1: Create new room
         $("create-room-btn")?.addEventListener("click", () => {
           const rName = ($("new-room-name").value || "").trim() || "K-MOON Özel Oda";
           let rCode = ($("new-room-code").value || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
@@ -2500,7 +2394,6 @@
           enterRoom(rCode, rName);
         });
 
-        // Option 2: Join by room code
         $("join-room-btn")?.addEventListener("click", () => {
           const code = ($("join-room-code-input").value || "").trim().toUpperCase();
           if (!code) {
@@ -2517,7 +2410,6 @@
           });
         });
 
-        // Option 3: Direct connect to fixed Admin room
         $("connect-admin-room-btn")?.addEventListener("click", () => {
           enterRoom(FIXED_ADMIN_ROOM_CODE, "K-MOON Admin Ana Salon");
         });
@@ -2549,7 +2441,7 @@
         if (typeof state.unsubSignals === "function") state.unsubSignals();
         state.unsubRoom = state.unsubChat = state.unsubViewers = state.unsubSignals = null;
 
-        if (state.currentUser && window.KMoonFirebase?.isReady()) {
+        if (state.currentUser && window.KMoonFirebase) {
           window.KMoonFirebase.removePresence(state.room.code, state.currentUser.id);
         }
         if (state.currentUser) {
@@ -2577,7 +2469,6 @@
       function enterRoom(roomCode, roomTitle) {
         if (!state.currentUser) return;
 
-        // Hydrate any prior snapshot for this room from localStorage first
         const savedSnap = readRoomSnapshotFromLocalStorage(roomCode);
         if (savedSnap) {
           state.room.code = roomCode;
@@ -2607,7 +2498,6 @@
           }
         }
 
-        // Check if banned
         if (state.room.code === roomCode && state.room.bannedIds.includes(state.currentUser.id)) {
           showToast(t("bannedMsg"), "error");
           return;
@@ -2640,8 +2530,7 @@
         applyStreamToPlayer(state.room.stream);
         writeRoomSnapshotToLocalStorage(roomCode);
 
-        // Subscribe to Firebase RTDB + Firestore
-        if (window.KMoonFirebase?.isReady()) {
+        if (window.KMoonFirebase) {
           window.KMoonFirebase.upsertPresence(roomCode, meViewer);
           if (canManageBroadcastAndQueue()) {
             window.KMoonFirebase.publishRoomState(roomCode, {
@@ -2653,9 +2542,7 @@
               bannedIds: state.room.bannedIds
             });
           }
-        }
 
-        if (window.KMoonFirebase) {
           state.unsubRoom = window.KMoonFirebase.subscribeRoomState(roomCode, (remote) => {
             if (!remote) return;
             syncRemoteRoomPatch(remote);
@@ -2685,7 +2572,6 @@
             const now = Date.now();
             const mapById = new Map();
 
-            // Keep local self & recent peers
             state.room.viewers.forEach((v) => {
               if (v.id === state.currentUser?.id || (now - (v.lastSeen || now)) < STALE_VIEWER_MS) {
                 mapById.set(v.id, v);
@@ -2719,7 +2605,6 @@
           });
         }
 
-        // Periodic presence heartbeat so viewers stay visible on Admin & peers
         state.heartbeatTimer = setInterval(() => {
           if (!state.currentUser) return;
           const activeMe = buildCurrentViewerObject();
@@ -2728,9 +2613,21 @@
           if (myIdx >= 0) state.room.viewers[myIdx] = { ...state.room.viewers[myIdx], ...activeMe };
           else state.room.viewers.push(activeMe);
 
-          if (window.KMoonFirebase?.isReady()) {
+          if (window.KMoonFirebase) {
             window.KMoonFirebase.upsertPresence(roomCode, activeMe);
           }
+
+          const polledSnap = readRoomSnapshotFromLocalStorage(roomCode);
+          if (polledSnap) {
+            handleBusMessage({
+              type: "room_snapshot",
+              roomCode,
+              fromId: state.currentUser.id,
+              snapshot: polledSnap,
+              ts: Date.now()
+            });
+          }
+
           broadcastToPeers({ type: "viewer_heartbeat", roomCode, viewer: activeMe });
           writeRoomSnapshotToLocalStorage(roomCode);
         }, HEARTBEAT_MS);
@@ -2776,7 +2673,6 @@
           const nextId = remote.stream?.id || null;
           const playingChanged = state.room.stream?.playing !== remote.stream?.playing;
           if (prevId !== nextId || playingChanged) {
-            // Preserve local blob stream if broadcaster is this tab
             if (prevId === nextId && state.room.stream?.localBlobUrl && remote.stream) {
               state.room.stream = { ...remote.stream, localBlobUrl: state.room.stream.localBlobUrl };
             } else {
@@ -2796,7 +2692,7 @@
         }
         writeRoomSnapshotToLocalStorage(state.room.code);
 
-        if (window.KMoonFirebase?.isReady() && (payload.type === "stream_update" || payload.type === "queue_update" || payload.type === "chat_lock" || payload.type === "broadcast_reset" || payload.type === "ban_user")) {
+        if (window.KMoonFirebase && (payload.type === "stream_update" || payload.type === "queue_update" || payload.type === "chat_lock" || payload.type === "broadcast_reset" || payload.type === "ban_user")) {
           window.KMoonFirebase.publishRoomState(state.room.code, {
             code: state.room.code,
             name: state.room.name,
@@ -2931,12 +2827,6 @@
         }
       }
 
-      // -------------------------------------------------------------------
-      // MULTI-PLATFORM VIDEO URL PARSER & PLAYER ENGINE
-      // Supports: YouTube, Dailymotion, Vimeo, Odysee, Rumble, PeerTube,
-      // Twitch, Rutube, Pornhub, xHamster, NoodleMagazine, Yandex Video,
-      // VK Video, OK.ru, ePorner & direct video files.
-      // -------------------------------------------------------------------
       function parseVideoSource(rawUrl, customTitle = "") {
         const url = (rawUrl || "").trim();
         let sourcePlatform = "Web Stream";
@@ -2947,13 +2837,10 @@
           const parsed = new URL(url);
           const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
 
-          // Direct media files
           if (/\.(mp4|webm|ogg|m3u8|mov|m4v)(\?.*)?$/i.test(parsed.pathname)) {
             directUrl = url;
             sourcePlatform = "Direct Video";
-          }
-          // YouTube
-          else if (host.includes("youtube.com") || host.includes("youtu.be")) {
+          } else if (host.includes("youtube.com") || host.includes("youtu.be")) {
             sourcePlatform = "YouTube";
             let vid = "";
             if (host.includes("youtu.be")) {
@@ -2968,18 +2855,14 @@
             if (vid) {
               embedUrl = `https://www.youtube.com/embed/${encodeURIComponent(vid)}?autoplay=1&rel=0`;
             }
-          }
-          // Vimeo
-          else if (host.includes("vimeo.com")) {
+          } else if (host.includes("vimeo.com")) {
             sourcePlatform = "Vimeo";
             const parts = parsed.pathname.split("/").filter(Boolean);
             const vid = parts[parts.length - 1] || "";
             if (/^\d+$/.test(vid)) {
               embedUrl = `https://player.vimeo.com/video/${vid}?autoplay=1`;
             }
-          }
-          // Dailymotion
-          else if (host.includes("dailymotion.com") || host.includes("dai.ly")) {
+          } else if (host.includes("dailymotion.com") || host.includes("dai.ly")) {
             sourcePlatform = "Dailymotion";
             const vid = host.includes("dai.ly")
               ? parsed.pathname.replace("/", "")
@@ -2987,75 +2870,50 @@
             if (vid) {
               embedUrl = `https://www.dailymotion.com/embed/video/${encodeURIComponent(vid)}?autoplay=1`;
             }
-          }
-          // Twitch
-          else if (host.includes("twitch.tv")) {
+          } else if (host.includes("twitch.tv")) {
             sourcePlatform = "Twitch";
             const channel = parsed.pathname.split("/").filter(Boolean)[0] || "";
             const parentDomain = window.location.hostname || "localhost";
             if (channel) {
               embedUrl = `https://player.twitch.tv/?channel=${encodeURIComponent(channel)}&parent=${encodeURIComponent(parentDomain)}&autoplay=true`;
             }
-          }
-          // Odysee
-          else if (host.includes("odysee.com")) {
+          } else if (host.includes("odysee.com")) {
             sourcePlatform = "Odysee";
             embedUrl = `https://odysee.com/$/embed${parsed.pathname}`;
-          }
-          // Rumble
-          else if (host.includes("rumble.com")) {
+          } else if (host.includes("rumble.com")) {
             sourcePlatform = "Rumble";
             embedUrl = url.includes("/embed/") ? url : url;
-          }
-          // Rutube
-          else if (host.includes("rutube.ru")) {
+          } else if (host.includes("rutube.ru")) {
             sourcePlatform = "Rutube";
             const vid = parsed.pathname.split("/video/")[1]?.replace(/\//g, "") || "";
             embedUrl = vid ? `https://rutube.ru/play/embed/${encodeURIComponent(vid)}` : url;
-          }
-          // VK Video (vk.com / vkvideo.ru)
-          else if (host.includes("vk.com") || host.includes("vkvideo.ru")) {
+          } else if (host.includes("vk.com") || host.includes("vkvideo.ru")) {
             sourcePlatform = "VK Video";
             embedUrl = url;
-          }
-          // OK.ru
-          else if (host.includes("ok.ru")) {
+          } else if (host.includes("ok.ru")) {
             sourcePlatform = "OK.ru";
             const vid = parsed.pathname.split("/video/")[1]?.replace(/\//g, "") || "";
             embedUrl = vid ? `https://ok.ru/videoembed/${encodeURIComponent(vid)}` : url;
-          }
-          // Yandex Video
-          else if (host.includes("yandex.") || host.includes("ya.ru")) {
+          } else if (host.includes("yandex.") || host.includes("ya.ru")) {
             sourcePlatform = "Yandex Video";
             embedUrl = url;
-          }
-          // PeerTube
-          else if (parsed.pathname.includes("/videos/watch/") || host.includes("peertube")) {
+          } else if (parsed.pathname.includes("/videos/watch/") || host.includes("peertube")) {
             sourcePlatform = "PeerTube";
             embedUrl = url.replace("/videos/watch/", "/videos/embed/");
-          }
-          // Pornhub
-          else if (host.includes("pornhub.com")) {
+          } else if (host.includes("pornhub.com")) {
             sourcePlatform = "Pornhub";
             const viewkey = parsed.searchParams.get("viewkey");
             embedUrl = viewkey ? `https://www.pornhub.com/embed/${encodeURIComponent(viewkey)}` : url;
-          }
-          // xHamster
-          else if (host.includes("xhamster.com") || host.includes("xhamster.desi")) {
+          } else if (host.includes("xhamster.com") || host.includes("xhamster.desi")) {
             sourcePlatform = "xHamster";
             embedUrl = url;
-          }
-          // NoodleMagazine
-          else if (host.includes("noodlemagazine.com")) {
+          } else if (host.includes("noodlemagazine.com")) {
             sourcePlatform = "NoodleMagazine";
             embedUrl = url;
-          }
-          // ePorner
-          else if (host.includes("eporner.com")) {
+          } else if (host.includes("eporner.com")) {
             sourcePlatform = "ePorner";
             embedUrl = url;
-          }
-          else {
+          } else {
             sourcePlatform = host;
             embedUrl = url;
           }
@@ -3145,7 +3003,6 @@
               videoEl.pause();
             }
           } else {
-            // Fallback stage for remote peers when a local file has no public URL
             if (videoEl) videoEl.classList.add("hidden");
             idleEl?.classList.remove("hidden");
             if ($("idle-title")) $("idle-title").textContent = `🎬 ${stream.title}`;
@@ -3154,7 +3011,6 @@
             }
           }
         } else {
-          // Embed player (YouTube, Vimeo, Twitch, Dailymotion, Odysee, Rumble, Rutube, VK, OK.ru, Yandex, Pornhub, xHamster, NoodleMagazine, ePorner, etc.)
           if (videoEl) {
             videoEl.pause();
             videoEl.srcObject = null;
@@ -3170,11 +3026,9 @@
         }
       }
 
-      // Auto-stop previous stream when starting a new one
       function startNewBroadcast(newStreamObj) {
         if (!canManageBroadcastAndQueue()) return;
 
-        // Stop previous screen share if switching to a non-screen source
         if (newStreamObj.kind !== "screen" && state.screenStream) {
           stopScreenSharing(false);
         }
@@ -3190,7 +3044,6 @@
         broadcastToPeers({ type: "stream_update", stream: state.room.stream });
       }
 
-      // Reset broadcast button: clears active stream & queue without disconnecting viewers
       function resetBroadcastLocalOnly() {
         stopScreenSharing(false);
         state.room.stream = null;
@@ -3199,9 +3052,6 @@
         renderQueueList();
       }
 
-      // -------------------------------------------------------------------
-      // SCREEN SHARING WITH SYSTEM / TAB / WINDOW AUDIO
-      // -------------------------------------------------------------------
       async function startScreenShareWithAudio() {
         if (!canManageBroadcastAndQueue()) return;
 
@@ -3228,7 +3078,6 @@
             $("screen-audio-warning")?.classList.add("hidden");
           }
 
-          // Stop previous stream first
           if (state.room.stream && state.room.stream.kind !== "screen") {
             state.room.stream = null;
           }
@@ -3246,7 +3095,6 @@
             sourceLabel: audioTracks.length > 0 ? "Screen + Audio" : "Screen (No Audio Track)"
           });
 
-          // Handle user stopping from browser native bar
           if (videoTracks[0]) {
             videoTracks[0].onended = () => {
               stopScreenSharing(true);
@@ -3277,15 +3125,10 @@
         }
       }
 
-      // Basic WebRTC signaling bridge handler
       async function handleWebRtcSignal(sig) {
         if (!sig || sig.toId !== state.currentUser?.id) return;
-        // Ready for peer SDP/ICE exchange when peers negotiate media streams
       }
 
-      // -------------------------------------------------------------------
-      // TV-STYLE BROADCAST QUEUE (ADMIN & MODERATOR ONLY)
-      // -------------------------------------------------------------------
       function addItemToQueue(item) {
         if (!canManageBroadcastAndQueue()) return;
         state.room.queue.push({
@@ -3331,7 +3174,6 @@
         const container = $("queue-list-container");
         if (!container) return;
 
-        // Strictly hide queue data from regular viewers
         if (!canManageBroadcastAndQueue()) {
           container.innerHTML = "";
           return;
@@ -3414,9 +3256,6 @@
         });
       }
 
-      // -------------------------------------------------------------------
-      // VIEWERS LIST & ROLE MANAGEMENT (VIP, MODERATOR, KICK, BAN)
-      // -------------------------------------------------------------------
       function renderViewersList() {
         const listEl = $("viewers-list");
         const countBadge = $("viewers-count-badge");
@@ -3488,7 +3327,7 @@
                 role: newRole
               });
               writeRoomSnapshotToLocalStorage(state.room.code);
-              if (window.KMoonFirebase?.isReady()) {
+              if (window.KMoonFirebase) {
                 window.KMoonFirebase.upsertPresence(state.room.code, state.room.viewers[idx]);
               }
             }
@@ -3519,9 +3358,6 @@
         });
       }
 
-      // -------------------------------------------------------------------
-      // REAL-TIME CHAT WITH EMOJIS, RESTRICTION & DELETION
-      // -------------------------------------------------------------------
       function renderChatMessages() {
         const container = $("chat-messages");
         if (!container) return;
@@ -3562,7 +3398,7 @@
             state.room.messages = state.room.messages.filter((x) => x.id !== msgId);
             renderChatMessages();
             broadcastToPeers({ type: "chat_delete", messageId: msgId });
-            if (window.KMoonFirebase?.isReady()) {
+            if (window.KMoonFirebase) {
               window.KMoonFirebase.deleteChatMessage(state.room.code, msgId);
             }
           });
@@ -3641,9 +3477,6 @@
         });
       }
 
-      // -------------------------------------------------------------------
-      // MEMBER PROFILE & WATCH STATISTICS
-      // -------------------------------------------------------------------
       function startWatchTracking(stream) {
         if (!state.currentUser || state.currentUser.accountType !== "member") return;
         state.activeWatchItem = {
@@ -3723,7 +3556,6 @@
         $("lobby-profile-btn")?.addEventListener("click", openProfileModal);
         $("close-profile-modal")?.addEventListener("click", () => $("profile-modal")?.classList.add("hidden"));
 
-        // Avatar upload from computer or phone
         $("profile-avatar-upload")?.addEventListener("change", (e) => {
           const file = e.target.files?.[0];
           if (!file) return;
@@ -3749,7 +3581,7 @@
             state.membersRegistry[state.currentUser.id].avatar = state.currentUser.avatar;
           }
 
-          if (window.KMoonFirebase?.isReady()) {
+          if (window.KMoonFirebase) {
             await window.KMoonFirebase.saveMemberProfile(state.currentUser.id, {
               name: state.currentUser.name,
               bio: state.currentUser.bio,
@@ -3763,13 +3595,9 @@
         });
       }
 
-      // -------------------------------------------------------------------
-      // PLAYER HUD, VOLUME DRAWER, FULLSCREEN & STUDIO BINDINGS
-      // -------------------------------------------------------------------
       function bindPlayerAndStudio() {
         const videoEl = $("main-video-player");
 
-        // Auto-advance queue when video ends
         videoEl?.addEventListener("ended", () => {
           if (canManageBroadcastAndQueue() && state.room.queue.length > 0) {
             playNextInQueue();
@@ -3782,7 +3610,6 @@
           else videoEl.pause();
         });
 
-        // Collapsible volume drawer
         $("toggle-volume-drawer")?.addEventListener("click", () => {
           $("volume-drawer")?.classList.toggle("hidden");
           $("volume-drawer")?.classList.toggle("flex");
@@ -3813,7 +3640,6 @@
           }
         });
 
-        // URL Play & Queue
         $("play-url-now-btn")?.addEventListener("click", () => {
           const rawUrl = ($("stream-url-input")?.value || "").trim();
           const customTitle = ($("stream-title-input")?.value || "").trim();
@@ -3844,7 +3670,6 @@
           });
         });
 
-        // Local File Play & Queue
         $("local-video-file-input")?.addEventListener("change", (e) => {
           const file = e.target.files?.[0];
           if (!file) return;
@@ -3890,12 +3715,10 @@
           });
         });
 
-        // Screen share buttons
         $("start-screen-share-btn")?.addEventListener("click", startScreenShareWithAudio);
         $("stop-screen-share-btn")?.addEventListener("click", () => stopScreenSharing(true));
         $("dismiss-audio-warning")?.addEventListener("click", () => $("screen-audio-warning")?.classList.add("hidden"));
 
-        // Queue next & edit modal
         $("play-next-queue-btn")?.addEventListener("click", playNextInQueue);
         $("cancel-edit-queue-btn")?.addEventListener("click", () => $("edit-queue-modal")?.classList.add("hidden"));
         $("save-edit-queue-btn")?.addEventListener("click", () => {
@@ -3917,7 +3740,6 @@
           $("edit-queue-modal")?.classList.add("hidden");
         });
 
-        // Reset broadcast button (keeps viewers connected)
         $("reset-broadcast-btn")?.addEventListener("click", () => {
           if (!canManageBroadcastAndQueue()) return;
           resetBroadcastLocalOnly();
@@ -3926,9 +3748,6 @@
         });
       }
 
-      // -------------------------------------------------------------------
-      // MOBILE TAB SWITCHER
-      // -------------------------------------------------------------------
       function bindMobileTabs() {
         const tabs = document.querySelectorAll(".mobile-tab");
         tabs.forEach((btn) => {
@@ -3959,9 +3778,6 @@
         });
       }
 
-      // -------------------------------------------------------------------
-      // BOOTSTRAP APPLICATION
-      // -------------------------------------------------------------------
       document.addEventListener("DOMContentLoaded", () => {
         buildPosterWall();
         switchAuthTab("member-login");
