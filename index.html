@@ -76,7 +76,9 @@ aside,section.mid{min-height:0;overflow:auto;padding:10px}
 <script>
 "use strict";
 // ---------- Config (user fills in) ----------
-const firebaseConfig={apiKey:"YOUR_API_KEY",authDomain:"YOUR_AUTH_DOMAIN",projectId:"YOUR_PROJECT_ID",storageBucket:"YOUR_STORAGE_BUCKET",messagingSenderId:"YOUR_SENDER_ID",appId:"YOUR_APP_ID",databaseURL:"YOUR_DATABASE_URL"};
+const firebaseConfig={apiKey:"AIzaSyBj5F26iRiXpoFj7B647pvM4wpCfc18Bh4",authDomain:"k-moon.firebaseapp.com",projectId:"k-moon",storageBucket:"k-moon.firebasestorage.app",messagingSenderId:"461760747689",appId:"1:461760747689:web:0130cac0c1134acc0371b8",measurementId:"G-6C5ND9B06G",
+ // Check this in Firebase Console > Realtime Database (the URL shown at the top); EU databases end in europe-west1.firebasedatabase.app
+ databaseURL:"https://k-moon-default-rtdb.firebaseio.com"};
 // ---------- i18n: [en,tr,ru,ka] ----------
 const TR={
 login_title:["Welcome to SyncRoom TV","SyncRoom TV'ye Hoş Geldiniz","Добро пожаловать в SyncRoom TV","კეთილი იყოს თქვენი მობრძანება SyncRoom TV-ში"],
@@ -139,6 +141,7 @@ async function adminKey(pw){const enc=new TextEncoder();const k=await crypto.sub
  return hex(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:enc.encode(ADMIN_SALT),iterations:200000},k,256))}
 const sha256=async s=>hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)));
 async function login(reg){
+ if(!auth)return toast("Firebase is not configured: fill in firebaseConfig at the top of the script (Firebase Console > Project settings).",true);
  const user=$("l-user").value.trim(),mail=$("l-mail").value.trim(),pw=$("l-pass").value;room=$("l-room").value.trim().toUpperCase();
  if(!room||(mode==="guest"&&!user)||(mode==="member"&&(!mail||!pw))||(mode==="admin"&&(!user||!pw)))return toast(t("error_fill_fields"),true);
  await guard(async()=>{
@@ -147,7 +150,10 @@ async function login(reg){
    if(!ADMIN_NAMES.includes(user.toLowerCase()))throw new Error(t("error_wrong_password"));
    const key=await adminKey(pw);if(await sha256(key)!==ADMIN_CHECK)throw new Error(t("error_wrong_password"));
    try{cred=await auth.signInWithEmailAndPassword(ADMIN_EMAIL,key)}
-   catch(e){cred=await auth.createUserWithEmailAndPassword(ADMIN_EMAIL,key)} // first run: create the admin account
+   catch(e){
+    // Only create the account when it does not exist yet; surface every other error as-is.
+    if(["auth/user-not-found","auth/invalid-credential","auth/invalid-login-credentials"].includes(e.code))cred=await auth.createUserWithEmailAndPassword(ADMIN_EMAIL,key);
+    else throw e}
   }else if(mode==="guest")cred=await auth.signInAnonymously();
   else cred=reg?await auth.createUserWithEmailAndPassword(mail,pw):await auth.signInWithEmailAndPassword(mail,pw);
   me=cred.user;
