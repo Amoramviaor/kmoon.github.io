@@ -13,6 +13,7 @@
       --red: #e50914;
       --red-hover: #f40612;
       --gold: #f5c518;
+      --vip: #a29bfe;
       --text: #ffffff;
       --muted: #a3a3b5;
       --border: rgba(255, 255, 255, 0.1);
@@ -96,12 +97,11 @@
 
     .cinema-logo { font-size: clamp(26px, 7vw, 36px); font-weight: 900; letter-spacing: 3px; color: var(--red); text-shadow: 0 0 25px rgba(229, 9, 20, 0.6); margin-bottom: 6px; }
     .cinema-sub { color: var(--gold); font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 20px; }
-
     .progress-track { width: 100%; max-width: 260px; height: 6px; background: rgba(255, 255, 255, 0.12); border-radius: 99px; overflow: hidden; margin: 0 auto 12px; }
     .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--red), var(--gold)); border-radius: 99px; transition: width 0.25s ease; }
     #load-status { font-size: 12px; color: var(--muted); }
 
-    /* 2. NETFLIX TARZI GİRİŞ */
+    /* 2. GİRİŞ EKRANI */
     #login-screen {
       position: fixed;
       inset: 0;
@@ -277,6 +277,7 @@
     .mini-btn:hover { background: #262636; }
     .mini-btn.red { background: var(--red); border-color: var(--red); }
     .mini-btn.red:hover { background: var(--red-hover); }
+    .mini-btn.gold { background: rgba(245, 197, 24, 0.16); border-color: var(--gold); color: var(--gold); }
 
     main { flex: 1; display: flex; min-height: 0; overflow: hidden; }
     #stage { flex: 1; display: flex; flex-direction: column; background: #000; position: relative; min-height: 0; }
@@ -300,6 +301,45 @@
       background: #000;
     }
 
+    /* YETKİSİZ İZLEYİCİ MÜDAHALE KİLİDİ */
+    body.locked-viewer #local-video,
+    body.locked-viewer #remote-video {
+      pointer-events: none;
+    }
+
+    #viewer-lock-badge {
+      display: none;
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 15;
+      background: rgba(17, 17, 25, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 99px;
+      pointer-events: none;
+    }
+
+    body.locked-viewer #viewer-lock-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* YÖNETİCİ & VIP ANLIK KONTROL ÇUBUĞU */
+    #controller-bar {
+      display: none;
+      background: #12121d;
+      border-top: 1px solid var(--border);
+      padding: 7px 12px;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
     #empty-stage { text-align: center; color: var(--muted); padding: 16px; max-width: 480px; }
     #empty-stage h2 { color: #fff; margin-bottom: 6px; font-size: 18px; }
     #empty-stage p { font-size: 12.5px; line-height: 1.45; }
@@ -321,6 +361,72 @@
     #fallback-overlay h3 { color: #fff; font-size: 16px; }
     #fallback-overlay p { color: var(--muted); font-size: 12px; max-width: 460px; line-height: 1.45; }
 
+    /* TV YAYIN ALANI (SIRA / KUYRUK) */
+    #tv-queue-panel {
+      background: #0e0e15;
+      border-top: 1px solid var(--border);
+      padding: 8px 12px;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 124px;
+      overflow-y: auto;
+    }
+
+    .tv-queue-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--gold);
+      gap: 8px;
+    }
+
+    .tv-queue-list {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .tv-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      max-width: 240px;
+    }
+
+    .tv-item.active {
+      border-color: var(--red);
+      background: rgba(229, 9, 20, 0.16);
+    }
+
+    .tv-item-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 140px;
+      color: #fff;
+    }
+
+    .tv-tiny-btn {
+      background: rgba(255,255,255,0.08);
+      border: none;
+      color: #fff;
+      border-radius: 5px;
+      padding: 3px 6px;
+      font-size: 10px;
+      cursor: pointer;
+    }
+    .tv-tiny-btn:hover { background: rgba(255,255,255,0.18); }
+
     #host-bar {
       background: var(--panel);
       border-top: 1px solid var(--border);
@@ -329,8 +435,6 @@
       gap: 8px;
       flex-wrap: wrap;
       align-items: center;
-      max-height: 36dvh;
-      overflow-y: auto;
     }
 
     #host-bar input[type="text"] {
@@ -345,29 +449,226 @@
       outline: none;
     }
 
-    aside { width: 320px; background: var(--panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
-    .aside-top { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 700; flex-shrink: 0; }
+    /* SAĞ PANEL: İZLEYİCİLER & SOHBET */
+    aside { width: 335px; background: var(--panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; position: relative; }
+
+    .aside-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-bottom: 1px solid var(--border);
+      background: #0d0d14;
+      flex-shrink: 0;
+    }
+
+    .aside-tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--muted);
+      padding: 10px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .aside-tab.active {
+      color: #fff;
+      border-bottom-color: var(--red);
+      background: rgba(229, 9, 20, 0.08);
+    }
+
+    #viewers-panel {
+      display: none;
+      flex: 1;
+      padding: 10px 12px;
+      overflow-y: auto;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .viewer-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .viewer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .viewer-badge {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: rgba(255,255,255,0.08);
+      color: var(--muted);
+    }
+
+    .viewer-badge.vip {
+      background: rgba(162, 155, 254, 0.2);
+      color: var(--vip);
+      border: 1px solid rgba(162, 155, 254, 0.4);
+    }
+
+    .viewer-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+
+    .v-btn {
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06);
+      color: #fff;
+      border-radius: 6px;
+      padding: 4px 7px;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .v-btn:hover { background: rgba(255,255,255,0.14); }
+    .v-btn.vip-btn.active { background: rgba(162, 155, 254, 0.25); border-color: var(--vip); color: var(--vip); }
+    .v-btn.danger { background: rgba(229, 9, 20, 0.18); border-color: rgba(229, 9, 20, 0.5); color: #ff7675; }
+
+    #chat-panel {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+      position: relative;
+    }
 
     #chat-box { flex: 1; padding: 10px 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; user-select: text; min-height: 0; }
-    .msg { background: var(--card); padding: 8px 10px; border-radius: 9px; line-height: 1.35; word-break: break-word; }
-    .msg.sys { background: transparent; color: var(--gold); font-size: 11.5px; text-align: center; padding: 2px; }
+    .msg { background: var(--card); padding: 8px 10px; border-radius: 9px; line-height: 1.35; word-break: break-word; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .msg.sys { background: transparent; color: var(--gold); font-size: 11.5px; text-align: center; padding: 2px; justify-content: center; }
     .msg strong { color: var(--red); }
+    .msg.vip-msg strong { color: var(--vip); }
 
-    .chat-input-row { padding: 8px 10px; border-top: 1px solid var(--border); display: flex; gap: 6px; flex-shrink: 0; }
+    .del-msg-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      cursor: pointer;
+      padding: 0 2px;
+    }
+    .del-msg-btn:hover { color: #ff7675; }
+
+    /* EMOJİ PICKER */
+    #emoji-picker {
+      display: none;
+      background: #171724;
+      border-top: 1px solid var(--border);
+      padding: 7px 10px;
+      gap: 6px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    #emoji-picker.open { display: flex; }
+
+    .emoji-btn {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid transparent;
+      border-radius: 7px;
+      font-size: 16px;
+      padding: 4px 6px;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .emoji-btn:hover { background: rgba(255,255,255,0.14); border-color: var(--gold); }
+
+    .chat-input-row { padding: 8px 10px; border-top: 1px solid var(--border); display: flex; gap: 6px; flex-shrink: 0; align-items: center; }
     .chat-input-row input { flex: 1; min-width: 0; padding: 8px 10px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; color: #fff; font-size: 13px; outline: none; }
+
+    /* DESTEK OL MODAL PENCERESİ */
+    #support-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(8px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .support-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--panel);
+      border: 1px solid rgba(245, 197, 24, 0.35);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.9);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .support-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .support-top h3 { font-size: 16px; color: var(--gold); }
+
+    .support-info-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+
+    .support-row { display: flex; justify-content: space-between; gap: 8px; }
+    .support-label { color: var(--muted); }
+    .support-val { font-weight: 700; color: #fff; text-align: right; }
+
+    .social-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .social-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #fff;
+      border: 1px solid var(--border);
+      background: var(--card);
+      transition: 0.15s;
+    }
+    .social-btn:hover { background: #242436; border-color: var(--gold); }
 
     @media (max-width: 820px) {
       main { flex-direction: column; }
       #stage { flex: 1 1 auto; }
       aside {
         width: 100%;
-        height: 34dvh;
-        min-height: 165px;
-        max-height: 280px;
+        height: 38dvh;
+        min-height: 185px;
+        max-height: 300px;
         border-left: none;
         border-top: 1px solid var(--border);
       }
-      #host-bar .mini-btn { flex: 1 1 calc(33.33% - 6px); font-size: 11px; padding: 8px 6px; }
+      #host-bar .mini-btn { flex: 1 1 calc(25% - 6px); font-size: 11px; padding: 7px 6px; }
       .header-actions .mini-btn { padding: 6px 8px; font-size: 11px; }
     }
 
@@ -376,11 +677,11 @@
       .lang-btn { font-size: 11px; padding: 7px 2px; }
       .tab-btn { font-size: 11px; padding: 9px 4px; }
       #host-bar .mini-btn { flex: 1 1 calc(50% - 4px); }
-      #display-room-id { max-width: 82px; }
+      #display-room-id { max-width: 78px; }
     }
   </style>
 </head>
-<body>
+<body class="locked-viewer">
 
   <!-- 1. PERDELİ AÇILIŞ -->
   <div id="curtain-screen">
@@ -417,8 +718,8 @@
       </div>
 
       <div class="tabs">
-        <button type="button" class="tab-btn active" id="tab-host" onclick="switchLoginTab('host')" data-i18n="tabHost">🎬 Oda Kur (Yönetici)</button>
-        <button type="button" class="tab-btn" id="tab-viewer" onclick="switchLoginTab('viewer')" data-i18n="tabViewer">🎟️ Odaya Katıl</button>
+        <button type="button" class="tab-btn active" id="tab-host" onclick="switchLoginTab('host')" data-i18n="tabHost">🎬 Oda Kur</button>
+        <button type="button" class="tab-btn" id="tab-viewer" onclick="switchLoginTab('viewer')" data-i18n="tabViewer">🎟️ Katıl</button>
       </div>
 
       <div class="form-group">
@@ -457,7 +758,8 @@
       </div>
 
       <div class="header-actions">
-        <button type="button" class="mini-btn" id="copy-link-btn" onclick="copyInviteLink()" data-i18n="copyInviteBtn">🔗 Davet Linkini Kopyala</button>
+        <button type="button" class="mini-btn" id="copy-link-btn" onclick="copyInviteLink()" data-i18n="copyInviteBtn">🔗 Davet Linki</button>
+        <button type="button" class="mini-btn gold" onclick="openSupportModal()" data-i18n="supportBtn">💛 Destek ol</button>
         <button type="button" class="mini-btn red" onclick="location.reload()" data-i18n="exitBtn">Çıkış</button>
       </div>
     </header>
@@ -465,13 +767,15 @@
     <main>
       <section id="stage">
         <div id="video-wrapper">
+          <div id="viewer-lock-badge">🔒 <span data-i18n="viewerLockBadge">Sadece Kurucu ve VIP Kontrol Eder</span></div>
+
           <div id="empty-stage">
             <h2 data-i18n="curtainOpenedTitle">Perde Açıldı!</h2>
-            <p id="stage-hint" data-i18n="hostHint">YouTube, Dailymotion, Vimeo, Rumble, Twitch, Rutube, VK, OK, Pornhub, xHamster, ePorner, NoodleMagazine, Yandex veya doğrudan video linki yapıştır ya da PC'den film seç.</p>
+            <p id="stage-hint" data-i18n="hostHint">Video linki yapıştır veya TV yayın kuyruğuna sırayla birden fazla video ekle; bitince sıradaki otomatik başlasın.</p>
           </div>
 
           <iframe id="embed-frame" allow="autoplay; fullscreen; encrypted-media; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
-          <video id="local-video" controls playsinline></video>
+          <video id="local-video" controls playsinline onended="handleMediaEnded()"></video>
           <video id="remote-video" controls autoplay playsinline></video>
 
           <div id="fallback-overlay">
@@ -479,16 +783,38 @@
             <p id="fallback-detail"></p>
             <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:4px;">
               <a id="external-open-btn" href="#" target="_blank" rel="noopener noreferrer" class="mini-btn red" style="padding:9px 14px;" data-i18n="openExternalBtn">Yeni Sekmede Aç</a>
-              <button type="button" class="mini-btn" style="padding:9px 14px;" onclick="startScreenStream()" data-i18n="shareScreenBtn">🖥️ Sekme / Ekran</button>
+              <button type="button" class="mini-btn" style="padding:9px 14px;" onclick="startScreenStream()" data-i18n="shareScreenBtn">🖥️ Ekran / Sekme</button>
               <button type="button" class="mini-btn" style="padding:9px 14px;" onclick="document.getElementById('file-picker').click()" data-i18n="pickLocalFileBtn">📁 Film Seç</button>
             </div>
           </div>
         </div>
 
+        <!-- ANLIK OYNAT / DURDUR / SAR KONTROL ÇUBUĞU (KURUCU + VIP) -->
+        <div id="controller-bar">
+          <button type="button" class="mini-btn red" onclick="controlPlayback('play')" data-i18n="ctrlPlay">▶ Oynat</button>
+          <button type="button" class="mini-btn" onclick="controlPlayback('pause')" data-i18n="ctrlPause">⏸ Durdur</button>
+          <button type="button" class="mini-btn" onclick="controlPlayback('seekDelta', -10)">⏪ -10s</button>
+          <button type="button" class="mini-btn" onclick="controlPlayback('seekDelta', 10)">⏩ +10s</button>
+          <button type="button" class="mini-btn gold" onclick="controlPlayback('sync')" data-i18n="ctrlInstantSync">⚡ Anlık Eşitle</button>
+        </div>
+
+        <!-- TV TARZI ARDIŞIK YAYIN KUYRUĞU -->
+        <div id="tv-queue-panel">
+          <div class="tv-queue-header">
+            <span>📺 <span data-i18n="tvQueueTitle">TV Yayın Alanı (Ardışık Kuyruk)</span> (<span id="queue-count">0</span>)</span>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="tv-tiny-btn" onclick="playNextInQueue()" data-i18n="nextVideoBtn">⏭️ Sıradaki</button>
+              <button type="button" class="tv-tiny-btn" onclick="clearQueue()" data-i18n="clearQueueBtn">🗑️ Temizle</button>
+            </div>
+          </div>
+          <div class="tv-queue-list" id="tv-queue-list"></div>
+        </div>
+
         <div id="host-bar">
-          <input type="text" id="media-url" data-i18n-placeholder="urlPlaceholder" placeholder="Video linki yapıştır (YouTube, Dailymotion, Vimeo, Rumble, Twitch, Rutube, VK, OK, ePorner...)" />
-          <button type="button" class="mini-btn red" onclick="loadFromUrl()" data-i18n="openLinkBtn">Linki Aç</button>
-          <input type="file" id="file-picker" accept="video/*" style="display:none;" onchange="handleLocalFile(event)" />
+          <input type="text" id="media-url" data-i18n-placeholder="urlPlaceholder" placeholder="Video linki yapıştır..." />
+          <button type="button" class="mini-btn red" onclick="loadFromUrl(true)" data-i18n="openLinkBtn">Hemen Aç</button>
+          <button type="button" class="mini-btn gold" onclick="addUrlToQueue()" data-i18n="addToTvBtn">📺 TV'ye Ekle</button>
+          <input type="file" id="file-picker" accept="video/*" multiple style="display:none;" onchange="handleLocalFiles(event)" />
           <button type="button" class="mini-btn" onclick="document.getElementById('file-picker').click()" data-i18n="pickLocalFileBtn">📁 Film Seç</button>
           <button type="button" class="mini-btn" onclick="startScreenStream()" data-i18n="shareScreenBtn">🖥️ Ekran / Sekme</button>
           <button type="button" class="mini-btn" onclick="forceSync()" data-i18n="syncBtn">🔄 Eşitle</button>
@@ -496,20 +822,89 @@
       </section>
 
       <aside>
-        <div class="aside-top">
-          <span data-i18n="chatTitle">Canlı Salon Sohbeti</span>
-          <span id="viewer-count" style="color: var(--gold);">0 İzleyici</span>
+        <div class="aside-tabs">
+          <button type="button" class="aside-tab active" id="aside-tab-chat" onclick="switchAsideTab('chat')">💬 <span data-i18n="chatTitle">Sohbet</span></button>
+          <button type="button" class="aside-tab" id="aside-tab-viewers" onclick="switchAsideTab('viewers')">👥 <span data-i18n="viewersTab">İzleyiciler</span> (<span id="viewer-count">0</span>)</button>
         </div>
-        <div id="chat-box"></div>
-        <div class="chat-input-row">
-          <input type="text" id="chat-input" data-i18n-placeholder="chatPlaceholder" placeholder="Mesaj yaz..." onkeypress="if(event.key==='Enter') sendChat()" />
-          <button type="button" class="mini-btn red" onclick="sendChat()" data-i18n="sendBtn">Gönder</button>
+
+        <div id="chat-panel">
+          <div id="chat-box"></div>
+          <div id="emoji-picker">
+            <button type="button" class="emoji-btn" onclick="insertEmoji('😂')">😂</button>
+            <button type="button" class="emoji-btn" onclick="insertEmoji('🔥')">🔥</button>
+            <button type="button" class="emoji-btn" onclick="insertEmoji('❤️')">❤️</button>
+            <button type="button" class="emoji-btn" onclick="insertEmoji('👏')">👏</button>
+            <button type="button" class="emoji-btn" onclick="insertEmoji('🍿')">🍿</button>
+            <button type="button" class="emoji-btn" onclick="insertEmoji('🎬')">🎬</button>
+            <button type="button" class="emoji-btn" onclick="insertEmoji('😮')">😮</button>
+            <button type="button" class="emoji-btn" onclick="insertEmoji('👍')">👍</button>
+            <button type="button" class="emoji-btn" onclick="insertEmoji('🎉')">🎉</button>
+            <button type="button" class="emoji-btn" onclick="insertEmoji('😎')">😎</button>
+            <button type="button" class="emoji-btn" onclick="insertEmoji('😭')">😭</button>
+            <button type="button" class="emoji-btn" onclick="insertEmoji('💯')">💯</button>
+          </div>
+          <div class="chat-input-row">
+            <button type="button" class="mini-btn" onclick="toggleEmojiPicker()" title="Emoji">😀</button>
+            <input type="text" id="chat-input" data-i18n-placeholder="chatPlaceholder" placeholder="Mesaj yaz..." onkeypress="if(event.key==='Enter') sendChat()" />
+            <button type="button" class="mini-btn red" onclick="sendChat()" data-i18n="sendBtn">Gönder</button>
+          </div>
         </div>
+
+        <div id="viewers-panel"></div>
       </aside>
     </main>
   </div>
 
+  <!-- DESTEK OL PENCERESİ -->
+  <div id="support-modal" onclick="if(event.target === this) closeSupportModal()">
+    <div class="support-card">
+      <div class="support-top">
+        <h3>💛 <span data-i18n="supportModalTitle">Destek Ol & Proje Bilgisi</span></h3>
+        <button type="button" class="mini-btn" onclick="closeSupportModal()">✕</button>
+      </div>
+
+      <div class="support-info-box">
+        <div class="support-row">
+          <span class="support-label" data-i18n="creatorLabel">Yapımcı</span>
+          <span class="support-val">CINEPARTY Studio</span>
+        </div>
+        <div class="support-row">
+          <span class="support-label" data-i18n="createdYearLabel">Oluşturma Yılı</span>
+          <span class="support-val">2026</span>
+        </div>
+        <div class="support-row">
+          <span class="support-label" data-i18n="lastUpdateLabel">Son Güncelleme Denetlenmesi</span>
+          <span class="support-val" id="update-check-status">2026-12-05 • v2.5</span>
+        </div>
+        <p style="color: var(--muted); font-size: 11.5px; margin-top: 2px;" data-i18n="supportDesc">
+          Projeyi beğendiysen sosyal kanallardan takip edebilir ve geri bildirim paylaşarak gelişimine destek olabilirsin.
+        </p>
+      </div>
+
+      <button type="button" class="mini-btn gold" style="padding: 9px 12px;" onclick="checkLatestUpdate()">🔍 <span data-i18n="checkUpdateBtn">Son Güncellemeyi Denetle</span></button>
+
+      <div class="social-row">
+        <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" class="social-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6zm9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25zM12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/>
+          </svg>
+          <span>Instagram</span>
+        </a>
+
+        <a href="https://t.me" target="_blank" rel="noopener noreferrer" class="social-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 0 0-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
+          </svg>
+          <span>Telegram</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
   <script>
+    const BUILD_VERSION = "v2.5";
+    const BUILD_DATE = "2026-12-05";
+
     const translations = {
       tr: {
         pageTitle: "CINEPARTY — Özel Sinema Salonu",
@@ -531,28 +926,51 @@
         joinRoomBtn: "Salona Giriş Yap",
         roleHost: "👑 Yönetici",
         roleViewer: "🎟️ İzleyici",
+        roleVip: "⭐ Özel İzleyici",
+        viewerLockBadge: "Sadece Kurucu ve VIP Kontrol Eder",
+        ctrlPlay: "▶ Oynat",
+        ctrlPause: "⏸ Durdur",
+        ctrlInstantSync: "⚡ Anlık Eşitle",
         copyInviteBtn: "🔗 Davet Linki",
+        supportBtn: "💛 Destek ol",
         exitBtn: "Çıkış",
         curtainOpenedTitle: "Perde Açıldı!",
-        hostHint: "YouTube, Dailymotion, Vimeo, Rumble, Twitch, Rutube, VK, OK, Pornhub, xHamster, ePorner, NoodleMagazine, Yandex veya doğrudan video linki yapıştır ya da film seç.",
+        hostHint: "Video linki yapıştır veya TV yayın kuyruğuna sırayla birden fazla video ekle; bitince sıradaki otomatik başlasın.",
         viewerHint: "Yöneticinin yayını başlatması bekleniyor...",
         urlPlaceholder: "Video linki yapıştır (YouTube, Dailymotion, Vimeo, Rumble, Twitch, Rutube, VK, OK, ePorner...)",
-        openLinkBtn: "Linki Aç",
+        openLinkBtn: "Hemen Aç",
+        addToTvBtn: "📺 TV'ye Ekle",
+        tvQueueTitle: "TV Yayın Alanı (Ardışık Kuyruk)",
+        nextVideoBtn: "⏭️ Sıradaki",
+        clearQueueBtn: "🗑️ Temizle",
         pickLocalFileBtn: "📁 Film Seç",
         shareScreenBtn: "🖥️ Ekran / Sekme",
         syncBtn: "🔄 Eşitle",
-        chatTitle: "Canlı Salon Sohbeti",
-        viewersCount: "{count} İzleyici",
+        chatTitle: "Sohbet",
+        viewersTab: "İzleyiciler",
         chatPlaceholder: "Mesaj yaz...",
         sendBtn: "Gönder",
+        supportModalTitle: "Destek Ol & Proje Bilgisi",
+        creatorLabel: "Yapımcı",
+        createdYearLabel: "Oluşturma Yılı",
+        lastUpdateLabel: "Son Güncelleme Denetlenmesi",
+        supportDesc: "Projeyi beğendiysen sosyal kanallardan takip edebilir ve geri bildirim paylaşarak gelişimine destek olabilirsin.",
+        checkUpdateBtn: "Son Güncellemeyi Denetle",
+        updateCheckedMsg: "{date} • {ver} (Güncel)",
         fallbackTitle: "Oynatıcı Gömme Kısıtı / Protokol Uyarısı",
         fileProtocolMsg: "Sayfa doğrudan \"file://\" üzerinden açıldığı için harici oynatıcılar engellenebilir. Dosyayı http:// veya https:// sunucu üzerinden açın; ayrıca yeni sekmede açıp Sekme Yayını ile odadakilere aktarabilirsiniz.",
         embedRestrictedMsg: "Bu video bağlantısı site içi gömülmeye kapalı olabilir veya tarayıcı engeline takılmış olabilir. Yeni sekmede açabilir veya Sekme Yayını ile ekranı odadakilerle paylaşabilirsin.",
         openExternalBtn: "Yeni Sekmede Aç",
         roomOpenedMsg: "Salon açıldı! Oda kodun: {id}",
         roomCreateErr: "Oda oluşturulamadı (bu kod kullanımda olabilir): {err}",
-        viewerJoinedMsg: "Yeni bir izleyici salona katıldı.",
-        viewerLeftMsg: "Bir izleyici salondan ayrıldı.",
+        viewerJoinedMsg: "{name} salona katıldı.",
+        viewerLeftMsg: "{name} salondan ayrıldı.",
+        vipGrantedMsg: "{name} özel izleyici (VIP) yapıldı.",
+        vipRevokedMsg: "{name} standart izleyiciye çevrildi.",
+        kickedMsg: "{name} odadan çıkarıldı.",
+        bannedMsg: "{name} engellendi.",
+        youKickedMsg: "Yönetici tarafından odadan çıkarıldın.",
+        youBannedMsg: "Bu odada erişimin engellendi.",
         enterRoomCodeAlert: "Lütfen yöneticiden aldığın oda kodunu gir.",
         joinedRoomMsg: "Salona bağlandın: {id}",
         hostDisconnectedMsg: "Yönetici ile bağlantı kesildi.",
@@ -561,10 +979,17 @@
         inviteCopiedAlert: "Davet linki kopyalandı!\n\nLink: {url}\nOda Kodu: {id}",
         invalidUrlAlert: "Geçerli bir video linki girin.",
         streamStartedMsg: "Yayın başlatıldı: {provider}",
+        addedToQueueMsg: "TV kuyruğuna eklendi: {title}",
+        queueFinishedMsg: "TV yayın kuyruğu tamamlandı.",
         localStartedMsg: "Yerel film yayını başladı: {name}",
         screenStartedMsg: "Ekran / sekme canlı yayını başladı.",
-        syncedAllMsg: "Tüm izleyiciler mevcut yayına eşitlendi.",
-        hostStartedStreamMsg: "Yönetici canlı video akışı başlattı..."
+        syncedAllMsg: "Tüm izleyiciler anlık olarak eşitlendi.",
+        hostStartedStreamMsg: "Yönetici canlı video akışı başlattı...",
+        makeVipBtn: "⭐ Özel Yap",
+        removeVipBtn: "☆ Özel Kaldır",
+        kickBtn: "Çıkar",
+        banBtn: "Engelle",
+        noViewersText: "Henüz bağlı izleyici yok."
       },
       en: {
         pageTitle: "CINEPARTY — Private Cinema Hall",
@@ -586,28 +1011,51 @@
         joinRoomBtn: "Enter Hall",
         roleHost: "👑 Host",
         roleViewer: "🎟️ Viewer",
+        roleVip: "⭐ Special Viewer",
+        viewerLockBadge: "Only Host and VIP Can Control",
+        ctrlPlay: "▶ Play",
+        ctrlPause: "⏸ Pause",
+        ctrlInstantSync: "⚡ Instant Sync",
         copyInviteBtn: "🔗 Invite Link",
+        supportBtn: "💛 Support",
         exitBtn: "Exit",
         curtainOpenedTitle: "Curtains Are Up!",
-        hostHint: "Paste a link from YouTube, Dailymotion, Vimeo, Rumble, Twitch, Rutube, VK, OK, Pornhub, xHamster, ePorner, NoodleMagazine, Yandex or a direct video URL, or pick a file.",
+        hostHint: "Paste a video link or queue multiple videos in the TV playlist so the next one starts automatically when finished.",
         viewerHint: "Waiting for the host to start the stream...",
         urlPlaceholder: "Paste video URL (YouTube, Dailymotion, Vimeo, Rumble, Twitch, Rutube, VK, OK, ePorner...)",
-        openLinkBtn: "Open Link",
+        openLinkBtn: "Play Now",
+        addToTvBtn: "📺 Add to TV",
+        tvQueueTitle: "TV Broadcast Area (Sequential Queue)",
+        nextVideoBtn: "⏭️ Next",
+        clearQueueBtn: "🗑️ Clear",
         pickLocalFileBtn: "📁 Pick Movie",
         shareScreenBtn: "🖥️ Screen / Tab",
         syncBtn: "🔄 Sync All",
-        chatTitle: "Live Hall Chat",
-        viewersCount: "{count} Viewers",
+        chatTitle: "Chat",
+        viewersTab: "Viewers",
         chatPlaceholder: "Type a message...",
         sendBtn: "Send",
+        supportModalTitle: "Support & Project Info",
+        creatorLabel: "Creator",
+        createdYearLabel: "Created Year",
+        lastUpdateLabel: "Last Update Check",
+        supportDesc: "If you enjoy the project, follow on social channels and share feedback to support development.",
+        checkUpdateBtn: "Check Latest Update",
+        updateCheckedMsg: "{date} • {ver} (Up to date)",
         fallbackTitle: "Player Embed Restriction / Protocol Notice",
         fileProtocolMsg: "External players may be blocked when opened via \"file://\". Serve this file over http:// or https://, or open in a new tab and broadcast via Screen/Tab share.",
         embedRestrictedMsg: "This link may block embedding or be restricted by browser policies. You can open it in a new tab or stream your tab to viewers.",
         openExternalBtn: "Open in New Tab",
         roomOpenedMsg: "Hall opened! Your room code: {id}",
         roomCreateErr: "Could not create room (code may be in use): {err}",
-        viewerJoinedMsg: "A new viewer joined the hall.",
-        viewerLeftMsg: "A viewer left the hall.",
+        viewerJoinedMsg: "{name} joined the hall.",
+        viewerLeftMsg: "{name} left the hall.",
+        vipGrantedMsg: "{name} was promoted to Special Viewer (VIP).",
+        vipRevokedMsg: "{name} was set to regular viewer.",
+        kickedMsg: "{name} was removed from the room.",
+        bannedMsg: "{name} was banned.",
+        youKickedMsg: "You were removed from the room by the host.",
+        youBannedMsg: "Your access to this room is blocked.",
         enterRoomCodeAlert: "Please enter the room code from the host.",
         joinedRoomMsg: "Connected to hall: {id}",
         hostDisconnectedMsg: "Disconnected from host.",
@@ -616,10 +1064,17 @@
         inviteCopiedAlert: "Invite link copied!\n\nLink: {url}\nRoom Code: {id}",
         invalidUrlAlert: "Please enter a valid video URL.",
         streamStartedMsg: "Stream started: {provider}",
+        addedToQueueMsg: "Added to TV queue: {title}",
+        queueFinishedMsg: "TV broadcast queue finished.",
         localStartedMsg: "Local movie stream started: {name}",
         screenStartedMsg: "Screen / tab live stream started.",
-        syncedAllMsg: "All viewers synced to the current media.",
-        hostStartedStreamMsg: "Host started a live media stream..."
+        syncedAllMsg: "All viewers synced in real time.",
+        hostStartedStreamMsg: "Host started a live media stream...",
+        makeVipBtn: "⭐ Make VIP",
+        removeVipBtn: "☆ Unset VIP",
+        kickBtn: "Kick",
+        banBtn: "Ban",
+        noViewersText: "No connected viewers yet."
       },
       ru: {
         pageTitle: "CINEPARTY — Кинозал для друзей",
@@ -641,28 +1096,51 @@
         joinRoomBtn: "Войти в зал",
         roleHost: "👑 Ведущий",
         roleViewer: "🎟️ Зритель",
+        roleVip: "⭐ Особый зритель",
+        viewerLockBadge: "Управляют только ведущий и VIP",
+        ctrlPlay: "▶ Пуск",
+        ctrlPause: "⏸ Пауза",
+        ctrlInstantSync: "⚡ Синхрон",
         copyInviteBtn: "🔗 Ссылка",
+        supportBtn: "💛 Поддержать",
         exitBtn: "Выход",
         curtainOpenedTitle: "Занавес открыт!",
-        hostHint: "Вставьте ссылку с YouTube, Dailymotion, Vimeo, Rumble, Twitch, Rutube, VK, OK, Pornhub, xHamster, ePorner, NoodleMagazine, Яндекс или прямую ссылку либо выберите файл.",
+        hostHint: "Вставьте ссылку или добавьте несколько видео в ТВ-очередь, чтобы следующее начиналось автоматически.",
         viewerHint: "Ожидание запуска трансляции ведущим...",
         urlPlaceholder: "Вставьте ссылку (YouTube, Dailymotion, Vimeo, Rumble, Twitch, Rutube, VK, OK, ePorner...)",
         openLinkBtn: "Открыть",
+        addToTvBtn: "📺 В ТВ-очередь",
+        tvQueueTitle: "ТВ-эфир (Последовательная очередь)",
+        nextVideoBtn: "⏭️ Далее",
+        clearQueueBtn: "🗑️ Очистить",
         pickLocalFileBtn: "📁 Фильм",
         shareScreenBtn: "🖥️ Экран / Вкладка",
         syncBtn: "🔄 Синхрон",
-        chatTitle: "Чат кинозала",
-        viewersCount: "{count} Зрителей",
+        chatTitle: "Чат",
+        viewersTab: "Зрители",
         chatPlaceholder: "Написать сообщение...",
         sendBtn: "Отправить",
+        supportModalTitle: "Поддержка и о проекте",
+        creatorLabel: "Автор",
+        createdYearLabel: "Год создания",
+        lastUpdateLabel: "Проверка обновления",
+        supportDesc: "Если вам нравится проект, подпишитесь на соцсети и отправьте отзыв для развития.",
+        checkUpdateBtn: "Проверить обновление",
+        updateCheckedMsg: "{date} • {ver} (Актуально)",
         fallbackTitle: "Ограничение встраивания или протокола",
         fileProtocolMsg: "При открытии через \"file://\" внешние плееры могут блокироваться. Откройте страницу через http:// или https:// либо откройте в новой вкладке и запустите трансляцию вкладки.",
         embedRestrictedMsg: "Источник может запрещать встраивание или быть заблокирован браузером. Откройте ссылку в новой вкладке или транслируйте вкладку зрителям.",
         openExternalBtn: "Открыть в новой вкладке",
         roomOpenedMsg: "Зал открыт! Код комнаты: {id}",
         roomCreateErr: "Не удалось создать комнату (возможно, код занят): {err}",
-        viewerJoinedMsg: "Новый зритель вошёл в зал.",
-        viewerLeftMsg: "Зритель покинул зал.",
+        viewerJoinedMsg: "{name} вошёл в зал.",
+        viewerLeftMsg: "{name} покинул зал.",
+        vipGrantedMsg: "{name} назначен особым зрителем (VIP).",
+        vipRevokedMsg: "{name} переведён в обычные зрители.",
+        kickedMsg: "{name} исключён из комнаты.",
+        bannedMsg: "{name} заблокирован.",
+        youKickedMsg: "Ведущий исключил вас из комнаты.",
+        youBannedMsg: "Доступ в эту комнату заблокирован.",
         enterRoomCodeAlert: "Введите код комнаты, полученный от ведущего.",
         joinedRoomMsg: "Подключено к залу: {id}",
         hostDisconnectedMsg: "Соединение с ведущим разорвано.",
@@ -671,10 +1149,17 @@
         inviteCopiedAlert: "Ссылка приглашения скопирована!\n\nСсылка: {url}\nКод комнаты: {id}",
         invalidUrlAlert: "Введите корректную ссылку на видео.",
         streamStartedMsg: "Трансляция запущена: {provider}",
+        addedToQueueMsg: "Добавлено в ТВ-очередь: {title}",
+        queueFinishedMsg: "ТВ-очередь завершена.",
         localStartedMsg: "Запущен показ фильма с ПК: {name}",
         screenStartedMsg: "Трансляция экрана / вкладки запущена.",
-        syncedAllMsg: "Все зрители синхронизированы.",
-        hostStartedStreamMsg: "Ведущий запустил видеотрансляцию..."
+        syncedAllMsg: "Все зрители мгновенно синхронизированы.",
+        hostStartedStreamMsg: "Ведущий запустил видеотрансляцию...",
+        makeVipBtn: "⭐ Сделать VIP",
+        removeVipBtn: "☆ Снять VIP",
+        kickBtn: "Исключить",
+        banBtn: "Бан",
+        noViewersText: "Подключённых зрителей пока нет."
       },
       ka: {
         pageTitle: "CINEPARTY — კინოდარბაზი",
@@ -696,28 +1181,51 @@
         joinRoomBtn: "დარბაზში შესვლა",
         roleHost: "👑 მასპინძელი",
         roleViewer: "🎟️ მაყურებელი",
+        roleVip: "⭐ სპეციალური მაყურებელი",
+        viewerLockBadge: "მართავენ მხოლოდ მასპინძელი და VIP",
+        ctrlPlay: "▶ გაშვება",
+        ctrlPause: "⏸ პაუზა",
+        ctrlInstantSync: "⚡ სინქრონი",
         copyInviteBtn: "🔗 ბმული",
+        supportBtn: "💛 მხარდაჭერა",
         exitBtn: "გასვლა",
         curtainOpenedTitle: "ფარდა გაიხსნა!",
-        hostHint: "ჩასვით ბმული YouTube, Dailymotion, Vimeo, Rumble, Twitch, Rutube, VK, OK, Pornhub, xHamster, ePorner, NoodleMagazine, Yandex ან პირდაპირი ვიდეო ბმული, ან აირჩიეთ ფაილი.",
+        hostHint: "ჩასვით ბმული ან დაამატეთ რამდენიმე ვიდეო TV რიგში, რათა დასრულებისას შემდეგი ავტომატურად ჩაირთოს.",
         viewerHint: "მიმდინარეობს მასპინძლის მიერ სტრიმის დაწყების მოლოდინი...",
         urlPlaceholder: "ჩასვით ვიდეო ბმული (YouTube, Dailymotion, Vimeo, Rumble, Twitch, Rutube, VK, OK, ePorner...)",
         openLinkBtn: "გახსნა",
+        addToTvBtn: "📺 TV რიგში",
+        tvQueueTitle: "TV ეთერი (თანმიმდევრული რიგი)",
+        nextVideoBtn: "⏭️ შემდეგი",
+        clearQueueBtn: "🗑️ გასუფთავება",
         pickLocalFileBtn: "📁 ფილმი",
         shareScreenBtn: "🖥️ ეკრანი / ჩანართი",
         syncBtn: "🔄 სინქრონი",
-        chatTitle: "დარბაზის ჩატი",
-        viewersCount: "{count} მაყურებელი",
+        chatTitle: "ჩატი",
+        viewersTab: "მაყურებლები",
         chatPlaceholder: "დაწერეთ შეტყობინება...",
         sendBtn: "გაგზავნა",
+        supportModalTitle: "მხარდაჭერა და პროექტის ინფო",
+        creatorLabel: "შემქმნელი",
+        createdYearLabel: "შექმნის წელი",
+        lastUpdateLabel: "განახლების შემოწმება",
+        supportDesc: "თუ მოგწონთ პროექტი, გამოგვყევით სოც. ქსელებში და გაგვიზიარეთ უკუკავშირი.",
+        checkUpdateBtn: "განახლების შემოწმება",
+        updateCheckedMsg: "{date} • {ver} (განახლებულია)",
         fallbackTitle: "ჩასმის შეზღუდვა / პროტოკოლის შეტყობინება",
         fileProtocolMsg: "\"file://\" რეჟიმში გახსნისას გარე ფლეერები შეიძლება დაიბლოკოს. გახსენით http:// ან https:// სერვერით ან გახსენით ახალ ჩანართში და გაუშვით ჩანართის სტრიმი.",
         embedRestrictedMsg: "ამ ბმულს შეიძლება ჰქონდეს ჩასმის აკრძალვა ან ბრაუზერის შეზღუდვა. გახსენით ახალ ჩანართში ან გააზიარეთ ჩანართი.",
         openExternalBtn: "ახალ ჩანართში გახსნა",
         roomOpenedMsg: "დარბაზი გაიხსნა! ოთახის კოდი: {id}",
         roomCreateErr: "ოთახი ვერ შეიქმნა (კოდი შესაძლოა დაკავებულია): {err}",
-        viewerJoinedMsg: "ახალი მაყურებელი შემოვიდა დარბაზში.",
-        viewerLeftMsg: "მაყურებელმა დატოვა დარბაზი.",
+        viewerJoinedMsg: "{name} შემოვიდა დარბაზში.",
+        viewerLeftMsg: "{name} გავიდა დარბაზში.",
+        vipGrantedMsg: "{name} გახდა სპეციალური მაყურებელი (VIP).",
+        vipRevokedMsg: "{name} გადავიდა ჩვეულებრივ მაყურებლად.",
+        kickedMsg: "{name} გაირიცხა ოთახიდან.",
+        bannedMsg: "{name} დაიბლოკა.",
+        youKickedMsg: "მასპინძელმა გაგრიცხათ ოთახიდან.",
+        youBannedMsg: "ამ ოთახში შესვლა დაბლოკილია.",
         enterRoomCodeAlert: "გთხოვთ შეიყვანოთ მასპინძლის ოთახის კოდი.",
         joinedRoomMsg: "დაუკავშირდით დარბაზს: {id}",
         hostDisconnectedMsg: "მასპინძელთან კავშირი გაწყდა.",
@@ -726,16 +1234,22 @@
         inviteCopiedAlert: "მოწვევის ბმული დაკოპირდა!\n\nბმული: {url}\nოთახის კოდი: {id}",
         invalidUrlAlert: "გთხოვთ შეიყვანოთ სწორი ვიდეო ბმული.",
         streamStartedMsg: "სტრიმი დაიწყო: {provider}",
+        addedToQueueMsg: "დაემატა TV რიგში: {title}",
+        queueFinishedMsg: "TV ეთერის რიგი დასრულდა.",
         localStartedMsg: "კომპიუტერიდან ფილმის სტრიმი დაიწყო: {name}",
         screenStartedMsg: "ეკრანის / ჩანართის სტრიმი დაიწყო.",
-        syncedAllMsg: "ყველა მაყურებელი გათანაბრდა.",
-        hostStartedStreamMsg: "მასპინძელმა ვიდეო სტრიმი დაიწყო..."
+        syncedAllMsg: "ყველა მაყურებელი მყისიერად გათანაბრდა.",
+        hostStartedStreamMsg: "მასპინძელმა ვიდეო სტრიმი დაიწყო...",
+        makeVipBtn: "⭐ VIP გახადე",
+        removeVipBtn: "☆ VIP მოხსნა",
+        kickBtn: "გარიცხვა",
+        banBtn: "ბლოკი",
+        noViewersText: "დაკავშირებული მაყურებელი არ არის."
       }
     };
 
     let currentLang = 'tr';
     let lastFallbackUrl = '';
-    let lastFallbackReason = 'embed';
 
     function t(key, vars = {}) {
       const dict = translations[currentLang] || translations.tr;
@@ -746,21 +1260,25 @@
       return str;
     }
 
+    function canControlPlayback() {
+      return role === 'host' || (role === 'viewer' && isVip);
+    }
+
+    function updateControlPermissionsUI() {
+      const allowed = canControlPlayback();
+      document.body.classList.toggle('locked-viewer', !allowed);
+      document.getElementById('controller-bar').style.display = allowed ? 'flex' : 'none';
+    }
+
     function setLanguage(lang) {
       if (!translations[lang]) return;
       currentLang = lang;
       document.documentElement.lang = lang;
       document.title = t('pageTitle');
 
-      document.querySelectorAll('.lang-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.lang === lang);
-      });
-      document.querySelectorAll('[data-i18n]').forEach(el => {
-        el.textContent = t(el.getAttribute('data-i18n'));
-      });
-      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
-        el.placeholder = t(el.getAttribute('data-i18n-placeholder'));
-      });
+      document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.lang === lang));
+      document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.getAttribute('data-i18n-placeholder')); });
 
       const nameInput = document.getElementById('user-name');
       const allHostNames = Object.values(translations).map(d => d.defaultHostName);
@@ -770,14 +1288,15 @@
 
       if (role === 'host') document.getElementById('role-label').textContent = t('roleHost');
       else if (role === 'viewer') {
-        document.getElementById('role-label').textContent = t('roleViewer');
+        document.getElementById('role-label').textContent = isVip ? t('roleVip') : t('roleViewer');
         document.getElementById('stage-hint').textContent = t('viewerHint');
       }
 
+      document.getElementById('update-check-status').textContent = t('updateCheckedMsg', { date: BUILD_DATE, ver: BUILD_VERSION });
       updateViewerCount();
-      if (document.getElementById('fallback-overlay').style.display === 'flex') {
-        showFallback(lastFallbackUrl, lastFallbackReason);
-      }
+      renderViewersList();
+      renderQueueList();
+      if (document.getElementById('fallback-overlay').style.display === 'flex') showFallback(lastFallbackUrl);
     }
 
     const moviePosters = [
@@ -850,12 +1369,20 @@
       else if (tab === 'host' && allViewerNames.includes(nameInput.value.trim())) nameInput.value = t('defaultHostName');
     }
 
-    function resolveMediaSource(rawUrl) {
+    function openSupportModal() { document.getElementById('support-modal').style.display = 'flex'; }
+    function closeSupportModal() { document.getElementById('support-modal').style.display = 'none'; }
+
+    function checkLatestUpdate() {
+      const nowStr = new Date().toISOString().slice(0, 10);
+      document.getElementById('update-check-status').textContent = t('updateCheckedMsg', { date: nowStr, ver: BUILD_VERSION });
+    }
+
+    function resolveMediaSource(rawUrl, customTitle = '') {
       const input = rawUrl.trim();
       if (!input) return null;
 
       if (/^https?:\/\/.+\.(mp4|webm|m3u8|ogg|ogv|mov)(\?.*)?$/i.test(input)) {
-        return { kind: 'direct', provider: 'Direct Video', src: input, rawUrl: input };
+        return { kind: 'direct', provider: 'Direct Video', title: customTitle || input.split('/').pop().split('?')[0], src: input, rawUrl: input };
       }
 
       let parsed;
@@ -885,6 +1412,7 @@
           return {
             kind: 'iframe',
             provider: 'YouTube',
+            title: customTitle || `YouTube (${vid})`,
             rawUrl: `https://www.youtube.com/watch?v=${vid}`,
             src: `https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&rel=0&modestbranding=1&playsinline=1${originParam}`
           };
@@ -899,7 +1427,7 @@
           if (m) id = m[1];
         }
         if (id) {
-          return { kind: 'iframe', provider: 'Dailymotion', rawUrl: input, src: `https://geo.dailymotion.com/player.html?video=${encodeURIComponent(id)}` };
+          return { kind: 'iframe', provider: 'Dailymotion', title: customTitle || `Dailymotion (${id})`, rawUrl: input, src: `https://geo.dailymotion.com/player.html?video=${encodeURIComponent(id)}` };
         }
       }
 
@@ -907,64 +1435,62 @@
         const m = path.match(/\/(?:video\/)?(\d+)/);
         if (m) {
           const h = search.get('h') ? `?h=${encodeURIComponent(search.get('h'))}&autoplay=1` : '?autoplay=1';
-          return { kind: 'iframe', provider: 'Vimeo', rawUrl: input, src: `https://player.vimeo.com/video/${m[1]}${h}` };
+          return { kind: 'iframe', provider: 'Vimeo', title: customTitle || `Vimeo (${m[1]})`, rawUrl: input, src: `https://player.vimeo.com/video/${m[1]}${h}` };
         }
       }
 
       if (host.endsWith('odysee.com')) {
         const cleanPath = path.replace(/^\/+\$\/embed\//, '/');
-        return { kind: 'iframe', provider: 'Odysee', rawUrl: input, src: `https://odysee.com/$/embed${cleanPath}${parsed.search}` };
+        return { kind: 'iframe', provider: 'Odysee', title: customTitle || 'Odysee', rawUrl: input, src: `https://odysee.com/$/embed${cleanPath}${parsed.search}` };
       }
 
       if (host.endsWith('rumble.com')) {
         const embedMatch = path.match(/\/embed\/([a-zA-Z0-9_-]+)/);
-        if (embedMatch) {
-          return { kind: 'iframe', provider: 'Rumble', rawUrl: input, src: `https://rumble.com/embed/${embedMatch[1]}/` };
-        }
-        return { kind: 'iframe', provider: 'Rumble', rawUrl: input, src: input };
+        const src = embedMatch ? `https://rumble.com/embed/${embedMatch[1]}/` : input;
+        return { kind: 'iframe', provider: 'Rumble', title: customTitle || 'Rumble', rawUrl: input, src };
       }
 
       const ptMatch = path.match(/\/(?:w|videos\/watch)\/([a-zA-Z0-9-]+)/);
       if (ptMatch) {
-        return { kind: 'iframe', provider: 'PeerTube', rawUrl: input, src: `${parsed.origin}/videos/embed/${ptMatch[1]}` };
+        return { kind: 'iframe', provider: 'PeerTube', title: customTitle || 'PeerTube', rawUrl: input, src: `${parsed.origin}/videos/embed/${ptMatch[1]}` };
       }
 
       if (host.endsWith('twitch.tv')) {
         const vodMatch = path.match(/\/videos\/(\d+)/);
         if (vodMatch) {
-          return { kind: 'iframe', provider: 'Twitch VOD', rawUrl: input, src: `https://player.twitch.tv/?video=${vodMatch[1]}&parent=${encodeURIComponent(parentHost)}&autoplay=true` };
+          return { kind: 'iframe', provider: 'Twitch VOD', title: customTitle || `Twitch VOD ${vodMatch[1]}`, rawUrl: input, src: `https://player.twitch.tv/?video=${vodMatch[1]}&parent=${encodeURIComponent(parentHost)}&autoplay=true` };
         }
         const chMatch = path.match(/^\/([a-zA-Z0-9_]+)/);
         if (chMatch && !['directory', 'p', 'settings', 'moderator'].includes(chMatch[1].toLowerCase())) {
-          return { kind: 'iframe', provider: 'Twitch', rawUrl: input, src: `https://player.twitch.tv/?channel=${encodeURIComponent(chMatch[1])}&parent=${encodeURIComponent(parentHost)}&autoplay=true` };
+          return { kind: 'iframe', provider: 'Twitch', title: customTitle || chMatch[1], rawUrl: input, src: `https://player.twitch.tv/?channel=${encodeURIComponent(chMatch[1])}&parent=${encodeURIComponent(parentHost)}&autoplay=true` };
         }
       }
 
       if (host.endsWith('rutube.ru')) {
         const m = path.match(/\/(?:video|play\/embed)\/([a-zA-Z0-9]+)/);
         if (m) {
-          return { kind: 'iframe', provider: 'Rutube', rawUrl: input, src: `https://rutube.ru/play/embed/${m[1]}` };
+          return { kind: 'iframe', provider: 'Rutube', title: customTitle || `Rutube (${m[1]})`, rawUrl: input, src: `https://rutube.ru/play/embed/${m[1]}` };
         }
       }
 
       if (host.endsWith('vk.com') || host.endsWith('vkvideo.ru')) {
         const m = path.match(/video(-?\d+)_(\d+)/) || (search.get('z') && search.get('z').match(/video(-?\d+)_(\d+)/));
         if (m) {
-          return { kind: 'iframe', provider: 'VK Video', rawUrl: input, src: `https://vk.com/video_ext.php?oid=${m[1]}&id=${m[2]}&hd=2` };
+          return { kind: 'iframe', provider: 'VK Video', title: customTitle || `VK (${m[1]}_${m[2]})`, rawUrl: input, src: `https://vk.com/video_ext.php?oid=${m[1]}&id=${m[2]}&hd=2` };
         }
       }
 
       if (host.endsWith('ok.ru')) {
         const m = path.match(/\/video\/(\d+)/) || path.match(/\/videoembed\/(\d+)/);
         if (m) {
-          return { kind: 'iframe', provider: 'OK.ru', rawUrl: input, src: `https://ok.ru/videoembed/${m[1]}` };
+          return { kind: 'iframe', provider: 'OK.ru', title: customTitle || `OK.ru (${m[1]})`, rawUrl: input, src: `https://ok.ru/videoembed/${m[1]}` };
         }
       }
 
       if (host.endsWith('eporner.com')) {
         const m = path.match(/\/(?:hd-porn|video|embed)\/([a-zA-Z0-9_-]+)/);
         if (m) {
-          return { kind: 'iframe', provider: 'ePorner', rawUrl: input, src: `https://www.eporner.com/embed/${m[1]}/` };
+          return { kind: 'iframe', provider: 'ePorner', title: customTitle || 'ePorner', rawUrl: input, src: `https://www.eporner.com/embed/${m[1]}/` };
         }
       }
 
@@ -974,29 +1500,134 @@
       else if (host.includes('noodlemagazine')) providerLabel = 'NoodleMagazine';
       else if (host.includes('yandex') || host === 'ya.ru') providerLabel = 'Yandex Video';
 
-      return { kind: 'iframe', provider: providerLabel, rawUrl: input, src: input };
+      return { kind: 'iframe', provider: providerLabel, title: customTitle || providerLabel, rawUrl: input, src: input };
     }
+
+    const peerConfig = {
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' }
+        ]
+      }
+    };
 
     let peer = null;
     let role = null;
+    let isVip = false;
     let myRoomId = "";
     let myNickname = "Misafir";
-    let connections = [];
+    let viewers = [];
+    let bannedPeers = new Set();
     let hostConn = null;
     let currentMedia = null;
     let activeStream = null;
     let activeMode = null;
+    let tvQueue = [];
+    let currentQueueIndex = -1;
+    let msgCounter = 0;
+    let suppressLocalEvents = false;
 
     const embedFrame = document.getElementById('embed-frame');
     const localVideo = document.getElementById('local-video');
     const remoteVideo = document.getElementById('remote-video');
     const fallbackOverlay = document.getElementById('fallback-overlay');
 
+    function getActiveVideoEl() {
+      if (activeMode === 'stream' && role === 'viewer') return remoteVideo;
+      if (localVideo.style.display === 'block') return localVideo;
+      if (remoteVideo.style.display === 'block') return remoteVideo;
+      return localVideo;
+    }
+
+    function sendRoomSignal(payload) {
+      if (role === 'host') {
+        broadcast(payload);
+      } else if (role === 'viewer' && hostConn && hostConn.open) {
+        hostConn.send(payload);
+      }
+    }
+
+    function controlPlayback(action, value = 0) {
+      if (!canControlPlayback()) return;
+      const vid = getActiveVideoEl();
+
+      if (action === 'play') {
+        if (vid && vid.srcObject === null && vid.src) {
+          vid.play().catch(() => {});
+        }
+        sendRoomSignal({ type: 'playback', action: 'play', time: vid ? vid.currentTime : 0 });
+      } else if (action === 'pause') {
+        if (vid && vid.srcObject === null && vid.src) {
+          vid.pause();
+        }
+        sendRoomSignal({ type: 'playback', action: 'pause', time: vid ? vid.currentTime : 0 });
+      } else if (action === 'seekDelta') {
+        if (vid && vid.srcObject === null && Number.isFinite(vid.currentTime)) {
+          const targetTime = Math.max(0, vid.currentTime + value);
+          vid.currentTime = targetTime;
+          sendRoomSignal({ type: 'playback', action: 'seek', time: targetTime });
+        }
+      } else if (action === 'sync') {
+        if (vid && vid.srcObject === null && Number.isFinite(vid.currentTime)) {
+          sendRoomSignal({
+            type: 'playback',
+            action: vid.paused ? 'pause' : 'play',
+            time: vid.currentTime
+          });
+        }
+        addSystemMsg(t('syncedAllMsg'));
+      }
+    }
+
+    function applyRemotePlaybackSignal(data) {
+      const vid = getActiveVideoEl();
+      if (!vid) return;
+      suppressLocalEvents = true;
+
+      if (typeof data.time === 'number' && Number.isFinite(data.time) && vid.srcObject === null) {
+        if (Math.abs((vid.currentTime || 0) - data.time) > 0.25) {
+          vid.currentTime = data.time;
+        }
+      }
+
+      if (data.action === 'play') {
+        vid.play().catch(() => {});
+      } else if (data.action === 'pause') {
+        vid.pause();
+      } else if (data.action === 'seek' && typeof data.time === 'number' && vid.srcObject === null) {
+        vid.currentTime = data.time;
+      }
+
+      setTimeout(() => { suppressLocalEvents = false; }, 120);
+    }
+
+    localVideo.addEventListener('play', () => {
+      if (suppressLocalEvents || !canControlPlayback()) return;
+      sendRoomSignal({ type: 'playback', action: 'play', time: localVideo.currentTime || 0 });
+    });
+
+    localVideo.addEventListener('pause', () => {
+      if (suppressLocalEvents || !canControlPlayback()) return;
+      sendRoomSignal({ type: 'playback', action: 'pause', time: localVideo.currentTime || 0 });
+    });
+
+    localVideo.addEventListener('seeked', () => {
+      if (suppressLocalEvents || !canControlPlayback()) return;
+      sendRoomSignal({ type: 'playback', action: 'seek', time: localVideo.currentTime || 0 });
+    });
+
+    function switchAsideTab(tab) {
+      document.getElementById('aside-tab-chat').classList.toggle('active', tab === 'chat');
+      document.getElementById('aside-tab-viewers').classList.toggle('active', tab === 'viewers');
+      document.getElementById('chat-panel').style.display = (tab === 'chat') ? 'flex' : 'none';
+      document.getElementById('viewers-panel').style.display = (tab === 'viewers') ? 'flex' : 'none';
+    }
+
     function hideFallback() { fallbackOverlay.style.display = 'none'; }
 
-    function showFallback(url, reason = 'embed') {
+    function showFallback(url) {
       lastFallbackUrl = url || '';
-      lastFallbackReason = reason;
       const extBtn = document.getElementById('external-open-btn');
       const detail = document.getElementById('fallback-detail');
 
@@ -1026,7 +1657,17 @@
       activeMode = 'media';
       hideFallback();
 
-      if (mediaObj.kind === 'direct') {
+      if (mediaObj.localFileUrl) {
+        switchStage('local');
+        localVideo.src = mediaObj.localFileUrl;
+        localVideo.play().catch(() => {});
+        activeStream = localVideo.captureStream ? localVideo.captureStream() : (localVideo.mozCaptureStream ? localVideo.mozCaptureStream() : null);
+        if (role === 'host' && activeStream) {
+          viewers.forEach(v => {
+            if (v.conn && v.conn.open) peer.call(v.peerId, activeStream);
+          });
+        }
+      } else if (mediaObj.kind === 'direct') {
         switchStage('local');
         localVideo.src = mediaObj.src;
         localVideo.play().catch(() => {});
@@ -1034,40 +1675,155 @@
         switchStage('iframe');
         if (window.location.protocol === 'file:') {
           embedFrame.src = 'about:blank';
-          showFallback(mediaObj.rawUrl, 'file');
+          showFallback(mediaObj.rawUrl);
           return;
         }
         embedFrame.src = mediaObj.src;
       }
     }
 
-    function loadFromUrl() {
+    function serializeQueueForSync() {
+      return tvQueue.map(item => ({
+        id: item.id,
+        title: item.title,
+        kind: item.kind,
+        provider: item.provider,
+        src: item.src,
+        rawUrl: item.rawUrl,
+        isLocal: Boolean(item.localFileUrl)
+      }));
+    }
+
+    function syncQueueState() {
+      if (role !== 'host') return;
+      renderQueueList();
+      broadcast({ type: 'queue_sync', queue: serializeQueueForSync(), index: currentQueueIndex });
+    }
+
+    function renderQueueList() {
+      const panel = document.getElementById('tv-queue-panel');
+      const list = document.getElementById('tv-queue-list');
+      const countEl = document.getElementById('queue-count');
+
+      panel.style.display = (role === 'host' || tvQueue.length > 0) ? 'flex' : 'none';
+      countEl.textContent = String(tvQueue.length);
+      list.innerHTML = '';
+
+      tvQueue.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = 'tv-item' + (idx === currentQueueIndex ? ' active' : '');
+        div.innerHTML = `
+          <span>${idx + 1}.</span>
+          <span class="tv-item-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</span>
+          ${role === 'host' ? `
+            <button type="button" class="tv-tiny-btn" onclick="playQueueIndex(${idx})">▶</button>
+            <button type="button" class="tv-tiny-btn" onclick="removeQueueIndex(${idx})">✕</button>
+          ` : ''}
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    function addUrlToQueue() {
       const raw = document.getElementById('media-url').value.trim();
       const mediaObj = resolveMediaSource(raw);
       if (!mediaObj) return alert(t('invalidUrlAlert'));
 
-      applyMediaToStage(mediaObj);
-      broadcast({ type: 'load_media', media: mediaObj });
-      addSystemMsg(t('streamStartedMsg', { provider: mediaObj.provider }));
+      const entry = { id: 'q-' + Math.random().toString(36).substring(2, 8), ...mediaObj };
+      tvQueue.push(entry);
+      document.getElementById('media-url').value = '';
+      addSystemMsg(t('addedToQueueMsg', { title: entry.title }));
+
+      if (currentQueueIndex === -1 && !currentMedia) playQueueIndex(0);
+      else syncQueueState();
     }
 
-    function handleLocalFile(event) {
-      const file = event.target.files[0];
-      if (!file) return;
+    function playQueueIndex(idx) {
+      if (role !== 'host' || idx < 0 || idx >= tvQueue.length) return;
+      currentQueueIndex = idx;
+      const item = tvQueue[idx];
 
-      activeMode = 'stream';
-      switchStage('local');
-      localVideo.src = URL.createObjectURL(file);
+      if (item.localFileUrl) {
+        activeMode = 'stream';
+        switchStage('local');
+        localVideo.src = item.localFileUrl;
+        localVideo.onloadedmetadata = () => {
+          localVideo.play().catch(() => {});
+          activeStream = localVideo.captureStream ? localVideo.captureStream() : (localVideo.mozCaptureStream ? localVideo.mozCaptureStream() : null);
+          broadcast({ type: 'stream_mode', title: item.title });
+          viewers.forEach(v => {
+            if (v.conn && v.conn.open && activeStream) peer.call(v.peerId, activeStream);
+          });
+        };
+      } else {
+        applyMediaToStage(item);
+        broadcast({ type: 'load_media', media: item });
+      }
+      addSystemMsg(t('streamStartedMsg', { provider: item.title }));
+      syncQueueState();
+    }
 
-      localVideo.onloadedmetadata = () => {
-        localVideo.play();
-        activeStream = localVideo.captureStream ? localVideo.captureStream() : localVideo.mozCaptureStream();
-        broadcast({ type: 'stream_mode' });
-        connections.forEach(conn => {
-          if (conn.open && activeStream) peer.call(conn.peer, activeStream);
+    function playNextInQueue() {
+      if (role !== 'host') return;
+      if (currentQueueIndex + 1 < tvQueue.length) playQueueIndex(currentQueueIndex + 1);
+      else {
+        addSystemMsg(t('queueFinishedMsg'));
+        syncQueueState();
+      }
+    }
+
+    function removeQueueIndex(idx) {
+      if (role !== 'host') return;
+      tvQueue.splice(idx, 1);
+      if (idx < currentQueueIndex) currentQueueIndex--;
+      else if (idx === currentQueueIndex) currentQueueIndex = -1;
+      syncQueueState();
+    }
+
+    function clearQueue() {
+      if (role !== 'host') return;
+      tvQueue = [];
+      currentQueueIndex = -1;
+      syncQueueState();
+    }
+
+    function handleMediaEnded() {
+      if (role === 'host' && activeMode === 'media') playNextInQueue();
+    }
+
+    function loadFromUrl(playImmediately = true) {
+      const raw = document.getElementById('media-url').value.trim();
+      const mediaObj = resolveMediaSource(raw);
+      if (!mediaObj) return alert(t('invalidUrlAlert'));
+
+      if (playImmediately) {
+        applyMediaToStage(mediaObj);
+        broadcast({ type: 'load_media', media: mediaObj });
+        addSystemMsg(t('streamStartedMsg', { provider: mediaObj.provider }));
+      }
+    }
+
+    function handleLocalFiles(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      const startLen = tvQueue.length;
+      files.forEach(file => {
+        tvQueue.push({
+          id: 'q-' + Math.random().toString(36).substring(2, 8),
+          kind: 'local',
+          provider: 'Local File',
+          title: file.name,
+          rawUrl: file.name,
+          src: '',
+          localFileUrl: URL.createObjectURL(file)
         });
-        addSystemMsg(t('localStartedMsg', { name: file.name }));
-      };
+        addSystemMsg(t('addedToQueueMsg', { title: file.name }));
+      });
+
+      if (currentQueueIndex === -1) playQueueIndex(startLen);
+      else syncQueueState();
+      event.target.value = '';
     }
 
     async function startScreenStream() {
@@ -1082,9 +1838,9 @@
         localVideo.srcObject = stream;
         localVideo.play().catch(() => {});
 
-        broadcast({ type: 'stream_mode' });
-        connections.forEach(conn => {
-          if (conn.open && activeStream) peer.call(conn.peer, activeStream);
+        broadcast({ type: 'stream_mode', title: 'Screen Share' });
+        viewers.forEach(v => {
+          if (v.conn && v.conn.open && activeStream) peer.call(v.peerId, activeStream);
         });
         addSystemMsg(t('screenStartedMsg'));
 
@@ -1101,21 +1857,110 @@
         broadcast({ type: 'load_media', media: currentMedia });
         addSystemMsg(t('syncedAllMsg'));
       } else if (activeMode === 'stream' && activeStream) {
-        broadcast({ type: 'stream_mode' });
-        connections.forEach(conn => {
-          if (conn.open) peer.call(conn.peer, activeStream);
+        broadcast({ type: 'stream_mode', title: 'Live Stream' });
+        viewers.forEach(v => {
+          if (v.conn && v.conn.open) peer.call(v.peerId, activeStream);
         });
         addSystemMsg(t('syncedAllMsg'));
       }
+      syncQueueState();
+    }
+
+    function updateViewerCount() {
+      const count = (role === 'host') ? viewers.length : 0;
+      document.getElementById('viewer-count').textContent = String(count);
+    }
+
+    function renderViewersList() {
+      const panel = document.getElementById('viewers-panel');
+      panel.innerHTML = '';
+
+      if (role !== 'host') {
+        const div = document.createElement('div');
+        div.className = 'msg sys';
+        div.textContent = `${myNickname} (${isVip ? t('roleVip') : t('roleViewer')})`;
+        panel.appendChild(div);
+        return;
+      }
+
+      if (!viewers.length) {
+        const div = document.createElement('div');
+        div.className = 'msg sys';
+        div.textContent = t('noViewersText');
+        panel.appendChild(div);
+        return;
+      }
+
+      viewers.forEach(v => {
+        const card = document.createElement('div');
+        card.className = 'viewer-card';
+        card.innerHTML = `
+          <div class="viewer-top">
+            <span>${escapeHtml(v.name || t('defaultViewerName'))}</span>
+            <span class="viewer-badge ${v.vip ? 'vip' : ''}">${v.vip ? t('roleVip') : t('roleViewer')}</span>
+          </div>
+          <div class="viewer-actions">
+            <button type="button" class="v-btn vip-btn ${v.vip ? 'active' : ''}" onclick="toggleViewerVip('${v.peerId}')">${v.vip ? t('removeVipBtn') : t('makeVipBtn')}</button>
+            <button type="button" class="v-btn" onclick="kickViewer('${v.peerId}')">${t('kickBtn')}</button>
+            <button type="button" class="v-btn danger" onclick="banViewer('${v.peerId}')">${t('banBtn')}</button>
+          </div>
+        `;
+        panel.appendChild(card);
+      });
+    }
+
+    function toggleViewerVip(peerId) {
+      if (role !== 'host') return;
+      const target = viewers.find(v => v.peerId === peerId);
+      if (!target) return;
+      target.vip = !target.vip;
+      if (target.conn && target.conn.open) {
+        target.conn.send({ type: 'vip_status', vip: target.vip });
+      }
+      addSystemMsg(t(target.vip ? 'vipGrantedMsg' : 'vipRevokedMsg', { name: target.name }));
+      renderViewersList();
+    }
+
+    function kickViewer(peerId) {
+      if (role !== 'host') return;
+      const target = viewers.find(v => v.peerId === peerId);
+      if (!target) return;
+      if (target.conn && target.conn.open) {
+        target.conn.send({ type: 'mod_action', action: 'kick', reason: t('youKickedMsg') });
+        setTimeout(() => { try { target.conn.close(); } catch (e) {} }, 150);
+      }
+      viewers = viewers.filter(v => v.peerId !== peerId);
+      updateViewerCount();
+      renderViewersList();
+      addSystemMsg(t('kickedMsg', { name: target.name }));
+    }
+
+    function banViewer(peerId) {
+      if (role !== 'host') return;
+      const target = viewers.find(v => v.peerId === peerId);
+      if (!target) return;
+      bannedPeers.add(peerId);
+      if (target.conn && target.conn.open) {
+        target.conn.send({ type: 'mod_action', action: 'ban', reason: t('youBannedMsg') });
+        setTimeout(() => { try { target.conn.close(); } catch (e) {} }, 150);
+      }
+      viewers = viewers.filter(v => v.peerId !== peerId);
+      updateViewerCount();
+      renderViewersList();
+      addSystemMsg(t('bannedMsg', { name: target.name }));
     }
 
     function enterCinemaRoom(isHost, roomId) {
       document.getElementById('login-screen').style.display = 'none';
       document.getElementById('app-screen').style.display = 'flex';
       document.getElementById('display-room-id').textContent = roomId;
-      document.getElementById('role-label').textContent = isHost ? t('roleHost') : t('roleViewer');
+      document.getElementById('role-label').textContent = isHost ? t('roleHost') : (isVip ? t('roleVip') : t('roleViewer'));
       document.getElementById('host-bar').style.display = isHost ? 'flex' : 'none';
+      document.getElementById('tv-queue-panel').style.display = isHost ? 'flex' : 'none';
       if (!isHost) document.getElementById('stage-hint').textContent = t('viewerHint');
+      updateControlPermissionsUI();
+      renderViewersList();
+      renderQueueList();
     }
 
     function startAsHost() {
@@ -1123,10 +1968,11 @@
       const customCode = document.getElementById('custom-room-code').value.trim().replace(/[^a-zA-Z0-9-_]/g, '');
       const roomCode = customCode || ('cine-' + Math.random().toString(36).substring(2, 7));
 
-      peer = new Peer(roomCode);
+      peer = new Peer(roomCode, peerConfig);
 
       peer.on('open', (id) => {
         role = 'host';
+        isVip = true;
         myRoomId = id;
         enterCinemaRoom(true, id);
         addSystemMsg(t('roomOpenedMsg', { id }));
@@ -1137,30 +1983,54 @@
       });
 
       peer.on('connection', (conn) => {
-        connections.push(conn);
+        if (bannedPeers.has(conn.peer)) {
+          conn.on('open', () => {
+            conn.send({ type: 'mod_action', action: 'ban', reason: t('youBannedMsg') });
+            setTimeout(() => { try { conn.close(); } catch (e) {} }, 150);
+          });
+          return;
+        }
+
+        const viewerEntry = { peerId: conn.peer, conn, name: t('defaultViewerName'), vip: false };
+        viewers.push(viewerEntry);
         updateViewerCount();
+        renderViewersList();
 
         conn.on('open', () => {
-          addSystemMsg(t('viewerJoinedMsg'));
-          if (activeMode === 'media' && currentMedia) {
+          if (conn.metadata && conn.metadata.name) {
+            viewerEntry.name = conn.metadata.name;
+            renderViewersList();
+          }
+          addSystemMsg(t('viewerJoinedMsg', { name: viewerEntry.name }));
+
+          conn.send({ type: 'queue_sync', queue: serializeQueueForSync(), index: currentQueueIndex });
+          if (activeMode === 'media' && currentMedia && !currentMedia.localFileUrl) {
             conn.send({ type: 'load_media', media: currentMedia });
           } else if (activeMode === 'stream' && activeStream) {
             peer.call(conn.peer, activeStream);
-            conn.send({ type: 'stream_mode' });
+            conn.send({ type: 'stream_mode', title: 'Live Stream' });
           }
         });
 
         conn.on('data', (data) => {
-          if (data.type === 'chat') {
-            addChatMsg(data.user, data.text);
+          if (data.type === 'hello' && data.name) {
+            viewerEntry.name = data.name;
+            renderViewersList();
+          } else if (data.type === 'chat') {
+            addChatMsg(data.user, data.text, Boolean(viewerEntry.vip));
+            broadcast(data, conn);
+          } else if (data.type === 'playback' && viewerEntry.vip) {
+            applyRemotePlaybackSignal(data);
             broadcast(data, conn);
           }
         });
 
         conn.on('close', () => {
-          connections = connections.filter(c => c !== conn);
+          const existed = viewers.some(v => v.peerId === conn.peer);
+          viewers = viewers.filter(v => v.peerId !== conn.peer);
           updateViewerCount();
-          addSystemMsg(t('viewerLeftMsg'));
+          renderViewersList();
+          if (existed) addSystemMsg(t('viewerLeftMsg', { name: viewerEntry.name }));
         });
       });
     }
@@ -1170,14 +2040,16 @@
       const targetId = document.getElementById('target-room-code').value.trim();
       if (!targetId) return alert(t('enterRoomCodeAlert'));
 
-      peer = new Peer();
+      peer = new Peer(peerConfig);
 
       peer.on('open', () => {
         role = 'viewer';
+        isVip = false;
         myRoomId = targetId;
-        hostConn = peer.connect(targetId);
+        hostConn = peer.connect(targetId, { metadata: { name: myNickname } });
 
         hostConn.on('open', () => {
+          hostConn.send({ type: 'hello', name: myNickname });
           enterCinemaRoom(false, targetId);
           addSystemMsg(t('joinedRoomMsg', { id: targetId }));
         });
@@ -1204,19 +2076,36 @@
 
     function handleViewerData(data) {
       if (data.type === 'chat') {
-        addChatMsg(data.user, data.text);
+        addChatMsg(data.user, data.text, false);
       } else if (data.type === 'load_media' && data.media) {
         applyMediaToStage(data.media);
       } else if (data.type === 'stream_mode') {
         activeMode = 'stream';
         switchStage('remote');
         addSystemMsg(t('hostStartedStreamMsg'));
+      } else if (data.type === 'playback') {
+        applyRemotePlaybackSignal(data);
+      } else if (data.type === 'queue_sync') {
+        tvQueue = Array.isArray(data.queue) ? data.queue : [];
+        currentQueueIndex = typeof data.index === 'number' ? data.index : -1;
+        renderQueueList();
+      } else if (data.type === 'vip_status') {
+        isVip = Boolean(data.vip);
+        document.getElementById('role-label').textContent = isVip ? t('roleVip') : t('roleViewer');
+        updateControlPermissionsUI();
+        renderViewersList();
+      } else if (data.type === 'mod_action') {
+        alert(data.reason || t('youKickedMsg'));
+        location.reload();
+      } else if (data.type === 'delete_msg' && data.msgId) {
+        const el = document.getElementById(data.msgId);
+        if (el) el.remove();
       }
     }
 
     function broadcast(payload, excludeConn = null) {
-      connections.forEach(c => {
-        if (c.open && c !== excludeConn) c.send(payload);
+      viewers.forEach(v => {
+        if (v.conn && v.conn.open && v.conn !== excludeConn) v.conn.send(payload);
       });
     }
 
@@ -1228,10 +2117,6 @@
       alert(t('inviteCopiedAlert', { url: url.toString(), id: myRoomId }));
     }
 
-    function updateViewerCount() {
-      document.getElementById('viewer-count').textContent = t('viewersCount', { count: connections.length });
-    }
-
     function addSystemMsg(text) {
       const box = document.getElementById('chat-box');
       const div = document.createElement('div');
@@ -1241,17 +2126,39 @@
       box.scrollTop = box.scrollHeight;
     }
 
-    function addChatMsg(user, text) {
+    function deleteChatMessage(msgId) {
+      if (role !== 'host') return;
+      const el = document.getElementById(msgId);
+      if (el) el.remove();
+      broadcast({ type: 'delete_msg', msgId });
+    }
+
+    function addChatMsg(user, text, vipUser = false) {
       const box = document.getElementById('chat-box');
+      const msgId = 'msg-' + (++msgCounter) + '-' + Math.random().toString(36).substring(2, 5);
       const div = document.createElement('div');
-      div.className = 'msg';
-      div.innerHTML = `<strong>${escapeHtml(user)}:</strong> ${escapeHtml(text)}`;
+      div.id = msgId;
+      div.className = 'msg' + (vipUser ? ' vip-msg' : '');
+      const delBtn = (role === 'host')
+        ? `<button type="button" class="del-msg-btn" onclick="deleteChatMessage('${msgId}')">✕</button>`
+        : '';
+      div.innerHTML = `<span><strong>${escapeHtml(user)}:</strong> ${escapeHtml(text)}</span>${delBtn}`;
       box.appendChild(div);
       box.scrollTop = box.scrollHeight;
     }
 
     function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function toggleEmojiPicker() {
+      document.getElementById('emoji-picker').classList.toggle('open');
+    }
+
+    function insertEmoji(emoji) {
+      const input = document.getElementById('chat-input');
+      input.value = (input.value || '') + emoji;
+      input.focus();
     }
 
     function sendChat() {
@@ -1259,12 +2166,13 @@
       const text = input.value.trim();
       if (!text) return;
 
-      addChatMsg(myNickname, text);
+      addChatMsg(myNickname, text, role === 'host' || isVip);
       const payload = { type: 'chat', user: myNickname, text };
 
       if (role === 'host') broadcast(payload);
       else if (role === 'viewer' && hostConn && hostConn.open) hostConn.send(payload);
       input.value = '';
+      document.getElementById('emoji-picker').classList.remove('open');
     }
 
     window.addEventListener('DOMContentLoaded', () => {
