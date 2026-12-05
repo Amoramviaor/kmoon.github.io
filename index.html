@@ -1,411 +1,2602 @@
-<!DOCTYPE html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SyncRoom TV</title>
-<style>
-:root{--bg:#0a0a0f;--panel:rgba(255,255,255,.05);--acc:#7c3aed;--tx:#fff;--ok:#10b981;--bad:#ef4444;--warn:#f59e0b;--grad:linear-gradient(135deg,#0f0c29,#302b63,#24243e)}
-[data-theme=light]{--bg:#f5f5f7;--panel:rgba(255,255,255,.7);--tx:#1a1a1a;--grad:linear-gradient(135deg,#f5f5f7,#e4e0f5)}
-*{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:var(--grad);color:var(--tx);height:100vh;display:flex;flex-direction:column}
-button,input,select{font:inherit;color:inherit}
-button{background:var(--acc);border:0;border-radius:8px;padding:7px 12px;cursor:pointer;transition:transform .15s}
-button:hover{transform:scale(1.05)}button.ghost{background:var(--panel)}button.bad{background:var(--bad)}
-input{background:var(--panel);border:1px solid rgba(128,128,128,.3);border-radius:8px;padding:8px;width:100%}
-.glass{background:var(--panel);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.1);border-radius:12px}
-header{display:flex;align-items:center;gap:8px;padding:8px 14px}header h1{font-size:18px;margin:0;flex:1}
-main{flex:1;display:grid;grid-template-columns:250px 1fr 320px;gap:10px;padding:0 10px 10px;min-height:0}
-aside,section.mid{min-height:0;overflow:auto;padding:10px}
-.mid{display:flex;flex-direction:column;gap:8px}
-#stage{position:relative;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}
-#stage video,#stage iframe{width:100%;height:100%;border:0;background:#000}
-#black{position:absolute;inset:0;background:#000;display:none;align-items:center;justify-content:center}
-.bar{display:flex;gap:6px;flex-wrap:wrap}.badge{background:var(--warn);color:#000;border-radius:6px;padding:2px 8px;display:none}
-#right{display:flex;flex-direction:column;min-height:0}#msgs{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px}
-.msg{padding:6px 8px;border-radius:8px;background:rgba(128,128,128,.12);word-break:break-word}.msg small{opacity:.6}
-.msg .me{background:var(--acc);border-radius:4px;padding:0 3px}.row{display:flex;gap:6px;align-items:center;margin:4px 0}.row span{flex:1}
-.tabs{display:flex;gap:4px;margin-bottom:6px}.tab{display:none}.tab.on{display:flex;flex-direction:column;flex:1;min-height:0}
-#emo{display:none;position:absolute;bottom:56px;right:14px;width:230px;padding:8px;flex-wrap:wrap;gap:4px;z-index:5}#emo button{background:none;font-size:20px;padding:2px}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:10}
-.modal.on{display:flex}.modal .box{width:min(420px,92vw);padding:20px;display:flex;flex-direction:column;gap:10px;background:#1c1830}
-[data-theme=light] .modal .box{background:#fff}
-.fly{position:fixed;bottom:80px;font-size:40px;animation:fly 3s forwards;pointer-events:none;z-index:20}
-@keyframes fly{to{transform:translateY(-60vh);opacity:0}}
-#toasts{position:fixed;top:60px;right:14px;z-index:30;display:flex;flex-direction:column;gap:6px}
-.toast{background:var(--acc);padding:8px 12px;border-radius:8px}.toast.err{background:var(--bad)}
-#spin{position:fixed;top:50%;left:50%;width:36px;height:36px;margin:-18px;border:4px solid #fff4;border-top-color:var(--acc);border-radius:50%;animation:r 1s linear infinite;display:none;z-index:40}
-@keyframes r{to{transform:rotate(360deg)}}
-#mtabs,#burger{display:none}
-@media(max-width:900px){main{grid-template-columns:1fr}aside{display:none}aside.open,#right.on{display:block}#mtabs{display:flex;gap:4px}#burger{display:inline-block}
-#right{display:none}body{overflow:auto;height:auto}main{display:flex;flex-direction:column}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style></head><body>
-<div id="spin"></div><div id="toasts" aria-live="polite"></div>
-<header class="glass"><button id="burger" class="ghost" aria-label="Menu">☰</button><h1>📺 SyncRoom TV</h1>
-<select id="lang" aria-label="Language"><option value="0">🌐 EN</option><option value="1">TR</option><option value="2">RU</option><option value="3">KA</option></select>
-<button id="theme" class="ghost" aria-label="Theme">🌙</button><span class="badge" id="lmode">💾 Local</span><span id="who"></span><button id="roomset" class="ghost" style="display:none">⚙️</button></header>
-<main>
-<aside class="glass" id="left"><h3><span data-i18n="viewers_title"></span> (<span id="vcount">0</span>)</h3><div id="viewers"></div>
-<button id="invite" style="margin-top:10px;width:100%" data-i18n="invite_friend"></button></aside>
-<section class="mid glass"><span class="badge" id="offl" data-i18n="admin_offline_notice"></span><span class="badge" id="shareb" data-i18n="screen_share_active"></span>
-<div id="stage"><video id="vid" playsinline></video><div id="black">🔒</div></div>
-<div class="bar"><button class="ghost" id="b-10">⏪10</button><button class="ghost" id="b+10">10⏩</button><button class="ghost" id="bmute">🔊</button>
-<button class="ghost" id="bpip" data-i18n="video_pip"></button><button class="ghost" id="bfs" data-i18n="video_fullscreen"></button>
-<button class="ghost" id="bshare" data-i18n="video_share_screen" style="display:none"></button></div></section>
-<aside class="glass" id="right"><div id="mtabs"><button class="ghost" data-go="chat">Chat</button><button class="ghost" data-go="pl">Playlist</button></div>
-<div class="bar" id="reacts"></div>
-<div class="tabs"><button class="ghost" data-go="chat">💬</button><button class="ghost" data-go="pl">📃</button></div>
-<div class="tab on" id="t-chat"><div id="msgs"></div><div class="row"><input id="cin" maxlength="500" data-i18n-ph="chat_placeholder"><button id="emob" class="ghost">😊</button><button id="send" data-i18n="chat_send"></button></div></div>
-<div class="tab" id="t-pl"><div id="pl"></div><div id="admctl" style="display:none"><input id="purl" placeholder="https://… .mp4 / .m3u8 / youtube">
-<div class="bar"><button id="padd" data-i18n="playlist_add_link"></button><button class="ghost" id="ploc" data-i18n="playlist_add_local"></button><button class="ghost" id="psave" data-i18n="playlist_save"></button><button class="bad" id="pclr" data-i18n="playlist_clear"></button></div></div>
-<h4>★</h4><div id="saved"></div><input type="file" id="pfile" accept="video/*" hidden></div></aside></main>
-<div class="glass" id="emo"></div>
-
-<div class="modal on" id="m-login"><div class="box glass"><h2 data-i18n="login_title"></h2>
-<div class="bar"><button class="ghost" id="tg">👤 <span data-i18n="login_guest"></span></button><button class="ghost" id="tm">✉️ <span data-i18n="login_member"></span></button><button class="ghost" id="ta">🔑 Admin</button></div>
-<input id="l-user" data-i18n-ph="login_username"><div id="memb" style="display:none"><input id="l-mail" type="email" data-i18n-ph="login_email"><input id="l-pass" type="password" data-i18n-ph="login_password" style="margin-top:8px"></div>
-<input id="l-room" value="KISSROOM2026" data-i18n-ph="login_room_code">
-<div class="bar"><button id="l-go" data-i18n="login_enter"></button><button class="ghost" id="l-reg" data-i18n="login_register" style="display:none"></button></div></div></div>
-<div class="modal" id="m-adult"><div class="box glass"><h3 style="color:var(--bad)" data-i18n="adult_warning"></h3><div class="bar"><button id="a-ok" data-i18n="adult_accept"></button><button class="bad" id="a-no" data-i18n="adult_reject"></button></div></div></div>
-<div class="modal" id="m-inv"><div class="box glass"><input id="i-link" readonly><button id="i-cl" data-i18n="invite_copy_link"></button><input id="i-code" readonly><button id="i-cc" data-i18n="invite_copy_code"></button>
-<div class="bar"><a id="s-wa" target="_blank" rel="noopener">WhatsApp</a><a id="s-tg" target="_blank" rel="noopener">Telegram</a><a id="s-tw" target="_blank" rel="noopener">Twitter</a></div></div></div>
-<div class="modal" id="m-set"><div class="box glass"><h3 data-i18n="room_settings"></h3><label><input type="checkbox" id="s-adult" style="width:auto"> <span data-i18n="setting_adult"></span></label><button id="s-save" data-i18n="setting_save"></button></div></div>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
 
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+
+<style>
+    :root {
+        --netflix-red: #E50914;
+        --netflix-dark-red: #B20710;
+        --bg-dark: #141414;
+        --bg-lighter: #1F1F1F;
+        --card-bg: rgba(30, 30, 30, 0.8);
+        --text-primary: #FFFFFF;
+        --text-secondary: #B3B3B3;
+        --accent-gold: #F5C518;
+        --success: #46D369;
+        --danger: #E50914;
+        --warning: #F5C518;
+        --glass-border: rgba(255, 255, 255, 0.1);
+        --glass-bg: rgba(20, 20, 20, 0.7);
+        --font-display: 'Bebas Neue', cursive;
+        --font-body: 'Inter', sans-serif;
+        --font-mono: 'Roboto Mono', monospace;
+        --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    [data-theme="light"] {
+        --bg-dark: #F5F5F7;
+        --bg-lighter: #FFFFFF;
+        --card-bg: rgba(255, 255, 255, 0.8);
+        --text-primary: #1A1A1A;
+        --text-secondary: #4A4A4A;
+        --glass-border: rgba(0, 0, 0, 0.1);
+        --glass-bg: rgba(255, 255, 255, 0.7);
+    }
+
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        font-family: var(--font-body);
+        background-color: var(--bg-dark);
+        color: var(--text-primary);
+        transition: background-color 0.5s ease, color 0.5s ease;
+    }
+
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: var(--bg-dark);
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: var(--netflix-red);
+        border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: var(--netflix-dark-red);
+    }
+
+    .hidden {
+        display: none !important;
+    }
+
+    .fade-out {
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.8s ease;
+    }
+
+    .fade-in-up {
+        animation: fadeInUp 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes glowPulse {
+        0%, 100% { box-shadow: 0 0 30px rgba(229, 9, 20, 0.4); }
+        50% { box-shadow: 0 0 60px rgba(229, 9, 20, 0.8); }
+    }
+
+    @keyframes typewriter {
+        from { width: 0; }
+        to { width: 100%; }
+    }
+
+    @keyframes blink {
+        50% { border-color: transparent; }
+    }
+
+    @keyframes float {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-10px); }
+    }
+
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+        20%, 40%, 60%, 80% { transform: translateX(5px); }
+    }
+
+    @keyframes bounce {
+        0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+        40% { transform: translateY(-10px); }
+        60% { transform: translateY(-5px); }
+    }
+
+    @keyframes shimmer {
+        0% { background-position: -200% 0; }
+        100% { background-position: 200% 0; }
+    }
+
+    @keyframes rotate {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+
+    #intro-screen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: #000000;
+        z-index: 10000;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        transition: opacity 1s ease;
+    }
+
+    #intro-logo {
+        font-family: var(--font-display);
+        font-size: 72px;
+        letter-spacing: 4px;
+        color: var(--netflix-red);
+        transform: scale(0.3);
+        opacity: 0;
+        text-shadow: 0 0 60px rgba(229, 9, 20, 0.8);
+        animation: logoEntrance 2.5s cubic-bezier(0.68, -0.55, 0.265, 1.55) forwards;
+    }
+
+    @keyframes logoEntrance {
+        0% { transform: scale(0.3); opacity: 0; }
+        40% { transform: scale(1.2); opacity: 1; }
+        60% { transform: scale(1); opacity: 1; }
+        100% { transform: scale(1); opacity: 1; }
+    }
+
+    #intro-tv {
+        font-family: var(--font-display);
+        font-size: 48px;
+        color: var(--netflix-red);
+        margin-top: 10px;
+        overflow: hidden;
+        white-space: nowrap;
+        border-right: 3px solid var(--netflix-red);
+        width: 0;
+        animation: typewriter 1s steps(2) 1s forwards, blink 0.7s step-end infinite;
+    }
+
+    #particle-canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    #loading-screen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: var(--bg-dark);
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    .loading-progress-bar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        height: 3px;
+        background: var(--netflix-red);
+        width: 0%;
+        transition: width 0.3s ease;
+        box-shadow: 0 0 10px var(--netflix-red);
+    }
+
+    .loading-spinner {
+        width: 60px;
+        height: 60px;
+        border: 4px solid rgba(229, 9, 20, 0.2);
+        border-top: 4px solid var(--netflix-red);
+        border-radius: 50%;
+        animation: rotate 1s linear infinite;
+        margin-bottom: 30px;
+    }
+
+    .loading-text {
+        font-family: var(--font-body);
+        font-size: 16px;
+        color: var(--text-secondary);
+        min-height: 24px;
+        letter-spacing: 1px;
+    }
+
+    #main-app {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        opacity: 0;
+        transform: scale(0.95);
+        transition: opacity 0.8s ease, transform 0.8s ease;
+        background: radial-gradient(circle at 50% 50%, #1a0505 0%, #141414 50%, #0a0a0a 100%);
+        background-size: 200% 200%;
+        animation: gradientMove 20s ease infinite;
+    }
+
+    @keyframes gradientMove {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+
+    .top-bar {
+        height: 70px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 24px;
+        background: var(--glass-bg);
+        backdrop-filter: blur(20px);
+        border-bottom: 1px solid var(--glass-border);
+        position: sticky;
+        top: 0;
+        z-index: 100;
+    }
+
+    .top-bar-logo {
+        font-family: var(--font-display);
+        font-size: 32px;
+        color: var(--netflix-red);
+        letter-spacing: 2px;
+        cursor: pointer;
+        transition: var(--transition-smooth);
+    }
+
+    .top-bar-logo:hover {
+        text-shadow: 0 0 20px rgba(229, 9, 20, 0.6);
+        transform: scale(1.05);
+    }
+
+    .top-bar-controls {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+    }
+
+    .icon-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 1px solid var(--glass-border);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text-primary);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        cursor: pointer;
+        transition: var(--transition-smooth);
+        font-size: 18px;
+    }
+
+    .icon-btn:hover {
+        background: var(--netflix-red);
+        border-color: var(--netflix-red);
+        box-shadow: 0 0 15px rgba(229, 9, 20, 0.5);
+        transform: scale(1.1);
+    }
+
+    .app-container {
+        flex: 1;
+        display: flex;
+        overflow: hidden;
+        position: relative;
+    }
+
+    .sidebar-left {
+        width: 280px;
+        background: var(--glass-bg);
+        backdrop-filter: blur(20px);
+        border-right: 1px solid var(--glass-border);
+        display: flex;
+        flex-direction: column;
+        padding: 20px;
+        overflow-y: auto;
+        transition: var(--transition-smooth);
+    }
+
+    .sidebar-right {
+        width: 360px;
+        background: var(--glass-bg);
+        backdrop-filter: blur(20px);
+        border-left: 1px solid var(--glass-border);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        transition: var(--transition-smooth);
+    }
+
+    .center-content {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        overflow-y: auto;
+        position: relative;
+    }
+
+    .video-container {
+        width: 100%;
+        max-width: 1200px;
+        aspect-ratio: 16/9;
+        background: #000;
+        border-radius: 12px;
+        overflow: hidden;
+        position: relative;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+        border: 1px solid var(--glass-border);
+    }
+
+    .video-container video, .video-container iframe {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+
+    .video-controls {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 20px;
+        background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0) 100%);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .video-container:hover .video-controls {
+        opacity: 1;
+    }
+
+    .progress-bar-container {
+        width: 100%;
+        height: 4px;
+        background: rgba(255, 255, 255, 0.3);
+        border-radius: 2px;
+        cursor: pointer;
+        position: relative;
+        transition: height 0.2s ease;
+    }
+
+    .progress-bar-container:hover {
+        height: 8px;
+    }
+
+    .progress-bar-fill {
+        height: 100%;
+        background: var(--netflix-red);
+        border-radius: 2px;
+        width: 0%;
+        position: relative;
+    }
+
+    .progress-bar-fill::after {
+        content: '';
+        position: absolute;
+        right: -6px;
+        top: 50%;
+        transform: translateY(-50%) scale(0);
+        width: 12px;
+        height: 12px;
+        background: var(--netflix-red);
+        border-radius: 50%;
+        transition: transform 0.2s ease;
+    }
+
+    .progress-bar-container:hover .progress-bar-fill::after {
+        transform: translateY(-50%) scale(1);
+    }
+
+    .controls-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .controls-left, .controls-right {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+    }
+
+    .control-btn {
+        background: none;
+        border: none;
+        color: white;
+        font-size: 20px;
+        cursor: pointer;
+        padding: 8px;
+        border-radius: 50%;
+        transition: var(--transition-smooth);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .control-btn:hover {
+        background: rgba(255, 255, 255, 0.2);
+        color: var(--netflix-red);
+        transform: scale(1.1);
+    }
+
+    .time-display {
+        font-family: var(--font-mono);
+        font-size: 14px;
+        color: white;
+    }
+
+    .section-title {
+        font-family: var(--font-display);
+        font-size: 24px;
+        color: var(--text-primary);
+        margin-bottom: 16px;
+        letter-spacing: 1px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .online-indicator {
+        width: 8px;
+        height: 8px;
+        background: var(--success);
+        border-radius: 50%;
+        display: inline-block;
+        animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+        0% { box-shadow: 0 0 0 0 rgba(70, 211, 105, 0.7); }
+        70% { box-shadow: 0 0 0 6px rgba(70, 211, 105, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(70, 211, 105, 0); }
+    }
+
+    .viewer-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .viewer-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 8px;
+        border: 1px solid transparent;
+        transition: var(--transition-smooth);
+        cursor: pointer;
+    }
+
+    .viewer-item:hover {
+        background: rgba(229, 9, 20, 0.1);
+        border-color: var(--netflix-red);
+        transform: translateX(4px);
+    }
+
+    .viewer-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--netflix-red), var(--netflix-dark-red));
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+    .viewer-info {
+        flex: 1;
+    }
+
+    .viewer-name {
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-primary);
+    }
+
+    .viewer-role {
+        font-size: 12px;
+        color: var(--text-secondary);
+    }
+
+    .role-badge {
+        font-size: 16px;
+    }
+
+    .chat-container {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .chat-tabs {
+        display: flex;
+        border-bottom: 1px solid var(--glass-border);
+    }
+
+    .chat-tab {
+        flex: 1;
+        padding: 16px;
+        text-align: center;
+        font-family: var(--font-display);
+        font-size: 18px;
+        letter-spacing: 1px;
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: var(--transition-smooth);
+        border-bottom: 2px solid transparent;
+    }
+
+    .chat-tab.active {
+        color: var(--netflix-red);
+        border-bottom-color: var(--netflix-red);
+        background: rgba(229, 9, 20, 0.05);
+    }
+
+    .chat-messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .chat-message {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        animation: fadeInUp 0.3s ease;
+    }
+
+    .message-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .message-author {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--netflix-red);
+    }
+
+    .message-time {
+        font-size: 11px;
+        color: var(--text-secondary);
+        font-family: var(--font-mono);
+    }
+
+    .message-text {
+        font-size: 14px;
+        color: var(--text-primary);
+        line-height: 1.5;
+        word-wrap: break-word;
+    }
+
+    .chat-input-container {
+        padding: 16px;
+        border-top: 1px solid var(--glass-border);
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+
+    .chat-input {
+        flex: 1;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--glass-border);
+        border-radius: 24px;
+        padding: 12px 16px;
+        color: var(--text-primary);
+        font-family: var(--font-body);
+        font-size: 14px;
+        outline: none;
+        transition: var(--transition-smooth);
+    }
+
+    .chat-input:focus {
+        border-color: var(--netflix-red);
+        background: rgba(229, 9, 20, 0.05);
+    }
+
+    .send-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: var(--netflix-red);
+        border: none;
+        color: white;
+        cursor: pointer;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        transition: var(--transition-smooth);
+    }
+
+    .send-btn:hover {
+        background: var(--netflix-dark-red);
+        transform: scale(1.1);
+    }
+
+    .reaction-bar {
+        display: flex;
+        justify-content: space-around;
+        padding: 12px;
+        border-top: 1px solid var(--glass-border);
+    }
+
+    .reaction-btn {
+        font-size: 24px;
+        background: none;
+        border: none;
+        cursor: pointer;
+        transition: var(--transition-smooth);
+        padding: 8px;
+        border-radius: 50%;
+    }
+
+    .reaction-btn:hover {
+        transform: scale(1.3);
+        background: rgba(255, 255, 255, 0.1);
+    }
+
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        backdrop-filter: blur(10px);
+        z-index: 1000;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.4s ease;
+    }
+
+    .modal-overlay.active {
+        opacity: 1;
+        pointer-events: all;
+    }
+
+    .modal-content {
+        background: var(--bg-lighter);
+        border: 1px solid var(--glass-border);
+        border-top: 3px solid var(--netflix-red);
+        border-radius: 12px;
+        padding: 32px;
+        width: 90%;
+        max-width: 450px;
+        transform: scale(0.8);
+        opacity: 0;
+        transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55), opacity 0.4s ease;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-overlay.active .modal-content {
+        transform: scale(1);
+        opacity: 1;
+    }
+
+    .modal-title {
+        font-family: var(--font-display);
+        font-size: 32px;
+        color: var(--text-primary);
+        margin-bottom: 8px;
+        letter-spacing: 1px;
+    }
+
+    .modal-subtitle {
+        font-size: 14px;
+        color: var(--text-secondary);
+        margin-bottom: 24px;
+    }
+
+    .form-group {
+        margin-bottom: 20px;
+        position: relative;
+    }
+
+    .form-input {
+        width: 100%;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--glass-border);
+        border-radius: 4px;
+        padding: 16px;
+        color: var(--text-primary);
+        font-family: var(--font-body);
+        font-size: 16px;
+        outline: none;
+        transition: var(--transition-smooth);
+    }
+
+    .form-input:focus {
+        border-color: var(--netflix-red);
+        background: rgba(229, 9, 20, 0.05);
+    }
+
+    .form-label {
+        position: absolute;
+        left: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-secondary);
+        font-size: 16px;
+        pointer-events: none;
+        transition: var(--transition-smooth);
+    }
+
+    .form-input:focus + .form-label,
+    .form-input:not(:placeholder-shown) + .form-label {
+        top: 0;
+        left: 12px;
+        font-size: 12px;
+        background: var(--bg-lighter);
+        padding: 0 4px;
+        color: var(--netflix-red);
+    }
+
+    .btn-primary {
+        width: 100%;
+        padding: 14px;
+        background: linear-gradient(135deg, var(--netflix-red), var(--netflix-dark-red));
+        border: none;
+        border-radius: 4px;
+        color: white;
+        font-family: var(--font-body);
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: var(--transition-smooth);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .btn-primary:hover {
+        transform: scale(1.02);
+        box-shadow: 0 10px 30px rgba(229, 9, 20, 0.5);
+        filter: brightness(1.1);
+    }
+
+    .btn-primary:active {
+        transform: scale(0.98);
+    }
+
+    .btn-ghost {
+        width: 100%;
+        padding: 14px;
+        background: transparent;
+        border: 1px solid var(--glass-border);
+        border-radius: 4px;
+        color: var(--text-primary);
+        font-family: var(--font-body);
+        font-size: 16px;
+        cursor: pointer;
+        transition: var(--transition-smooth);
+        margin-top: 12px;
+    }
+
+    .btn-ghost:hover {
+        border-color: var(--netflix-red);
+        color: var(--netflix-red);
+        background: rgba(229, 9, 20, 0.05);
+    }
+
+    .tab-switcher {
+        display: flex;
+        margin-bottom: 24px;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 8px;
+        padding: 4px;
+    }
+
+    .tab-btn {
+        flex: 1;
+        padding: 10px;
+        text-align: center;
+        border: none;
+        background: transparent;
+        color: var(--text-secondary);
+        font-family: var(--font-body);
+        font-weight: 500;
+        cursor: pointer;
+        border-radius: 6px;
+        transition: var(--transition-smooth);
+    }
+
+    .tab-btn.active {
+        background: var(--netflix-red);
+        color: white;
+    }
+
+    .toast-container {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        z-index: 2000;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .toast {
+        background: var(--bg-lighter);
+        border-left: 4px solid var(--netflix-red);
+        padding: 16px 24px;
+        border-radius: 4px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        animation: bounce 0.5s ease;
+        min-width: 300px;
+    }
+
+    .toast.success { border-left-color: var(--success); }
+    .toast.error { border-left-color: var(--danger); }
+    .toast.warning { border-left-color: var(--warning); }
+
+    .emoji-picker {
+        position: absolute;
+        bottom: 80px;
+        right: 16px;
+        background: var(--bg-lighter);
+        border: 1px solid var(--glass-border);
+        border-radius: 12px;
+        padding: 12px;
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 8px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(10px);
+        transition: var(--transition-smooth);
+        z-index: 50;
+    }
+
+    .emoji-picker.active {
+        opacity: 1;
+        pointer-events: all;
+        transform: translateY(0);
+    }
+
+    .emoji-item {
+        font-size: 20px;
+        cursor: pointer;
+        padding: 8px;
+        text-align: center;
+        border-radius: 8px;
+        transition: var(--transition-smooth);
+    }
+
+    .emoji-item:hover {
+        background: rgba(229, 9, 20, 0.2);
+        transform: scale(1.2);
+    }
+
+    .floating-reaction {
+        position: fixed;
+        font-size: 32px;
+        pointer-events: none;
+        animation: floatUp 3s ease-out forwards;
+        z-index: 1500;
+    }
+
+    @keyframes floatUp {
+        0% {
+            opacity: 1;
+            transform: translateY(0) scale(1) rotate(0deg);
+        }
+        100% {
+            opacity: 0;
+            transform: translateY(-100vh) scale(1.5) rotate(360deg);
+        }
+    }
+
+    .playlist-item {
+        display: flex;
+        gap: 12px;
+        padding: 12px;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 8px;
+        margin-bottom: 8px;
+        cursor: pointer;
+        transition: var(--transition-smooth);
+        border: 1px solid transparent;
+    }
+
+    .playlist-item:hover {
+        background: rgba(229, 9, 20, 0.1);
+        border-color: var(--netflix-red);
+        transform: translateX(4px);
+    }
+
+    .playlist-item.active {
+        border-color: var(--netflix-red);
+        background: rgba(229, 9, 20, 0.15);
+    }
+
+    .playlist-thumb {
+        width: 80px;
+        height: 45px;
+        background: #000;
+        border-radius: 4px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 20px;
+    }
+
+    .playlist-info {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .playlist-title {
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-primary);
+        margin-bottom: 4px;
+    }
+
+    .playlist-duration {
+        font-size: 12px;
+        color: var(--text-secondary);
+        font-family: var(--font-mono);
+    }
+
+    .admin-controls {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+    }
+
+    .admin-btn {
+        padding: 4px 8px;
+        font-size: 12px;
+        border-radius: 4px;
+        border: none;
+        cursor: pointer;
+        transition: var(--transition-smooth);
+    }
+
+    .admin-btn.vip { background: var(--accent-gold); color: #000; }
+    .admin-btn.mod { background: #C0C0C0; color: #000; }
+    .admin-btn.kick { background: var(--warning); color: #000; }
+    .admin-btn.ban { background: var(--danger); color: #fff; }
+
+    .admin-btn:hover {
+        transform: scale(1.1);
+        filter: brightness(1.2);
+    }
+
+    .next-video-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 20px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.5s ease;
+        z-index: 10;
+    }
+
+    .next-video-overlay.active {
+        opacity: 1;
+        pointer-events: all;
+    }
+
+    .next-video-text {
+        font-family: var(--font-display);
+        font-size: 32px;
+        color: white;
+        letter-spacing: 2px;
+    }
+
+    .next-video-timer {
+        font-family: var(--font-mono);
+        font-size: 48px;
+        color: var(--netflix-red);
+    }
+
+    .cancel-btn {
+        padding: 12px 24px;
+        background: rgba(255, 255, 255, 0.2);
+        border: 1px solid white;
+        color: white;
+        border-radius: 4px;
+        cursor: pointer;
+        font-family: var(--font-body);
+        transition: var(--transition-smooth);
+    }
+
+    .cancel-btn:hover {
+        background: white;
+        color: black;
+    }
+
+    @media (max-width: 1024px) {
+        .sidebar-left {
+            position: fixed;
+            left: -280px;
+            top: 70px;
+            bottom: 0;
+            z-index: 90;
+            box-shadow: 10px 0 30px rgba(0,0,0,0.5);
+        }
+        .sidebar-left.open {
+            left: 0;
+        }
+        .sidebar-right {
+            position: fixed;
+            right: -360px;
+            top: 70px;
+            bottom: 0;
+            z-index: 90;
+            box-shadow: -10px 0 30px rgba(0,0,0,0.5);
+        }
+        .sidebar-right.open {
+            right: 0;
+        }
+        .mobile-tabs {
+            display: flex;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: var(--bg-lighter);
+            border-top: 1px solid var(--glass-border);
+            z-index: 100;
+        }
+        .mobile-tab {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-secondary);
+            font-size: 12px;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+        }
+        .mobile-tab.active {
+            color: var(--netflix-red);
+        }
+        .mobile-tab i {
+            font-size: 20px;
+            margin-bottom: 4px;
+        }
+    }
+
+    @media (min-width: 1025px) {
+        .mobile-tabs {
+            display: none;
+        }
+    }
+
+    .shimmer {
+        background: linear-gradient(90deg, rgba(255,255,255,0.05) 25%, rgba(255,255,255,0.1) 50%, rgba(255,255,255,0.05) 75%);
+        background-size: 200% 100%;
+        animation: shimmer 1.5s infinite;
+    }
+
+    .checkbox-container {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 16px;
+        cursor: pointer;
+    }
+
+    .checkbox-container input {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--netflix-red);
+        cursor: pointer;
+    }
+
+    .checkbox-container label {
+        font-size: 14px;
+        color: var(--text-secondary);
+        cursor: pointer;
+    }
+
+    .adult-warning-modal .modal-content {
+        max-width: 500px;
+        border-top-color: var(--danger);
+    }
+
+    .adult-warning-text {
+        font-size: 16px;
+        color: var(--text-primary);
+        line-height: 1.6;
+        margin-bottom: 24px;
+        text-align: center;
+    }
+
+    .btn-group {
+        display: flex;
+        gap: 12px;
+    }
+
+    .btn-group .btn-primary, .btn-group .btn-ghost {
+        margin-top: 0;
+    }
+
+    .invite-link-box {
+        background: rgba(255, 255, 255, 0.05);
+        padding: 16px;
+        border-radius: 8px;
+        border: 1px solid var(--glass-border);
+        margin-bottom: 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .invite-link-text {
+        font-family: var(--font-mono);
+        font-size: 14px;
+        color: var(--text-primary);
+        word-break: break-all;
+    }
+
+    .copy-btn {
+        padding: 8px 16px;
+        background: var(--netflix-red);
+        border: none;
+        border-radius: 4px;
+        color: white;
+        cursor: pointer;
+        font-size: 14px;
+        white-space: nowrap;
+        transition: var(--transition-smooth);
+    }
+
+    .copy-btn:hover {
+        background: var(--netflix-dark-red);
+    }
+
+    .share-buttons {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+        margin-top: 16px;
+    }
+
+    .share-btn {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        border: 1px solid var(--glass-border);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text-primary);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        cursor: pointer;
+        font-size: 20px;
+        transition: var(--transition-smooth);
+    }
+
+    .share-btn:hover {
+        background: var(--netflix-red);
+        border-color: var(--netflix-red);
+        transform: translateY(-4px);
+    }
+</style>
+</head>
+<body>
+    <div id="intro-screen">
+    <canvas id="particle-canvas"></canvas>
+    <div id="intro-logo">SYNCROOM</div>
+    <div id="intro-tv">TV</div>
+</div>
+
+<div id="loading-screen" class="hidden">
+    <div class="loading-progress-bar" id="loading-progress"></div>
+    <div class="loading-spinner"></div>
+    <div class="loading-text" id="loading-text">Preparing room...</div>
+</div>
+
+<div id="main-app" class="hidden">
+    <header class="top-bar">
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <button class="icon-btn mobile-only" id="menu-toggle" style="display: none;">☰</button>
+            <div class="top-bar-logo" data-i18n="app_name">SYNCROOM TV</div>
+        </div>
+        <div class="top-bar-controls">
+            <select id="language-select" class="form-input" style="width: auto; padding: 8px 12px; font-size: 14px;">
+                <option value="en">English</option>
+                <option value="tr">Türkçe</option>
+                <option value="ru">Русский</option>
+                <option value="ka">ქართული</option>
+            </select>
+            <button class="icon-btn" id="theme-toggle" title="Toggle Theme">🌓</button>
+            <button class="icon-btn" id="user-menu-btn" title="User Menu">👤</button>
+        </div>
+    </header>
+
+    <div class="app-container">
+        <aside class="sidebar-left" id="sidebar-left">
+            <div class="section-title">
+                <span class="online-indicator"></span>
+                <span data-i18n="viewers_title">Viewers</span>
+                <span id="viewer-count" style="font-size: 16px; color: var(--text-secondary);">(0)</span>
+            </div>
+            <div class="viewer-list" id="viewer-list">
+            </div>
+            
+            <button class="btn-primary" style="margin-top: auto;" id="invite-btn" data-i18n="invite_friend">
+                Invite Friends
+            </button>
+        </aside>
+
+        <main class="center-content">
+            <div class="video-container" id="video-container">
+                <video id="main-video" playsinline></video>
+                <div class="next-video-overlay" id="next-video-overlay">
+                    <div class="next-video-text" data-i18n="next_video_in">Next video in</div>
+                    <div class="next-video-timer" id="next-video-timer">5</div>
+                    <button class="cancel-btn" id="cancel-next-video" data-i18n="cancel">Cancel</button>
+                </div>
+                <div class="video-controls" id="video-controls">
+                    <div class="progress-bar-container" id="progress-bar">
+                        <div class="progress-bar-fill" id="progress-fill"></div>
+                    </div>
+                    <div class="controls-row">
+                        <div class="controls-left">
+                            <button class="control-btn" id="play-pause-btn">▶</button>
+                            <button class="control-btn" id="rewind-btn">⏪</button>
+                            <button class="control-btn" id="forward-btn">⏩</button>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <button class="control-btn" id="mute-btn">🔊</button>
+                                <input type="range" id="volume-slider" min="0" max="1" step="0.1" value="1" style="width: 80px; accent-color: var(--netflix-red);">
+                            </div>
+                            <span class="time-display" id="time-display">00:00 / 00:00</span>
+                        </div>
+                        <div class="controls-right">
+                            <button class="control-btn" id="pip-btn" title="Picture in Picture">📌</button>
+                            <button class="control-btn" id="share-screen-btn" title="Share Screen">🖥️</button>
+                            <button class="control-btn" id="fullscreen-btn" title="Fullscreen">⛶</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="width: 100%; max-width: 1200px; margin-top: 24px;">
+                <div class="section-title" data-i18n="playlist_title">Playlist</div>
+                <div id="playlist-container" style="display: flex; flex-direction: column; gap: 8px;">
+                </div>
+            </div>
+        </main>
+
+        <aside class="sidebar-right" id="sidebar-right">
+            <div class="chat-tabs">
+                <div class="chat-tab active" data-tab="chat" data-i18n="chat_tab">Chat</div>
+                <div class="chat-tab" data-tab="playlist" data-i18n="playlist_tab">Playlist</div>
+            </div>
+            
+            <div class="chat-container" id="chat-panel">
+                <div class="chat-messages" id="chat-messages">
+                </div>
+                <div class="reaction-bar">
+                    <button class="reaction-btn" data-emoji="❤️">❤️</button>
+                    <button class="reaction-btn" data-emoji="👏">👏</button>
+                    <button class="reaction-btn" data-emoji="😂">😂</button>
+                    <button class="reaction-btn" data-emoji="😮">😮</button>
+                    <button class="reaction-btn" data-emoji="😢">😢</button>
+                    <button class="reaction-btn" data-emoji="🔥">🔥</button>
+                </div>
+                <div class="chat-input-container">
+                    <button class="icon-btn" id="emoji-toggle" style="width: 36px; height: 36px; font-size: 16px;">😊</button>
+                    <input type="text" class="chat-input" id="chat-input" data-i18n-placeholder="chat_placeholder" placeholder="Type a message...">
+                    <button class="send-btn" id="send-message-btn">➤</button>
+                </div>
+                <div class="emoji-picker" id="emoji-picker">
+                </div>
+            </div>
+
+            <div class="chat-container hidden" id="playlist-panel" style="padding: 16px; overflow-y: auto;">
+                <button class="btn-primary" id="add-playlist-link-btn" style="margin-bottom: 16px;" data-i18n="playlist_add_link">Add from Link</button>
+                <button class="btn-ghost" id="add-playlist-file-btn" data-i18n="playlist_add_local">Add Local File</button>
+                <input type="file" id="local-file-input" accept="video/*" style="display: none;">
+                <div id="playlist-management-list" style="margin-top: 16px;">
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <div class="mobile-tabs">
+        <div class="mobile-tab active" data-mobile-tab="viewers">
+            <span>👥</span>
+            <span data-i18n="viewers_title">Viewers</span>
+        </div>
+        <div class="mobile-tab" data-mobile-tab="chat">
+            <span>💬</span>
+            <span data-i18n="chat_tab">Chat</span>
+        </div>
+        <div class="mobile-tab" data-mobile-tab="playlist">
+            <span>📋</span>
+            <span data-i18n="playlist_tab">Playlist</span>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="login-modal">
+    <div class="modal-content">
+        <h2 class="modal-title" data-i18n="login_title">Welcome to SyncRoom TV</h2>
+        <p class="modal-subtitle" data-i18n="login_subtitle">Watch together, anywhere</p>
+        
+        <div class="tab-switcher">
+            <button class="tab-btn active" data-login-tab="guest" data-i18n="login_guest">Guest</button>
+            <button class="tab-btn" data-login-tab="member" data-i18n="login_member">Member</button>
+        </div>
+
+        <form id="guest-login-form">
+            <div class="form-group">
+                <input type="text" class="form-input" id="guest-username" placeholder=" " required>
+                <label class="form-label" data-i18n="login_username">Username</label>
+            </div>
+            <div class="form-group">
+                <input type="text" class="form-input" id="guest-room-code" placeholder=" " value="KISSROOM2026" required>
+                <label class="form-label" data-i18n="login_room_code">Room Code</label>
+            </div>
+            <div class="checkbox-container">
+                <input type="checkbox" id="guest-adult-check">
+                <label for="guest-adult-check" data-i18n="adult_content_check">I confirm I am 18+</label>
+            </div>
+            <button type="submit" class="btn-primary" data-i18n="login_enter">Enter</button>
+        </form>
+
+        <form id="member-login-form" class="hidden">
+            <div class="form-group">
+                <input type="email" class="form-input" id="member-email" placeholder=" " required>
+                <label class="form-label" data-i18n="login_email">Email</label>
+            </div>
+            <div class="form-group">
+                <input type="password" class="form-input" id="member-password" placeholder=" " required>
+                <label class="form-label" data-i18n="login_password">Password</label>
+            </div>
+            <div class="form-group">
+                <input type="text" class="form-input" id="member-room-code" placeholder=" " value="KISSROOM2026" required>
+                <label class="form-label" data-i18n="login_room_code">Room Code</label>
+            </div>
+            <button type="submit" class="btn-primary" data-i18n="login_enter">Enter</button>
+            <button type="button" class="btn-ghost" id="member-register-btn" data-i18n="login_register">Register</button>
+        </form>
+    </div>
+</div>
+
+<div class="modal-overlay adult-warning-modal" id="adult-warning-modal">
+    <div class="modal-content">
+        <h2 class="modal-title" style="color: var(--danger);">⚠️ +18 WARNING</h2>
+        <p class="adult-warning-text" data-i18n="adult_warning">
+            This room contains adult (+18) content. Do you confirm you are over 18?
+        </p>
+        <div class="btn-group">
+            <button class="btn-primary" id="adult-accept-btn" data-i18n="adult_accept">I Accept</button>
+            <button class="btn-ghost" id="adult-reject-btn" data-i18n="adult_reject">Reject</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="invite-modal">
+    <div class="modal-content">
+        <h2 class="modal-title" data-i18n="invite_friend">Invite Friends</h2>
+        
+        <div class="invite-link-box">
+            <span class="invite-link-text" id="invite-room-link">https://syncroom.tv/KISSROOM2026</span>
+            <button class="copy-btn" id="copy-link-btn" data-i18n="invite_copy_link">Copy</button>
+        </div>
+        
+        <div class="invite-link-box">
+            <span class="invite-link-text" id="invite-room-code">KISSROOM2026</span>
+            <button class="copy-btn" id="copy-code-btn" data-i18n="invite_copy_code">Copy</button>
+        </div>
+
+        <div class="share-buttons">
+            <button class="share-btn" id="share-whatsapp">📱</button>
+            <button class="share-btn" id="share-telegram">✈️</button>
+            <button class="share-btn" id="share-twitter">🐦</button>
+        </div>
+        
+        <button class="btn-ghost" id="close-invite-modal" style="margin-top: 24px;">Close</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="admin-modal">
+    <div class="modal-content" style="max-width: 600px;">
+        <h2 class="modal-title" data-i18n="admin_panel">Admin Panel</h2>
+        <div class="checkbox-container" style="margin-top: 16px;">
+            <input type="checkbox" id="admin-adult-toggle">
+            <label for="admin-adult-toggle" data-i18n="setting_adult">This room contains +18 content</label>
+        </div>
+        <button class="btn-primary" id="save-admin-settings" style="margin-top: 16px;" data-i18n="setting_save">Save Settings</button>
+        <button class="btn-ghost" id="close-admin-modal" style="margin-top: 12px;">Close</button>
+    </div>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+<div id="reaction-container"></div>
+
 <script>
-"use strict";
-// ---------- Config (user fills in) ----------
-const firebaseConfig={apiKey:"AIzaSyBj5F26iRiXpoFj7B647pvM4wpCfc18Bh4",authDomain:"k-moon.firebaseapp.com",projectId:"k-moon",storageBucket:"k-moon.firebasestorage.app",messagingSenderId:"461760747689",appId:"1:461760747689:web:0130cac0c1134acc0371b8",measurementId:"G-6C5ND9B06G",
- // Check this in Firebase Console > Realtime Database (the URL shown at the top); EU databases end in europe-west1.firebasedatabase.app
- databaseURL:"https://k-moon-default-rtdb.firebaseio.com"};
-// ---------- i18n: [en,tr,ru,ka] ----------
-const TR={
-login_title:["Welcome to SyncRoom TV","SyncRoom TV'ye Hoş Geldiniz","Добро пожаловать в SyncRoom TV","კეთილი იყოს თქვენი მობრძანება SyncRoom TV-ში"],
-login_guest:["Enter as Guest","Misafir Olarak Gir","Войти как гость","შესვლა სტუმრად"],
-login_member:["Member Login","Üye Girişi","Вход для участников","წევრის შესვლა"],
-login_username:["Username","Kullanıcı Adı","Имя пользователя","მომხმარებლის სახელი"],
-login_email:["Email","E-posta","Эл. почта","ელ. ფოსტა"],login_password:["Password","Şifre","Пароль","პაროლი"],
-login_enter:["Enter","Giriş Yap","Войти","შესვლა"],login_register:["Register","Kayıt Ol","Регистрация","რეგისტრაცია"],
-login_room_code:["Room Code","Oda Kodu","Код комнаты","ოთახის კოდი"],
-adult_warning:["⚠️ WARNING: This room contains adult (+18) content. Do you confirm you are over 18?","⚠️ UYARI: Bu oda yetişkin (+18) içerik barındırmaktadır. 18 yaşından büyük olduğunuzu onaylıyor musunuz?","⚠️ ВНИМАНИЕ: Эта комната содержит контент для взрослых (+18). Подтверждаете, что вам больше 18?","⚠️ გაფრთხილება: ეს ოთახი შეიცავს ზრდასრულთა (+18) კონტენტს. ადასტურებთ, რომ 18 წელზე უფროსი ხართ?"],
-adult_accept:["I Accept","Kabul Ediyorum","Принимаю","ვეთანხმები"],adult_reject:["Reject","Reddet","Отклонить","უარყოფა"],
-admin_offline_notice:["Admin is offline. Broadcast continues automatically.","Admin çevrimdışı. Yayın otomatik devam ediyor.","Администратор оффлайн. Трансляция продолжается автоматически.","ადმინი ოფლაინაა. მაუწყებლობა ავტომატურად გრძელდება."],
-chat_placeholder:["Type a message...","Mesaj yaz...","Напишите сообщение...","დაწერეთ შეტყობინება..."],
-chat_send:["Send","Gönder","Отправить","გაგზავნა"],viewers_title:["Viewers","İzleyiciler","Зрители","მაყურებლები"],
-invite_friend:["Invite Friends","Arkadaş Davet Et","Пригласить друзей","მეგობრების მოწვევა"],
-invite_copy_link:["Copy Link","Linki Kopyala","Копировать ссылку","ბმულის კოპირება"],invite_copy_code:["Copy Code","Kodu Kopyala","Копировать код","კოდის კოპირება"],
-playlist_add_link:["Add from Link","Linkten Ekle","Добавить по ссылке","ბმულით დამატება"],
-playlist_add_local:["Add Local File","Lokal Dosya Ekle","Добавить локальный файл","ლოკალური ფაილის დამატება"],
-playlist_save:["Save Playlist","Listeyi Kaydet","Сохранить плейлист","პლეილისტის შენახვა"],playlist_clear:["Clear","Temizle","Очистить","გასუფთავება"],
-video_fullscreen:["Fullscreen","Tam Ekran","Полный экран","სრული ეკრანი"],video_pip:["Picture in Picture","Resim İçinde Resim","Картинка в картинке","სურათი სურათში"],
-video_share_screen:["Share My Screen","Ekranımı Paylaş","Поделиться экраном","ეკრანის გაზიარება"],video_stop_share:["Stop Sharing","Paylaşımı Durdur","Остановить показ","გაზიარების შეწყვეტა"],
-room_settings:["Room Settings","Oda Ayarları","Настройки комнаты","ოთახის პარამეტრები"],
-setting_adult:["This room contains +18 content","Bu oda +18 içerik barındırır","Эта комната содержит контент +18","ეს ოთახი შეიცავს +18 კონტენტს"],
-setting_save:["Save Settings","Ayarları Kaydet","Сохранить настройки","პარამეტრების შენახვა"],
-error_fill_fields:["Please fill all fields","Lütfen tüm alanları doldurun","Пожалуйста, заполните все поля","გთხოვთ, შეავსოთ ყველა ველი"],
-success_copied:["Copied to clipboard!","Panoya kopyalandı!","Скопировано в буфер!","დაკოპირდა ბუფერში!"],
-screen_share_active:["Screen sharing is active","Ekran paylaşımı aktif","Демонстрация экрана активна","ეკრანის გაზიარება აქტიურია"]};
-let L=0;const t=k=>(TR[k]||[])[L]||k;
-function applyI18n(){document.querySelectorAll("[data-i18n]").forEach(e=>e.textContent=t(e.dataset.i18n));
- document.querySelectorAll("[data-i18n-ph]").forEach(e=>e.placeholder=t(e.dataset.i18nPh));}
-// ---------- helpers ----------
-const $=id=>document.getElementById(id);
-const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
-const spin=on=>$("spin").style.display=on?"block":"none";
-function toast(m,err){const d=el("div","toast"+(err?" err":""),m);$("toasts").append(d);setTimeout(()=>d.remove(),3500)}
-async function guard(fn){spin(true);try{return await fn()}catch(e){console.error(e);toast(e.message||String(e),true)}finally{spin(false)}}
-const debounce=(f,ms)=>{let h;return(...a)=>{clearTimeout(h);h=setTimeout(()=>f(...a),ms)}};
-// ---------- IndexedDB prefs (store: syncroom_prefs) ----------
-let idb;const openDb=()=>new Promise(r=>{const q=indexedDB.open("syncroom",1);q.onupgradeneeded=()=>q.result.createObjectStore("syncroom_prefs");q.onsuccess=()=>{idb=q.result;r()};q.onerror=()=>r()});
-const pget=k=>new Promise(r=>{if(!idb)return r();const q=idb.transaction("syncroom_prefs").objectStore("syncroom_prefs").get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r()});
-const pset=(k,v)=>{if(idb)idb.transaction("syncroom_prefs","readwrite").objectStore("syncroom_prefs").put(v,k)};
-function setTheme(th){document.documentElement.dataset.theme=th;$("theme").textContent=th==="dark"?"🌙":"☀️";pset("theme",th)}
-function setLang(i){L=+i;$("lang").value=i;applyI18n();pset("lang",L)}
-// ---------- state ----------
-let auth,fs,db,me=null,room="",isAdmin=false,adminUid=null,myRole="viewer",offset=0,vstate=null,curUrl="",hls=null,applying=false,firstApply=true;
-let viewers={},adminOnline=false,playlist=[],mode="guest",unsubs=[];
-const now=()=>Date.now()+offset;
-const vid=$("vid");
-const rref=p=>db.ref("rooms/"+room+(p?"/"+p:""));
-// ---------- Local (localStorage) backend: implements the Firebase compat subset this app uses ----------
-let LOCAL=false;const LS_KEY="syncroom_local_v1";
-const gen=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-const fsTs=()=>LOCAL?Date.now():firebase.firestore.FieldValue.serverTimestamp();
-const dbTs=()=>LOCAL?Date.now():firebase.database.ServerValue.TIMESTAMP;
-function makeLocal(){
- let tree={};try{tree=JSON.parse(localStorage.getItem(LS_KEY))||{}}catch(e){}
- const ls=[],od=[],seg=p=>p.split("/").filter(Boolean),clone=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
- const get=p=>{let n=tree;for(const k of seg(p)){if(n==null||typeof n!=="object")return;n=n[k]}return n};
- const check=l=>{const v=l.g(),j=JSON.stringify(v);if(j!==l.last){l.last=j;l.d(v)}};
- const notify=()=>ls.slice().forEach(check);
- const save=()=>{try{localStorage.setItem(LS_KEY,JSON.stringify(tree))}catch(e){}notify()};
- const put=(p,v)=>{const k=seg(p);if(!k.length)return;let n=tree;
-  for(let i=0;i<k.length-1;i++){if(n[k[i]]==null||typeof n[k[i]]!=="object")n[k[i]]={};n=n[k[i]]}
-  if(v==null)delete n[k[k.length-1]];else n[k[k.length-1]]=clone(v);save()};
- const listen=(g,d)=>{const l={g,d,last:undefined};ls.push(l);setTimeout(()=>check(l),0)};
- window.addEventListener("storage",e=>{if(e.key===LS_KEY){try{tree=JSON.parse(e.newValue)||{}}catch(x){}notify()}});
- window.addEventListener("pagehide",()=>od.forEach(([p,v])=>put(p,v))); // emulates onDisconnect
- const snap=(v,key)=>({key,val:()=>clone(v)===undefined?null:clone(v),exists:()=>v!=null});
- const ref=(p,q)=>({
-  set:async v=>put(p,v),update:async o=>{for(const k in o)put(p+"/"+k,o[k])},push:o=>{put(p+"/"+gen(),o)},
-  once:async()=>snap(get(p)),off(){},
-  on(ev,cb){
-   if(p===".info/serverTimeOffset"){setTimeout(()=>cb(snap(0)),0);return}
-   if(ev==="value")listen(()=>get(p),v=>cb(snap(v)));
-   else{const seen={};listen(()=>get(p),v=>{for(const k in(v||{})){if(seen[k])continue;const c=v[k];
-    if(q&&q.s!=null&&!(c&&c[q.f]>=q.s))continue;seen[k]=1;cb(snap(c,k))}})}},
-  orderByChild:f=>ref(p,{f}),startAt:x=>ref(p,{f:q.f,s:x}),
-  transaction:async fn=>{const cur=get(p),nv=fn(cur===undefined?null:clone(cur));if(nv!==undefined)put(p,nv);return{committed:nv!==undefined,snapshot:snap(get(p))}},
-  onDisconnect:()=>({remove:()=>od.push([p,null]),set:v=>od.push([p,v])})});
- // Firestore-like layer: doc fields live under "<path>/_", sub-collections beside it
- const fdoc=p=>{const P="__fs/"+p;
-  const sn=()=>{const d=get(P+"/_");return{id:p.split("/").pop(),exists:d!==undefined,data:()=>clone(d),ref:o}};
-  const o={get:async()=>sn(),set:async d=>put(P+"/_",d),update:async d=>put(P+"/_",Object.assign({},get(P+"/_")||{},d)),
-   onSnapshot:cb=>listen(()=>get(P+"/_"),()=>cb(sn())),collection:n=>fcol(p+"/"+n)};return o};
- const fcol=(p,q={})=>{const P="__fs/"+p;
-  const docs=()=>{const c=get(P)||{};let a=Object.keys(c).filter(k=>c[k]&&c[k]._).map(k=>({id:k,data:()=>clone(c[k]._),ref:fdoc(p+"/"+k)}));
-   if(q.o){const[f,dir]=q.o;a.sort((x,y)=>(x.data()[f]||0)-(y.data()[f]||0));if(dir==="desc")a.reverse()}
-   return q.l?a.slice(0,q.l):a};
-  return{doc:id=>fdoc(p+"/"+id),add:async d=>{const id=gen();put(P+"/"+id+"/_",d);return fdoc(p+"/"+id)},
-   get:async()=>{const a=docs();return{docs:a,forEach:f=>a.forEach(f)}},
-   orderBy:(f,dir)=>fcol(p,Object.assign({},q,{o:[f,dir]})),limit:n=>fcol(p,Object.assign({},q,{l:n})),
-   onSnapshot:cb=>listen(()=>docs().map(d=>[d.id,d.data()]),()=>cb({docs:docs()}))}};
- const fsx={collection:n=>fcol(n),runTransaction:async fn=>fn({get:async r=>r.get(),set:(r,d)=>{r.set(d)},update:(r,d)=>{r.update(d)}})};
- // Auth: accounts kept in localStorage (demo only, not secure)
- const ak=e=>"__auth/"+encodeURIComponent(e.toLowerCase()),usr=u=>({user:{uid:u}});
- const sess=()=>{let u=sessionStorage.getItem("sr_uid");if(!u){u=gen();sessionStorage.setItem("sr_uid",u)}return u};
- const A={signInAnonymously:async()=>usr(sess()),signOut:async()=>{},
-  createUserWithEmailAndPassword:async(e,pw)=>{if(get(ak(e)))throw{code:"auth/email-already-in-use",message:"Email already in use"};const uid=gen();put(ak(e),{p:pw,uid});return usr(uid)},
-  signInWithEmailAndPassword:async(e,pw)=>{const a=get(ak(e));if(!a||a.p!==pw)throw{code:"auth/invalid-credential",message:t("error_wrong_password")};return usr(a.uid)}};
- return{auth:A,fs:fsx,db:{ref:p=>ref(p)}};
-}
-function switchLocal(why){const l=makeLocal();auth=l.auth;fs=l.fs;db=l.db;LOCAL=true;console.warn("Switched to local mode:",why);
- $("lmode").style.display="inline-block";toast("💾 Local mode: Firebase unavailable, data stays in this browser")}
-// Errors that mean "Firebase is not usable" (not set up, offline, rules, wrong URL) -> fall back to local mode
-const FB_FAIL=["auth/configuration-not-found","auth/operation-not-allowed","auth/network-request-failed","auth/invalid-api-key","auth/unauthorized-domain","auth/internal-error","auth/app-not-authorized","permission-denied","unavailable","failed-precondition","not-found","PERMISSION_DENIED","rtdb-unreachable"];
-const shouldFallback=e=>!LOCAL&&(!auth||FB_FAIL.includes(e&&e.code)||/PERMISSION_DENIED/.test((e&&e.message)||""));
-function realReady(){return new Promise(r=>{const rf=db.ref(".info/connected");const h=rf.on("value",x=>{if(x.val()){rf.off("value",h);r(true)}});setTimeout(()=>{rf.off("value",h);r(false)},6000)})}
-// ---------- login ----------
-$("tg").onclick=()=>{mode="guest";$("memb").style.display="none";$("l-reg").style.display="none"};
-$("tm").onclick=()=>{mode="member";$("memb").style.display="block";$("l-mail").style.display="block";$("l-reg").style.display="inline-block"};
-$("ta").onclick=()=>{mode="admin";$("memb").style.display="block";$("l-mail").style.display="none";$("l-reg").style.display="none"};
-// Admin credential check: only a salted PBKDF2 key's SHA-256 is stored here, never the password itself.
-// The derived key doubles as the Firebase Auth password, so the real check also happens server-side.
-const ADMIN_NAMES=["kissbdsm","kissibdsm"],ADMIN_EMAIL="admin@syncroom.local",ADMIN_SALT="syncroom-admin-v1",
- ADMIN_CHECK="1e5a23d4af2ed597b5b51202dcf910abf47a5f009e6db6dc9e39cfd2fdeab773";
-const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
-async function adminKey(pw){const enc=new TextEncoder();const k=await crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveBits"]);
- return hex(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:enc.encode(ADMIN_SALT),iterations:200000},k,256))}
-const sha256=async s=>hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)));
-async function login(reg){
- const user=$("l-user").value.trim(),mail=$("l-mail").value.trim(),pw=$("l-pass").value;room=$("l-room").value.trim().toUpperCase();
- if(!room||(mode==="guest"&&!user)||(mode==="member"&&(!mail||!pw))||(mode==="admin"&&(!user||!pw)))return toast(t("error_fill_fields"),true);
- await guard(async()=>{
-  try{await doLogin(user,mail,pw,reg)}
-  catch(e){if(!shouldFallback(e))throw e;switchLocal(e);await doLogin(user,mail,pw,reg)}
- });
-}
-async function doLogin(user,mail,pw,reg){
-  let cred;
-  if(mode==="admin"){
-   if(!ADMIN_NAMES.includes(user.toLowerCase()))throw new Error(t("error_wrong_password"));
-   const key=await adminKey(pw);if(await sha256(key)!==ADMIN_CHECK)throw new Error(t("error_wrong_password"));
-   try{cred=await auth.signInWithEmailAndPassword(ADMIN_EMAIL,key)}
-   catch(e){
-    // Only create the account when it does not exist yet; surface every other error as-is.
-    if(["auth/user-not-found","auth/invalid-credential","auth/invalid-login-credentials"].includes(e.code))cred=await auth.createUserWithEmailAndPassword(ADMIN_EMAIL,key);
-    else throw e}
-  }else if(mode==="guest")cred=await auth.signInAnonymously();
-  else cred=reg?await auth.createUserWithEmailAndPassword(mail,pw):await auth.signInWithEmailAndPassword(mail,pw);
-  me=cred.user;
-  if(!LOCAL&&!(await realReady()))throw{code:"rtdb-unreachable"};
-  const uref=fs.collection("users").doc(me.uid);
-  await fs.runTransaction(async tx=>{const s=await tx.get(uref);
-   const adm=mode==="admin";
-   if(!s.exists)tx.set(uref,{username:adm?"KissBdsm":(user||mail.split("@")[0]),email:adm?ADMIN_EMAIL:(mail||""),role:adm?"admin":"viewer",isPermanent:adm,createdAt:fsTs(),banned:false});
-   else if(adm)tx.update(uref,{role:"admin",username:"KissBdsm",isPermanent:true,banned:false});
-   else if(user&&mode==="guest")tx.update(uref,{username:user});});
-  const prof=(await uref.get()).data();
-  if(prof.banned){await auth.signOut();throw new Error("Banned")}
-  me.profile=prof;pset("room",room);await joinRoom();
-}
-$("l-go").onclick=()=>login(false);$("l-reg").onclick=()=>login(true);
-// ---------- join room ----------
-async function joinRoom(){
- // Claim ownership atomically: first user into a room becomes its admin (see README note on rules).
- if(mode==="admin")await rref("ownerUid").set(me.uid); // verified admin always reclaims the room
- const own=await rref("ownerUid").transaction(c=>c||me.uid);
- adminUid=own.snapshot.val();isAdmin=adminUid===me.uid;
- const settings=(await rref("settings").once("value")).val()||{};
- if(settings.isAdult&&!isAdmin){await new Promise(res=>{$("m-adult").classList.add("on");
-  $("a-ok").onclick=()=>{$("m-adult").classList.remove("on");res()};$("a-no").onclick=()=>{$("black").style.display="flex";$("m-adult").classList.remove("on");res("no")}})}
- $("m-login").classList.remove("on");
- myRole=isAdmin?"admin":(me.profile.role||"viewer");
- $("who").textContent=(isAdmin?"⭐ ":"")+me.profile.username;
- ["bshare","admctl","roomset"].forEach(i=>{if(isAdmin||(i==="bshare"&&myRole==="moderator"))$(i).style.display=""});
- vid.controls=isAdmin;
- // presence
- const vr=rref("viewers/"+me.uid);vr.onDisconnect().remove();
- vr.set({username:me.profile.username,role:myRole,joinedAt:dbTs(),isTyping:false});
- if(isAdmin){rref("adminOnline").onDisconnect().set(false);rref("adminOnline").set(true)}
- db.ref(".info/serverTimeOffset").on("value",s=>offset=s.val()||0);
- rref("viewers").on("value",s=>{viewers=s.val()||{};renderViewers()});
- rref("adminOnline").on("value",s=>{adminOnline=!!s.val();$("offl").style.display=(!adminOnline&&!isAdmin)?"inline-block":"none"});
- rref("videoState").on("value",s=>{vstate=s.val();applyState()});
- rref("playlist").on("value",s=>{playlist=s.val()||[];renderPlaylist()});
- rref("screenShare").on("value",s=>{const v=s.val();$("shareb").style.display=v&&v.active?"inline-block":"none"});
- const jt=Date.now();rref("kicked/"+me.uid).on("value",s=>{if(s.val()&&s.val()>jt-2000){toast("Kicked",true);setTimeout(()=>location.reload(),800)}});
- const start=Date.now();
- rref("reactions").orderByChild("t").startAt(start).on("child_added",s=>fly(s.val().e));
- fs.collection("users").doc(me.uid).onSnapshot(d=>{const p=d.data();if(!p)return;me.profile=p;if(p.banned){toast("Banned",true);auth.signOut().then(()=>location.reload())}
-  if(!isAdmin&&p.role!==myRole){myRole=p.role;rref("viewers/"+me.uid+"/role").set(myRole)}});
- listenChat();loadSaved();setInterval(tick,1000);setInterval(heartbeat,5000);
-}
-// ---------- video source ----------
-function ytId(u){const m=u.match(/(?:youtu\.be\/|v=|embed\/)([\w-]{11})/);return m&&m[1]}
-function loadSource(url){
- if(hls){hls.destroy();hls=null}
- const old=$("stage").querySelector("iframe");if(old)old.remove();
- const y=ytId(url);
- if(y){vid.style.display="none";const f=document.createElement("iframe");f.allow="autoplay;fullscreen";f.src="https://www.youtube.com/embed/"+y+"?autoplay=1";$("stage").prepend(f);return}
- vid.style.display="";
- if(/\.m3u8(\?|$)/i.test(url)&&window.Hls&&Hls.isSupported()){hls=new Hls();hls.loadSource(url);hls.attachMedia(vid)}else vid.src=url;
-}
-// ---------- sync ----------
-function expected(s){return s.currentTime+(s.isPlaying?(now()-s.lastUpdated)/1000:0)}
-function applyState(){
- const s=vstate;if(!s||!s.currentUrl)return;
- if(s.currentUrl!==curUrl){curUrl=s.currentUrl;loadSource(curUrl);firstApply=true}
- if(isAdmin&&!firstApply)return; // admin drives after the first sync
- if(ytId(curUrl))return;
- applying=true;
- const exp=expected(s),diff=vid.currentTime-exp;
- if(Math.abs(diff)>2||firstApply){try{vid.currentTime=exp}catch(e){}vid.playbackRate=1}
- else if(Math.abs(diff)>.3)vid.playbackRate=diff>0?.95:1.05;else vid.playbackRate=1;
- if(s.isPlaying&&vid.paused)vid.play().catch(()=>toast("▶ click video to play"));
- if(!s.isPlaying&&!vid.paused)vid.pause();
- firstApply=false;setTimeout(()=>applying=false,300);
-}
-function pushState(extra){
- if(!isAdmin||!curUrl)return;
- const dur=vid.duration;
- rref("videoState").update(Object.assign({currentUrl:curUrl,currentTime:vid.currentTime,isPlaying:!vid.paused,lastUpdated:dbTs(),updatedBy:me.uid,
-  nextVideoAt:isFinite(dur)?now()+(dur-vid.currentTime)*1000:null},extra||{}));
-}
-["play","pause","seeked"].forEach(ev=>vid.addEventListener(ev,()=>{if(isAdmin&&!applying)pushState()}));
-function heartbeat(){if(isAdmin&&!vid.paused&&!applying)pushState()}
-vid.addEventListener("ended",()=>{if(isAdmin)advance(vstate&&vstate.playlistIndex)});
-vid.addEventListener("loadedmetadata",()=>{if(isAdmin&&!applying)pushState()});
-function playIndex(i){if(!isAdmin||!playlist[i])return;
- curUrl=playlist[i].url;rref("videoState").set({currentUrl:curUrl,currentTime:0,isPlaying:true,lastUpdated:dbTs(),updatedBy:me.uid,nextVideoAt:null,playlistIndex:i});loadSource(curUrl);firstApply=false;
- setTimeout(()=>vid.play().catch(()=>{}),200)}
-// Advance to the next playlist item; transaction prevents several clients advancing twice.
-function advance(fromIdx){
- const idx=fromIdx==null?-1:fromIdx;if(!playlist.length)return;
- rref("videoState").transaction(c=>{if(!c||(c.playlistIndex!=null&&c.playlistIndex!==idx))return;
-  const n=idx+1>=playlist.length?0:idx+1;
-  return{currentUrl:playlist[n].url,currentTime:0,isPlaying:true,lastUpdated:dbTs(),updatedBy:me.uid,nextVideoAt:null,playlistIndex:n}});
-}
-// Admin-offline fallback: the earliest-joined viewer advances the queue when nextVideoAt passes.
-function tick(){
- if(!vstate||adminOnline||isAdmin)return;
- const ids=Object.keys(viewers).sort((a,b)=>viewers[a].joinedAt-viewers[b].joinedAt);
- if(ids[0]!==me.uid)return;
- if(!vstate.nextVideoAt&&isFinite(vid.duration)&&!ytId(curUrl)){
-  rref("videoState/nextVideoAt").set(now()+(vid.duration-expected(vstate))*1000);return}
- if(vstate.nextVideoAt&&now()>vstate.nextVideoAt+500)advance(vstate.playlistIndex);
-}
-// ---------- controls ----------
-$("b-10").onclick=()=>{if(isAdmin)vid.currentTime-=10};$("b+10").onclick=()=>{if(isAdmin)vid.currentTime+=10};
-$("bmute").onclick=toggleMute;$("bpip").onclick=pip;$("bfs").onclick=fsToggle;
-function toggleMute(){vid.muted=!vid.muted;$("bmute").textContent=vid.muted?"🔇":"🔊";pset("muted",vid.muted)}
-function pip(){if(document.pictureInPictureElement)document.exitPictureInPicture();else if(vid.requestPictureInPicture)vid.requestPictureInPicture().catch(e=>toast(e.message,true))}
-function fsToggle(){if(document.fullscreenElement)document.exitFullscreen();else $("stage").requestFullscreen().catch(()=>{})}
-document.addEventListener("keydown",e=>{
- if(e.key==="Escape")document.querySelectorAll(".modal.on").forEach(m=>{if(m.id!=="m-login")m.classList.remove("on")});
- if(/INPUT|TEXTAREA/.test(e.target.tagName)||!me)return;
- if(e.key===" "&&isAdmin){e.preventDefault();vid.paused?vid.play():vid.pause()}
- else if(e.key==="f"||e.key==="F")fsToggle();else if(e.key==="m"||e.key==="M")toggleMute();else if(e.key==="p"||e.key==="P")pip();
-});
-// screen share (local capture; viewers get a notice flag)
-let stream=null;
-$("bshare").onclick=()=>guard(async()=>{
- if(stream){stream.getTracks().forEach(x=>x.stop());return}
- stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true});
- loadSource("");vid.style.display="";vid.srcObject=stream;vid.muted=true;await vid.play();
- $("bshare").textContent=t("video_stop_share");rref("screenShare").set({active:true,sharer:me.uid});
- stream.getVideoTracks()[0].onended=()=>{stream=null;vid.srcObject=null;$("bshare").textContent=t("video_share_screen");rref("screenShare").set({active:false,sharer:me.uid})};
-});
-// ---------- playlist ----------
-function renderPlaylist(){const box=$("pl");box.replaceChildren();
- playlist.forEach((v,i)=>{const r=el("div","row");r.append(el("span","",(vstate&&vstate.playlistIndex===i?"▶ ":"")+(i+1)+". "+v.title));
-  if(isAdmin){[["▶",()=>playIndex(i)],["↑",()=>move(i,-1)],["↓",()=>move(i,1)],["✕",()=>{playlist.splice(i,1);rref("playlist").set(playlist)}]].forEach(([l,f])=>{const b=el("button","ghost",l);b.onclick=f;r.append(b)})}
-  box.append(r)})}
-function move(i,d){const j=i+d;if(j<0||j>=playlist.length)return;[playlist[i],playlist[j]]=[playlist[j],playlist[i]];rref("playlist").set(playlist)}
-$("padd").onclick=()=>{const u=$("purl").value.trim();if(!/^https?:\/\//.test(u))return toast(t("error_fill_fields"),true);
- playlist.push({url:u,title:u.slice(0,40)});rref("playlist").set(playlist);$("purl").value="";if(playlist.length===1)playIndex(0)};
-$("pclr").onclick=()=>rref("playlist").set([]);
-$("ploc").onclick=()=>$("pfile").click();
-$("pfile").onchange=e=>{const f=e.target.files[0];if(!f)return;curUrl=URL.createObjectURL(f);vid.srcObject=null;loadSource(curUrl);firstApply=false;toast("Local: "+f.name+" (share your screen to broadcast it)")};
-$("psave").onclick=()=>guard(async()=>{const n=prompt("Name")||"Playlist";
- await fs.collection("users").doc(me.uid).collection("playlists").add({name:n,videos:playlist,createdAt:fsTs()});loadSaved()});
-async function loadSaved(){const s=await fs.collection("users").doc(me.uid).collection("playlists").get();const box=$("saved");box.replaceChildren();
- s.forEach(d=>{const b=el("button","ghost",d.data().name);b.onclick=()=>{if(!isAdmin)return;playlist=d.data().videos||[];rref("playlist").set(playlist);playIndex(0)};box.append(b)})}
-// ---------- viewers & roles ----------
-const ICON={admin:"⭐",moderator:"🛡️",vip:"👑",viewer:""};
-function renderViewers(){const box=$("viewers");box.replaceChildren();const ids=Object.keys(viewers);$("vcount").textContent=ids.length;
- ids.forEach(id=>{const v=viewers[id],r=el("div","row");r.append(el("span","",(ICON[id===adminUid?"admin":v.role]||"")+" "+v.username));
-  if(isAdmin&&id!==me.uid){[["👑",()=>setRole(id,"vip")],["🛡️",()=>setRole(id,"moderator")],["🔇",()=>mute(id)],["🚫",()=>kick(id)],["⛔",()=>ban(id)]].forEach(([l,f])=>{const b=el("button","ghost",l);b.onclick=()=>guard(f);b.style.padding="2px 5px";r.append(b)})}
-  box.append(r)})}
-const uRef=id=>fs.collection("users").doc(id);
-const upd=(id,data)=>fs.runTransaction(async tx=>{tx.update(uRef(id),data)});
-const setRole=(id,r)=>upd(id,{role:r});
-const mute=id=>upd(id,{mutedUntil:Date.now()+300000});
-const kick=id=>rref("kicked/"+id).set(Date.now());
-const ban=async id=>{await upd(id,{banned:true});await kick(id)};
-// ---------- chat ----------
-function listenChat(){
- fs.collection("rooms").doc(room).collection("messages").orderBy("timestamp","desc").limit(100).onSnapshot(s=>{
-  const box=$("msgs");box.replaceChildren();
-  s.docs.slice().reverse().forEach(d=>{const m=d.data(),mine=m.uid===me.uid,mod=isAdmin||myRole==="moderator";
-   const div=el("div","msg");if(m.deleted){div.append(el("small","","— deleted —"))}else{
-    div.append(el("small","",(ICON[m.role]||"")+" "+m.username+": "));
-    m.text.split(/(@\w+)/g).forEach(p=>div.append(/^@\w+/.test(p)?el("span",me.profile.username&&p.slice(1)===me.profile.username?"me":"",p):document.createTextNode(p)));
-    if(m.edited)div.append(el("small","","  (edited)"));
-    if(mine||mod){const x=el("button","ghost","🗑");x.style.padding="0 4px";x.onclick=()=>d.ref.update({deleted:true});div.append(x)}
-    if(mine){const x=el("button","ghost","✏️");x.style.padding="0 4px";x.onclick=()=>{const n=prompt("Edit",m.text);if(n)d.ref.update({text:n.slice(0,500),edited:true})};div.append(x)}}
-   box.append(div)});box.scrollTop=box.scrollHeight},e=>toast(e.message,true));
-}
-function sendMsg(){const txt=$("cin").value.trim();if(!txt)return;
- if((me.profile.mutedUntil||0)>Date.now())return toast("🔇 Muted",true);
- $("cin").value="";fs.collection("rooms").doc(room).collection("messages").add({uid:me.uid,username:me.profile.username,role:isAdmin?"admin":myRole,text:txt.slice(0,500),timestamp:fsTs(),edited:false,deleted:false}).catch(e=>toast(e.message,true))}
-$("send").onclick=sendMsg;$("cin").onkeydown=e=>{if(e.key==="Enter")sendMsg()};
-// emoji picker + reactions
-const EM="😀😂😍😎😢😮😡👍👏🙏🔥❤️🎉💯🤔😴🥳🤩".match(/\p{Extended_Pictographic}\uFE0F?/gu);
-EM.forEach(e=>{const b=el("button","",e);b.onclick=()=>{$("cin").value+=e;$("cin").focus()};$("emo").append(b)});
-$("emob").onclick=()=>{const e=$("emo");e.style.display=e.style.display==="flex"?"none":"flex"};
-["❤️","👏","😂","😮","😢","🔥"].forEach(e=>{const b=el("button","ghost",e);b.setAttribute("aria-label",e);
- b.onclick=debounce(()=>{rref("reactions").push({e,t:dbTs()})},100);$("reacts").append(b)});
-function fly(e){const d=el("div","fly",e);d.style.left=(20+Math.random()*60)+"vw";document.body.append(d);setTimeout(()=>d.remove(),3000)}
-// ---------- invite / settings / UI ----------
-$("invite").onclick=()=>{const l=location.origin+location.pathname+"?room="+room;$("i-link").value=l;$("i-code").value=room;
- $("s-wa").href="https://wa.me/?text="+encodeURIComponent(l);$("s-tg").href="https://t.me/share/url?url="+encodeURIComponent(l);$("s-tw").href="https://twitter.com/intent/tweet?url="+encodeURIComponent(l);$("m-inv").classList.add("on")};
-const copy=i=>navigator.clipboard.writeText($(i).value).then(()=>toast(t("success_copied")));
-$("i-cl").onclick=()=>copy("i-link");$("i-cc").onclick=()=>copy("i-code");
-$("roomset").onclick=async()=>{$("s-adult").checked=!!((await rref("settings/isAdult").once("value")).val());$("m-set").classList.add("on")};
-$("s-save").onclick=()=>guard(async()=>{await rref("settings").set({isAdult:$("s-adult").checked});$("m-set").classList.remove("on")});
-document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m&&m.id!=="m-login")m.classList.remove("on")}));
-document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{["chat","pl"].forEach(k=>$("t-"+k).classList.toggle("on",k===b.dataset.go));$("right").classList.add("on")});
-$("burger").onclick=()=>$("left").classList.toggle("open");
-$("theme").onclick=()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
-$("lang").onchange=e=>setLang(e.target.value);
-// ---------- init ----------
-(async function init(){
- await openDb();setTheme((await pget("theme"))||"dark");setLang((await pget("lang"))||0);
- const q=new URLSearchParams(location.search).get("room");$("l-room").value=q||(await pget("room"))||"KISSROOM2026";
- if(await pget("muted")){vid.muted=true;$("bmute").textContent="🔇"}
- if(firebaseConfig.apiKey==="YOUR_API_KEY")return;
- try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();fs=firebase.firestore();db=firebase.database()}catch(e){toast(e.message,true)}
-})();
-</script></body></html>
+    const translations = {
+        en: {
+            app_name: "SYNCROOM TV",
+            loading_preparing: "Preparing room...",
+            loading_connecting: "Connecting to Firebase...",
+            loading_viewers: "Checking viewers...",
+            loading_playlist: "Loading playlist...",
+            loading_almost: "Almost ready...",
+            login_title: "Welcome to SyncRoom TV",
+            login_subtitle: "Watch together, anywhere",
+            login_guest: "Enter as Guest",
+            login_member: "Member Login",
+            login_username: "Username",
+            login_email: "Email",
+            login_password: "Password",
+            login_enter: "Enter",
+            login_register: "Register",
+            login_room_code: "Room Code",
+            adult_content_check: "I confirm I am 18+",
+            adult_warning: "⚠️ WARNING: This room contains adult (+18) content. Do you confirm you are over 18?",
+            adult_accept: "I Accept",
+            adult_reject: "Reject",
+            admin_pending_approval: "Waiting for admin approval...",
+            admin_offline_notice: "Admin is offline. Broadcast continues automatically.",
+            chat_placeholder: "Type a message...",
+            chat_send: "Send",
+            viewers_title: "Viewers",
+            viewers_online: "online",
+            invite_friend: "Invite Friends",
+            invite_copy_link: "Copy Link",
+            invite_copy_code: "Copy Code",
+            playlist_title: "Playlist",
+            playlist_add: "Add Video",
+            playlist_add_link: "Add from Link",
+            playlist_add_local: "Add Local File",
+            playlist_save: "Save Playlist",
+            playlist_clear: "Clear",
+            video_fullscreen: "Fullscreen",
+            video_pip: "Picture in Picture",
+            video_share_screen: "Share My Screen",
+            video_stop_share: "Stop Sharing",
+            admin_panel: "Admin Panel",
+            role_make_vip: "Make VIP",
+            role_make_mod: "Make Moderator",
+            action_mute: "Mute (5 min)",
+            action_kick: "Kick from Room",
+            action_ban: "Permanent Ban",
+            theme_dark: "Dark Mode",
+            theme_light: "Light Mode",
+            language: "Language",
+            room_settings: "Room Settings",
+            setting_adult: "This room contains +18 content",
+            setting_save: "Save Settings",
+            error_fill_fields: "Please fill all fields",
+            error_wrong_password: "Wrong email or password",
+            error_room_not_found: "Room not found",
+            success_copied: "Copied to clipboard!",
+            screen_share_active: "Screen sharing is active",
+            next_video_in: "Next video in",
+            seconds: "seconds",
+            cancel: "Cancel",
+            chat_tab: "Chat",
+            playlist_tab: "Playlist"
+        },
+        tr: {
+            app_name: "SYNCROOM TV",
+            loading_preparing: "Oda hazırlanıyor...",
+            loading_connecting: "Firebase'e bağlanılıyor...",
+            loading_viewers: "İzleyiciler kontrol ediliyor...",
+            loading_playlist: "Playlist yükleniyor...",
+            loading_almost: "Neredeyse hazır...",
+            login_title: "SyncRoom TV'ye Hoş Geldiniz",
+            login_subtitle: "Birlikte izleyin, her yerde",
+            login_guest: "Misafir Olarak Gir",
+            login_member: "Üye Girişi",
+            login_username: "Kullanıcı Adı",
+            login_email: "E-posta",
+            login_password: "Şifre",
+            login_enter: "Giriş Yap",
+            login_register: "Kayıt Ol",
+            login_room_code: "Oda Kodu",
+            adult_content_check: "18 yaşından büyük olduğumu onaylıyorum",
+            adult_warning: "⚠️ UYARI: Bu oda yetişkin (+18) içerik barındırmaktadır. 18 yaşından büyük olduğunuzu onaylıyor musunuz?",
+            adult_accept: "Kabul Ediyorum",
+            adult_reject: "Reddet",
+            admin_pending_approval: "Admin onayı bekleniyor...",
+            admin_offline_notice: "Admin çevrimdışı. Yayın otomatik devam ediyor.",
+            chat_placeholder: "Mesaj yaz...",
+            chat_send: "Gönder",
+            viewers_title: "İzleyiciler",
+            viewers_online: "çevrimiçi",
+            invite_friend: "Arkadaş Davet Et",
+            invite_copy_link: "Linki Kopyala",
+            invite_copy_code: "Kodu Kopyala",
+            playlist_title: "Oynatma Listesi",
+            playlist_add: "Video Ekle",
+            playlist_add_link: "Linkten Ekle",
+            playlist_add_local: "Lokal Dosya Ekle",
+            playlist_save: "Listeyi Kaydet",
+            playlist_clear: "Temizle",
+            video_fullscreen: "Tam Ekran",
+            video_pip: "Resim İçinde Resim",
+            video_share_screen: "Ekranımı Paylaş",
+            video_stop_share: "Paylaşımı Durdur",
+            admin_panel: "Admin Paneli",
+            role_make_vip: "VIP Yap",
+            role_make_mod: "Moderatör Yap",
+            action_mute: "Sustur (5 dk)",
+            action_kick: "Odadan At",
+            action_ban: "Kalıcı Ban",
+            theme_dark: "Karanlık Mod",
+            theme_light: "Aydınlık Mod",
+            language: "Dil",
+            room_settings: "Oda Ayarları",
+            setting_adult: "Bu oda +18 içerik barındırır",
+            setting_save: "Ayarları Kaydet",
+            error_fill_fields: "Lütfen tüm alanları doldurun",
+            error_wrong_password: "Hatalı e-posta veya şifre",
+            error_room_not_found: "Oda bulunamadı",
+            success_copied: "Panoya kopyalandı!",
+            screen_share_active: "Ekran paylaşımı aktif",
+            next_video_in: "Sıradaki video",
+            seconds: "saniye",
+            cancel: "İptal",
+            chat_tab: "Sohbet",
+            playlist_tab: "Liste"
+        },
+        ru: {
+            app_name: "SYNCROOM TV",
+            loading_preparing: "Подготовка комнаты...",
+            loading_connecting: "Подключение к Firebase...",
+            loading_viewers: "Проверка зрителей...",
+            loading_playlist: "Загрузка плейлиста...",
+            loading_almost: "Почти готово...",
+            login_title: "Добро пожаловать в SyncRoom TV",
+            login_subtitle: "Смотрите вместе, везде",
+            login_guest: "Войти как гость",
+            login_member: "Вход для участников",
+            login_username: "Имя пользователя",
+            login_email: "Эл. почта",
+            login_password: "Пароль",
+            login_enter: "Войти",
+            login_register: "Регистрация",
+            login_room_code: "Код комнаты",
+            adult_content_check: "Подтверждаю, что мне есть 18",
+            adult_warning: "⚠️ ВНИМАНИЕ: Эта комната содержит контент для взрослых (+18). Подтверждаете, что вам больше 18?",
+            adult_accept: "Принимаю",
+            adult_reject: "Отклонить",
+            admin_pending_approval: "Ожидается одобрение администратора...",
+            admin_offline_notice: "Администратор оффлайн. Трансляция продолжается автоматически.",
+            chat_placeholder: "Напишите сообщение...",
+            chat_send: "Отправить",
+            viewers_title: "Зрители",
+            viewers_online: "онлайн",
+            invite_friend: "Пригласить друзей",
+            invite_copy_link: "Копировать ссылку",
+            invite_copy_code: "Копировать код",
+            playlist_title: "Плейлист",
+            playlist_add: "Добавить видео",
+            playlist_add_link: "Добавить по ссылке",
+            playlist_add_local: "Добавить локальный файл",
+            playlist_save: "Сохранить плейлист",
+            playlist_clear: "Очистить",
+            video_fullscreen: "Полный экран",
+            video_pip: "Картинка в картинке",
+            video_share_screen: "Поделиться экраном",
+            video_stop_share: "Остановить показ",
+            admin_panel: "Панель администратора",
+            role_make_vip: "Сделать VIP",
+            role_make_mod: "Сделать модератором",
+            action_mute: "Отключить звук (5 мин)",
+            action_kick: "Выгнать из комнаты",
+            action_ban: "Постоянный бан",
+            theme_dark: "Тёмная тема",
+            theme_light: "Светлая тема",
+            language: "Язык",
+            room_settings: "Настройки комнаты",
+            setting_adult: "Эта комната содержит контент +18",
+            setting_save: "Сохранить настройки",
+            error_fill_fields: "Пожалуйста, заполните все поля",
+            error_wrong_password: "Неверный email или пароль",
+            error_room_not_found: "Комната не найдена",
+            success_copied: "Скопировано в буфер!",
+            screen_share_active: "Демонстрация экрана активна",
+            next_video_in: "Следующее видео через",
+            seconds: "секунд",
+            cancel: "Отмена",
+            chat_tab: "Чат",
+            playlist_tab: "Плейлист"
+        },
+        ka: {
+            app_name: "SYNCROOM TV",
+            loading_preparing: "ოთახის მომზადება...",
+            loading_connecting: "Firebase-თან დაკავშირება...",
+            loading_viewers: "მაყურებლების შემოწმება...",
+            loading_playlist: "პლეილისტის ჩატვირთვა...",
+            loading_almost: "თითქმის მზადაა...",
+            login_title: "კეთილი იყოს თქვენი მობრძანება SyncRoom TV-ში",
+            login_subtitle: "უყურეთ ერთად, ყველგან",
+            login_guest: "შესვლა სტუმრად",
+            login_member: "წევრის შესვლა",
+            login_username: "მომხმარებლის სახელი",
+            login_email: "ელ. ფოსტა",
+            login_password: "პაროლი",
+            login_enter: "შესვლა",
+            login_register: "რეგისტრაცია",
+            login_room_code: "ოთახის კოდი",
+            adult_content_check: "ვადასტურებ, რომ 18+ ვარ",
+            adult_warning: "⚠️ გაფრთხილება: ეს ოთახი შეიცავს ზრდასრულთა (+18) კონტენტს. ადასტურებთ, რომ 18 წელზე უფროსი ხართ?",
+            adult_accept: "ვეთანხმები",
+            adult_reject: "უარყოფა",
+            admin_pending_approval: "ელოდება ადმინის დამტკიცებას...",
+            admin_offline_notice: "ადმინი ოფლაინაა. მაუწყებლობა ავტომატურად გრძელდება.",
+            chat_placeholder: "დაწერეთ შეტყობინება...",
+            chat_send: "გაგზავნა",
+            viewers_title: "მაყურებლები",
+            viewers_online: "ონლაინ",
+            invite_friend: "მეგობრების მოწვევა",
+            invite_copy_link: "ბმულის კოპირება",
+            invite_copy_code: "კოდის კოპირება",
+            playlist_title: "პლეილისტი",
+            playlist_add: "ვიდეოს დამატება",
+            playlist_add_link: "ბმულით დამატება",
+            playlist_add_local: "ლოკალური ფაილის დამატება",
+            playlist_save: "პლეილისტის შენახვა",
+            playlist_clear: "გასუფთავება",
+            video_fullscreen: "სრული ეკრანი",
+            video_pip: "სურათი სურათში",
+            video_share_screen: "ეკრანის გაზიარება",
+            video_stop_share: "გაზიარების შეწყვეტა",
+            admin_panel: "ადმინის პანელი",
+            role_make_vip: "VIP გახდება",
+            role_make_mod: "მოდერატორად გახდება",
+            action_mute: "ხმის გამორთვა (5 წთ)",
+            action_kick: "ოთახიდან გარიდება",
+            action_ban: "მუდმივი ბანი",
+            theme_dark: "მუქი თემა",
+            theme_light: "ნათელი თემა",
+            language: "ენა",
+            room_settings: "ოთახის პარამეტრები",
+            setting_adult: "ეს ოთახი შეიცავს +18 კონტენტს",
+            setting_save: "პარამეტრების შენახვა",
+            error_fill_fields: "გთხოვთ, შეავსოთ ყველა ველი",
+            error_wrong_password: "არასწორი ელ. ფოსტა ან პაროლი",
+            error_room_not_found: "ოთახი ვერ მოიძებნა",
+            success_copied: "დაკოპირდა ბუფერში!",
+            screen_share_active: "ეკრანის გაზიარება აქტიურია",
+            next_video_in: "შემდეგი ვიდეო",
+            seconds: "წამში",
+            cancel: "გაუქმება",
+            chat_tab: "ჩატი",
+            playlist_tab: "პლეილისტი"
+        }
+    };
+
+    const firebaseConfig = {
+        apiKey: "YOUR_API_KEY",
+        authDomain: "YOUR_AUTH_DOMAIN",
+        projectId: "YOUR_PROJECT_ID",
+        storageBucket: "YOUR_STORAGE_BUCKET",
+        messagingSenderId: "YOUR_SENDER_ID",
+        appId: "YOUR_APP_ID",
+        databaseURL: "YOUR_DATABASE_URL"
+    };
+
+    let app, auth, db, rtdb;
+    let currentUser = null;
+    let currentRoom = "KISSROOM2026";
+    let isAdmin = false;
+    let isModerator = false;
+    let hls = null;
+    let videoElement = document.getElementById('main-video');
+    let syncInterval = null;
+    let nextVideoTimer = null;
+    let adminOnline = false;
+
+    const emojis = ['❤️', '👏', '😂', '😮', '😢', '🔥', '👍', '👎', '😍', '🤔', '🎉', '💯', '🚀', '💡', '👀', '🙌'];
+
+    function initFirebase() {
+        try {
+            app = firebase.initializeApp(firebaseConfig);
+            auth = firebase.auth();
+            db = firebase.firestore();
+            rtdb = firebase.database();
+            console.log("Firebase initialized");
+        } catch (error) {
+            console.error("Firebase init error:", error);
+        }
+    }
+
+    function initIndexedDB() {
+        return new Promise((resolve, reject) => {
+            const request = indexedDB.open('syncroom_db', 1);
+            request.onerror = () => reject(request.error);
+            request.onsuccess = () => resolve(request.result);
+            request.onupgradeneeded = (event) => {
+                const db = event.target.result;
+                if (!db.objectStoreNames.contains('syncroom_prefs')) {
+                    db.createObjectStore('syncroom_prefs', { keyPath: 'key' });
+                }
+            };
+        });
+    }
+
+    function savePreference(key, value) {
+        initIndexedDB().then(db => {
+            const transaction = db.transaction(['syncroom_prefs'], 'readwrite');
+            const store = transaction.objectStore('syncroom_prefs');
+            store.put({ key, value });
+        });
+    }
+
+    function getPreference(key, defaultValue) {
+        return new Promise(resolve => {
+            initIndexedDB().then(db => {
+                const transaction = db.transaction(['syncroom_prefs'], 'readonly');
+                const store = transaction.objectStore('syncroom_prefs');
+                const request = store.get(key);
+                request.onsuccess = () => resolve(request.result ? request.result.value : defaultValue);
+                request.onerror = () => resolve(defaultValue);
+            });
+        });
+    }
+
+    function setLanguage(lang) {
+        document.documentElement.lang = lang;
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if (translations[lang][key]) {
+                el.textContent = translations[lang][key];
+            }
+        });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+            const key = el.getAttribute('data-i18n-placeholder');
+            if (translations[lang][key]) {
+                el.placeholder = translations[lang][key];
+            }
+        });
+        savePreference('language', lang);
+    }
+
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateX(100%)';
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+
+    function initParticles() {
+        const canvas = document.getElementById('particle-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const particles = [];
+        for (let i = 0; i < 50; i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                radius: Math.random() * 2 + 1,
+                speedX: (Math.random() - 0.5) * 0.5,
+                speedY: (Math.random() - 0.5) * 0.5,
+                opacity: Math.random() * 0.5 + 0.2
+            });
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(229, 9, 20, ${p.opacity})`;
+                ctx.fill();
+                p.x += p.speedX;
+                p.y += p.speedY;
+                if (p.x < 0 || p.x > canvas.width) p.speedX *= -1;
+                if (p.y < 0 || p.y > canvas.height) p.speedY *= -1;
+            });
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    }
+
+    function runIntroSequence() {
+        setTimeout(() => {
+            document.getElementById('intro-screen').classList.add('fade-out');
+            setTimeout(() => {
+                document.getElementById('intro-screen').classList.add('hidden');
+                document.getElementById('loading-screen').classList.remove('hidden');
+                runLoadingSequence();
+            }, 1000);
+        }, 2500);
+    }
+
+    function runLoadingSequence() {
+        const messages = ['loading_preparing', 'loading_connecting', 'loading_viewers', 'loading_playlist', 'loading_almost'];
+        const lang = document.documentElement.lang || 'en';
+        const progressBar = document.getElementById('loading-progress');
+        const loadingText = document.getElementById('loading-text');
+        let progress = 0;
+        let msgIndex = 0;
+
+        const interval = setInterval(() => {
+            progress += Math.random() * 15;
+            if (progress > 100) progress = 100;
+            progressBar.style.width = progress + '%';
+
+            if (progress > (msgIndex + 1) * 20 && msgIndex < messages.length - 1) {
+                msgIndex++;
+                loadingText.textContent = translations[lang][messages[msgIndex]];
+            }
+
+            if (progress >= 100) {
+                clearInterval(interval);
+                setTimeout(() => {
+                    document.getElementById('loading-screen').classList.add('fade-out');
+                    setTimeout(() => {
+                        document.getElementById('loading-screen').classList.add('hidden');
+                        document.getElementById('main-app').classList.remove('hidden');
+                        setTimeout(() => {
+                            document.getElementById('main-app').style.opacity = '1';
+                            document.getElementById('main-app').style.transform = 'scale(1)';
+                            document.getElementById('login-modal').classList.add('active');
+                        }, 100);
+                    }, 800);
+                }, 500);
+            }
+        }, 300);
+    }
+
+    function initEmojiPicker() {
+        const picker = document.getElementById('emoji-picker');
+        emojis.forEach(emoji => {
+            const span = document.createElement('span');
+            span.className = 'emoji-item';
+            span.textContent = emoji;
+            span.onclick = () => {
+                const input = document.getElementById('chat-input');
+                input.value += emoji;
+                input.focus();
+            };
+            picker.appendChild(span);
+        });
+    }
+
+    function spawnReaction(emoji) {
+        const container = document.getElementById('reaction-container');
+        const el = document.createElement('div');
+        el.className = 'floating-reaction';
+        el.textContent = emoji;
+        el.style.left = Math.random() * 80 + 10 + '%';
+        el.style.bottom = '100px';
+        container.appendChild(el);
+        setTimeout(() => el.remove(), 3000);
+    }
+
+    function formatTime(seconds) {
+        const m = Math.floor(seconds / 60);
+        const s = Math.floor(seconds % 60);
+        return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+    }
+
+    function initVideoPlayer() {
+        const playPauseBtn = document.getElementById('play-pause-btn');
+        const rewindBtn = document.getElementById('rewind-btn');
+        const forwardBtn = document.getElementById('forward-btn');
+        const muteBtn = document.getElementById('mute-btn');
+        const volumeSlider = document.getElementById('volume-slider');
+        const fullscreenBtn = document.getElementById('fullscreen-btn');
+        const pipBtn = document.getElementById('pip-btn');
+        const progressBar = document.getElementById('progress-bar');
+        const progressFill = document.getElementById('progress-fill');
+        const timeDisplay = document.getElementById('time-display');
+
+        playPauseBtn.onclick = () => {
+            if (videoElement.paused) {
+                videoElement.play();
+                playPauseBtn.textContent = '⏸';
+                broadcastVideoState('play');
+            } else {
+                videoElement.pause();
+                playPauseBtn.textContent = '▶';
+                broadcastVideoState('pause');
+            }
+        };
+
+        rewindBtn.onclick = () => {
+            videoElement.currentTime = Math.max(0, videoElement.currentTime - 10);
+            broadcastVideoState('seek');
+        };
+
+        forwardBtn.onclick = () => {
+            videoElement.currentTime = Math.min(videoElement.duration, videoElement.currentTime + 10);
+            broadcastVideoState('seek');
+        };
+
+        muteBtn.onclick = () => {
+            videoElement.muted = !videoElement.muted;
+            muteBtn.textContent = videoElement.muted ? '🔇' : '🔊';
+        };
+
+        volumeSlider.oninput = (e) => {
+            videoElement.volume = e.target.value;
+            videoElement.muted = e.target.value == 0;
+            muteBtn.textContent = videoElement.muted ? '🔇' : '🔊';
+        };
+
+        fullscreenBtn.onclick = () => {
+            if (!document.fullscreenElement) {
+                document.getElementById('video-container').requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        };
+
+        pipBtn.onclick = async () => {
+            try {
+                if (document.pictureInPictureElement) {
+                    await document.exitPictureInPicture();
+                } else {
+                    await videoElement.requestPictureInPicture();
+                }
+            } catch (err) {
+                showToast('PIP not supported', 'error');
+            }
+        };
+
+        progressBar.onclick = (e) => {
+            const rect = progressBar.getBoundingClientRect();
+            const pos = (e.clientX - rect.left) / rect.width;
+            videoElement.currentTime = pos * videoElement.duration;
+            broadcastVideoState('seek');
+        };
+
+        videoElement.ontimeupdate = () => {
+            const pct = (videoElement.currentTime / videoElement.duration) * 100;
+            progressFill.style.width = pct + '%';
+            timeDisplay.textContent = `${formatTime(videoElement.currentTime)} / ${formatTime(videoElement.duration || 0)}`;
+        };
+
+        videoElement.onended = () => {
+            playNextVideo();
+        };
+
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT') return;
+            if (e.code === 'Space') {
+                e.preventDefault();
+                playPauseBtn.click();
+            } else if (e.code === 'KeyF') {
+                fullscreenBtn.click();
+            } else if (e.code === 'KeyM') {
+                muteBtn.click();
+            } else if (e.code === 'KeyP') {
+                pipBtn.click();
+            } else if (e.code === 'Escape') {
+                document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+            }
+        });
+    }
+
+    function loadVideo(url) {
+        if (hls) {
+            hls.destroy();
+            hls = null;
+        }
+        videoElement.src = '';
+        
+        if (url.includes('.m3u8')) {
+            if (Hls.isSupported()) {
+                hls = new Hls();
+                hls.loadSource(url);
+                hls.attachMedia(videoElement);
+            } else if (videoElement.canPlayType('application/vnd.apple.mpegurl')) {
+                videoElement.src = url;
+            }
+        } else if (url.includes('youtube.com') || url.includes('youtu.be')) {
+            showToast('YouTube embed requires iframe conversion', 'warning');
+        } else {
+            videoElement.src = url;
+        }
+    }
+
+    function broadcastVideoState(action) {
+        if (!isAdmin && !isModerator) return;
+        const state = {
+            currentUrl: videoElement.src || '',
+            currentTime: videoElement.currentTime,
+            isPlaying: !videoElement.paused,
+            lastUpdated: firebase.database.ServerValue.TIMESTAMP,
+            updatedBy: currentUser ? currentUser.uid : 'guest',
+            playlistIndex: currentPlaylistIndex
+        };
+        rtdb.ref(`rooms/${currentRoom}/videoState`).set(state);
+    }
+
+    function initSync() {
+        rtdb.ref(`rooms/${currentRoom}/videoState`).on('value', (snapshot) => {
+            const state = snapshot.val();
+            if (!state) return;
+
+            const now = Date.now();
+            const timeDiff = Math.abs(videoElement.currentTime - state.currentTime);
+            
+            if (state.updatedBy !== (currentUser ? currentUser.uid : 'guest')) {
+                if (timeDiff > 2) {
+                    videoElement.currentTime = state.currentTime;
+                }
+                
+                if (state.isPlaying && videoElement.paused) {
+                    videoElement.play().catch(() => {});
+                    document.getElementById('play-pause-btn').textContent = '⏸';
+                } else if (!state.isPlaying && !videoElement.paused) {
+                    videoElement.pause();
+                    document.getElementById('play-pause-btn').textContent = '▶';
+                }
+            }
+        });
+
+        rtdb.ref(`rooms/${currentRoom}/adminOnline`).on('value', (snapshot) => {
+            adminOnline = snapshot.val() === true;
+            if (!adminOnline) {
+                showToast(translations[document.documentElement.lang]['admin_offline_notice'], 'warning');
+            }
+        });
+    }
+
+    let currentPlaylistIndex = 0;
+    let playlist = [];
+
+    function playNextVideo() {
+        if (currentPlaylistIndex < playlist.length - 1) {
+            currentPlaylistIndex++;
+            const nextVideo = playlist[currentPlaylistIndex];
+            loadVideo(nextVideo.url);
+            broadcastVideoState('play');
+            renderPlaylist();
+        } else {
+            showToast('Playlist ended', 'info');
+        }
+    }
+
+    function renderPlaylist() {
+        const container = document.getElementById('playlist-container');
+        const mgmtContainer = document.getElementById('playlist-management-list');
+        container.innerHTML = '';
+        mgmtContainer.innerHTML = '';
+
+        playlist.forEach((item, index) => {
+            const div = document.createElement('div');
+            div.className = `playlist-item ${index === currentPlaylistIndex ? 'active' : ''}`;
+            div.innerHTML = `
+                <div class="playlist-thumb">🎬</div>
+                <div class="playlist-info">
+                    <div class="playlist-title">${item.title}</div>
+                    <div class="playlist-duration">Video ${index + 1}</div>
+                </div>
+            `;
+            div.onclick = () => {
+                if (isAdmin || isModerator) {
+                    currentPlaylistIndex = index;
+                    loadVideo(item.url);
+                    broadcastVideoState('play');
+                    renderPlaylist();
+                }
+            };
+            container.appendChild(div);
+
+            const mgmtDiv = div.cloneNode(true);
+            if (isAdmin) {
+                const delBtn = document.createElement('button');
+                delBtn.className = 'admin-btn ban';
+                delBtn.textContent = 'X';
+                delBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    playlist.splice(index, 1);
+                    if (currentPlaylistIndex >= index) currentPlaylistIndex = Math.max(0, currentPlaylistIndex - 1);
+                    renderPlaylist();
+                };
+                mgmtDiv.querySelector('.playlist-info').appendChild(delBtn);
+            }
+            mgmtContainer.appendChild(mgmtDiv);
+        });
+    }
+
+    function initChat() {
+        const chatInput = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-message-btn');
+        const messagesContainer = document.getElementById('chat-messages');
+
+        function sendMessage() {
+            const text = chatInput.value.trim();
+            if (!text) return;
+
+            const msg = {
+                uid: currentUser ? currentUser.uid : 'guest_' + Math.random().toString(36).substr(2, 9),
+                username: currentUser ? currentUser.username : document.getElementById('guest-username').value || 'Guest',
+                role: isAdmin ? 'admin' : (isModerator ? 'mod' : 'viewer'),
+                text: text,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            };
+
+            db.collection('rooms').doc(currentRoom).collection('messages').add(msg);
+            chatInput.value = '';
+        }
+
+        sendBtn.onclick = sendMessage;
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        db.collection('rooms').doc(currentRoom).collection('messages')
+            .orderBy('timestamp', 'asc')
+            .limit(100)
+            .onSnapshot((snapshot) => {
+                messagesContainer.innerHTML = '';
+                snapshot.forEach((doc) => {
+                    const msg = doc.data();
+                    const div = document.createElement('div');
+                    div.className = 'chat-message';
+                    
+                    let roleBadge = '';
+                    if (msg.role === 'admin') roleBadge = '⭐';
+                    else if (msg.role === 'mod') roleBadge = '🛡️';
+                    else if (msg.role === 'vip') roleBadge = '👑';
+
+                    div.innerHTML = `
+                        <div class="message-header">
+                            <span class="message-author">${roleBadge} ${msg.username}</span>
+                            <span class="message-time">${msg.timestamp ? new Date(msg.timestamp.toDate()).toLocaleTimeString() : ''}</span>
+                        </div>
+                        <div class="message-text">${msg.text}</div>
+                    `;
+                    messagesContainer.appendChild(div);
+                });
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            });
+
+        document.querySelectorAll('.reaction-btn').forEach(btn => {
+            btn.onclick = () => {
+                const emoji = btn.getAttribute('data-emoji');
+                spawnReaction(emoji);
+                if (currentUser) {
+                    db.collection('rooms').doc(currentRoom).collection('reactions').add({
+                        emoji,
+                        uid: currentUser.uid,
+                        timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                }
+            };
+        });
+    }
+
+    function initAuth() {
+        document.querySelectorAll('[data-login-tab]').forEach(tab => {
+            tab.onclick = () => {
+                document.querySelectorAll('[data-login-tab]').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                if (tab.getAttribute('data-login-tab') === 'guest') {
+                    document.getElementById('guest-login-form').classList.remove('hidden');
+                    document.getElementById('member-login-form').classList.add('hidden');
+                } else {
+                    document.getElementById('guest-login-form').classList.add('hidden');
+                    document.getElementById('member-login-form').classList.remove('hidden');
+                }
+            };
+        });
+
+        document.getElementById('guest-login-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('guest-username').value;
+            const roomCode = document.getElementById('guest-room-code').value;
+            const adultCheck = document.getElementById('guest-adult-check').checked;
+
+            if (roomCode !== 'KISSROOM2026') {
+                showToast(translations[document.documentElement.lang]['error_room_not_found'], 'error');
+                return;
+            }
+
+            currentUser = { uid: 'guest_' + Math.random().toString(36).substr(2, 9), username: username, isGuest: true };
+            currentRoom = roomCode;
+            
+            if (adultCheck) {
+                enterRoom();
+            } else {
+                document.getElementById('login-modal').classList.remove('active');
+                document.getElementById('adult-warning-modal').classList.add('active');
+            }
+        };
+
+        document.getElementById('member-login-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('member-email').value;
+            const password = document.getElementById('member-password').value;
+            const roomCode = document.getElementById('member-room-code').value;
+
+            if (roomCode !== 'KISSROOM2026') {
+                showToast(translations[document.documentElement.lang]['error_room_not_found'], 'error');
+                return;
+            }
+
+            try {
+                const userCredential = await auth.signInWithEmailAndPassword(email, password);
+                const user = userCredential.user;
+                
+                const userDoc = await db.collection('users').doc(user.uid).get();
+                let role = 'viewer';
+                if (userDoc.exists) {
+                    role = userDoc.data().role;
+                } else {
+                    await db.collection('users').doc(user.uid).set({
+                        email: email,
+                        role: 'viewer',
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                }
+
+                if (email === 'KissBdsm@syncroom.tv' || email === 'KissBdsm') {
+                    isAdmin = true;
+                    role = 'admin';
+                }
+
+                currentUser = { uid: user.uid, username: email.split('@')[0], email: email, role: role };
+                currentRoom = roomCode;
+                
+                document.getElementById('login-modal').classList.remove('active');
+                enterRoom();
+            } catch (error) {
+                if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+                    showToast(translations[document.documentElement.lang]['error_wrong_password'], 'error');
+                } else {
+                    showToast(error.message, 'error');
+                }
+            }
+        };
+
+        document.getElementById('member-register-btn').onclick = async () => {
+            const email = document.getElementById('member-email').value;
+            const password = document.getElementById('member-password').value;
+
+            if (email === 'KissBdsm@syncroom.tv' || email === 'KissBdsm') {
+                try {
+                    const userCredential = await auth.createUserWithEmailAndPassword('KissBdsm@syncroom.tv', 'Z@pevo58');
+                    await db.collection('users').doc(userCredential.user.uid).set({
+                        username: 'KissBdsm',
+                        email: 'KissBdsm@syncroom.tv',
+                        role: 'admin',
+                        isPermanent: true,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                    showToast('Admin account created!', 'success');
+                } catch (err) {
+                    showToast('Admin account may already exist', 'warning');
+                }
+                return;
+            }
+
+            try {
+                const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+                await db.collection('users').doc(userCredential.user.uid).set({
+                    email: email,
+                    role: 'viewer',
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                showToast('Account created! Please login.', 'success');
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        };
+
+        document.getElementById('adult-accept-btn').onclick = () => {
+            document.getElementById('adult-warning-modal').classList.remove('active');
+            enterRoom();
+        };
+
+        document.getElementById('adult-reject-btn').onclick = () => {
+            window.location.reload();
+        };
+    }
+
+    function enterRoom() {
+        document.getElementById('login-modal').classList.remove('active');
+        
+        if (isAdmin) {
+            rtdb.ref(`rooms/${currentRoom}/adminOnline`).set(true);
+            window.addEventListener('beforeunload', () => {
+                rtdb.ref(`rooms/${currentRoom}/adminOnline`).set(false);
+            });
+            document.getElementById('admin-modal').querySelector('.modal-title').innerHTML += ' <span style="font-size:16px; color:var(--netflix-red);">(ADMIN)</span>';
+        }
+
+        rtdb.ref(`rooms/${currentRoom}/viewers/${currentUser.uid}`).set({
+            username: currentUser.username,
+            role: currentUser.role || 'viewer',
+            joinedAt: firebase.database.ServerValue.TIMESTAMP
+        });
+
+        window.addEventListener('beforeunload', () => {
+            rtdb.ref(`rooms/${currentRoom}/viewers/${currentUser.uid}`).remove();
+        });
+
+        initSync();
+        initChat();
+        loadViewers();
+        
+        playlist = [
+            { title: 'Sample Video 1', url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8' },
+            { title: 'Sample Video 2', url: 'https://www.w3schools.com/html/mov_bbb.mp4' }
+        ];
+        renderPlaylist();
+        if (playlist.length > 0) {
+            loadVideo(playlist[0].url);
+        }
+    }
+
+    function loadViewers() {
+        rtdb.ref(`rooms/${currentRoom}/viewers`).on('value', (snapshot) => {
+            const viewers = snapshot.val() || {};
+            const list = document.getElementById('viewer-list');
+            list.innerHTML = '';
+            document.getElementById('viewer-count').textContent = `(${Object.keys(viewers).length})`;
+
+            Object.entries(viewers).forEach(([uid, data]) => {
+                const div = document.createElement('div');
+                div.className = 'viewer-item';
+                
+                let badge = '';
+                if (data.role === 'admin') badge = '⭐';
+                else if (data.role === 'mod') badge = '🛡️';
+                else if (data.role === 'vip') badge = '👑';
+
+                div.innerHTML = `
+                    <div class="viewer-avatar">${data.username.charAt(0).toUpperCase()}</div>
+                    <div class="viewer-info">
+                        <div class="viewer-name">${badge} ${data.username}</div>
+                        <div class="viewer-role">${data.role}</div>
+                    </div>
+                `;
+
+                if (isAdmin && uid !== currentUser.uid) {
+                    const controls = document.createElement('div');
+                    controls.className = 'admin-controls';
+                    controls.innerHTML = `
+                        <button class="admin-btn vip" onclick="setRole('${uid}', 'vip')">👑</button>
+                        <button class="admin-btn mod" onclick="setRole('${uid}', 'mod')">🛡️</button>
+                        <button class="admin-btn kick" onclick="kickUser('${uid}')">🚫</button>
+                    `;
+                    div.appendChild(controls);
+                }
+
+                list.appendChild(div);
+            });
+        });
+    }
+
+    function setRole(uid, role) {
+        rtdb.ref(`rooms/${currentRoom}/viewers/${uid}/role`).set(role);
+        showToast(`User role updated to ${role}`, 'success');
+    }
+
+    function kickUser(uid) {
+        rtdb.ref(`rooms/${currentRoom}/viewers/${uid}`).remove();
+        showToast('User kicked', 'warning');
+    }
+
+    function initUI() {
+        document.getElementById('theme-toggle').onclick = () => {
+            const current = document.documentElement.getAttribute('data-theme');
+            const next = current === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', next);
+            savePreference('theme', next);
+        };
+
+        document.getElementById('language-select').onchange = (e) => {
+            setLanguage(e.target.value);
+        };
+
+        document.getElementById('emoji-toggle').onclick = () => {
+            document.getElementById('emoji-picker').classList.toggle('active');
+        };
+
+        document.getElementById('invite-btn').onclick = () => {
+            document.getElementById('invite-modal').classList.add('active');
+        };
+
+        document.getElementById('close-invite-modal').onclick = () => {
+            document.getElementById('invite-modal').classList.remove('active');
+        };
+
+        document.getElementById('copy-link-btn').onclick = () => {
+            navigator.clipboard.writeText(window.location.href);
+            showToast(translations[document.documentElement.lang]['success_copied'], 'success');
+        };
+
+        document.getElementById('copy-code-btn').onclick = () => {
+            navigator.clipboard.writeText(currentRoom);
+            showToast(translations[document.documentElement.lang]['success_copied'], 'success');
+        };
+
+        document.getElementById('share-screen-btn').onclick = async () => {
+            if (!isAdmin && !isModerator) {
+                showToast('Only admins/mods can share screen', 'error');
+                return;
+            }
+            try {
+                const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+                videoElement.srcObject = stream;
+                showToast(translations[document.documentElement.lang]['screen_share_active'], 'success');
+                
+                stream.getVideoTracks()[0].onended = () => {
+                    videoElement.srcObject = null;
+                    if (playlist.length > 0) loadVideo(playlist[currentPlaylistIndex].url);
+                };
+            } catch (err) {
+                showToast('Screen share cancelled', 'warning');
+            }
+        };
+
+        document.querySelectorAll('.chat-tab').forEach(tab => {
+            tab.onclick = () => {
+                document.querySelectorAll('.chat-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                if (tab.getAttribute('data-tab') === 'chat') {
+                    document.getElementById('chat-panel').classList.remove('hidden');
+                    document.getElementById('playlist-panel').classList.add('hidden');
+                } else {
+                    document.getElementById('chat-panel').classList.add('hidden');
+                    document.getElementById('playlist-panel').classList.remove('hidden');
+                }
+            };
+        });
+
+        document.querySelectorAll('.mobile-tab').forEach(tab => {
+            tab.onclick = () => {
+                document.querySelectorAll('.mobile-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                const target = tab.getAttribute('data-mobile-tab');
+                document.getElementById('sidebar-left').classList.remove('open');
+                document.getElementById('sidebar-right').classList.remove('open');
+                
+                if (target === 'viewers') {
+                    document.getElementById('sidebar-left').classList.add('open');
+                } else if (target === 'chat' || target === 'playlist') {
+                    document.getElementById('sidebar-right').classList.add('open');
+                    if (target === 'playlist') {
+                        document.querySelectorAll('.chat-tab')[1].click();
+                    } else {
+                        document.querySelectorAll('.chat-tab')[0].click();
+                    }
+                }
+            };
+        });
+
+        document.getElementById('menu-toggle').onclick = () => {
+            document.getElementById('sidebar-left').classList.toggle('open');
+        };
+
+        document.getElementById('add-playlist-link-btn').onclick = () => {
+            const url = prompt('Enter video URL:');
+            if (url) {
+                playlist.push({ title: 'Custom Video', url: url });
+                renderPlaylist();
+            }
+        };
+
+        document.getElementById('add-playlist-file-btn').onclick = () => {
+            document.getElementById('local-file-input').click();
+        };
+
+        document.getElementById('local-file-input').onchange = (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const url = URL.createObjectURL(file);
+                playlist.push({ title: file.name, url: url });
+                renderPlaylist();
+            }
+        };
+
+        if (window.innerWidth <= 1024) {
+            document.getElementById('menu-toggle').style.display = 'flex';
+        }
+    }
+
+    window.onload = () => {
+        initFirebase();
+        initParticles();
+        initEmojiPicker();
+        initVideoPlayer();
+        initUI();
+        initAuth();
+        
+        getPreference('language', 'en').then(lang => {
+            document.getElementById('language-select').value = lang;
+            setLanguage(lang);
+        });
+        
+        getPreference('theme', 'dark').then(theme => {
+            document.documentElement.setAttribute('data-theme', theme);
+        });
+
+        runIntroSequence();
+    };
+</script>
+</body>
+</html>
