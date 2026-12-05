@@ -309,28 +309,40 @@
       background: #000;
     }
 
-    /* Normal izleyiciler için durdurma/sarma engeli; tam ekran ve ses serbest */
+    /* Normal izleyiciler için durdurma/sarma engeli; açılır/kapanır ses ve tam ekran serbest */
     body.locked-viewer #local-video,
     body.locked-viewer #remote-video {
       pointer-events: none;
     }
 
-    #viewer-free-controls {
+    #viewer-free-controls-wrap {
       display: none;
       position: absolute;
       bottom: 10px;
       right: 10px;
       z-index: 20;
-      background: rgba(14, 14, 22, 0.88);
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 10px;
-      padding: 6px 8px;
+      flex-direction: column;
+      align-items: flex-end;
       gap: 6px;
-      align-items: center;
     }
 
-    body.locked-viewer #viewer-free-controls {
+    body.locked-viewer #viewer-free-controls-wrap {
+      display: flex;
+    }
+
+    #viewer-free-drawer {
+      display: none;
+      background: rgba(14, 14, 22, 0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 8px 10px;
+      gap: 8px;
+      align-items: center;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+    }
+
+    #viewer-free-drawer.open {
       display: inline-flex;
     }
 
@@ -544,6 +556,7 @@
     }
     .viewer-badge.vip { background: rgba(162, 155, 254, 0.2); color: var(--vip); border: 1px solid rgba(162, 155, 254, 0.4); }
     .viewer-badge.mod { background: rgba(0, 206, 201, 0.2); color: var(--mod); border: 1px solid rgba(0, 206, 201, 0.45); }
+    .viewer-badge.host { background: rgba(245, 197, 24, 0.2); color: var(--gold); border: 1px solid rgba(245, 197, 24, 0.45); }
 
     .viewer-actions { display: flex; gap: 5px; flex-wrap: wrap; }
 
@@ -802,6 +815,7 @@
       </div>
 
       <div class="header-actions">
+        <button type="button" class="mini-btn" id="header-reset-btn" style="display:none;" onclick="resetBroadcastOnly()" data-i18n="resetStreamBtn">🔄 Yayını Sıfırla</button>
         <button type="button" class="mini-btn" id="copy-link-btn" onclick="copyInviteLink()" data-i18n="copyInviteBtn">🔗 Davet Linki</button>
         <button type="button" class="mini-btn gold" onclick="openSupportModal()" data-i18n="supportBtn">💛 Destek ol</button>
         <button type="button" class="mini-btn red" onclick="explicitUserLogout()" data-i18n="exitBtn">Çıkış</button>
@@ -811,7 +825,7 @@
     <main>
       <section id="stage">
         <div id="video-wrapper">
-          <div id="viewer-lock-badge">🔒 <span data-i18n="viewerLockBadge">Durdurma/Sarma Kilitli • Ses & Tam Ekran Serbest</span></div>
+          <div id="viewer-lock-badge">🔒 <span data-i18n="viewerLockBadge">Durdurma/Sarma Kilitli</span></div>
 
           <div id="empty-stage">
             <h2 data-i18n="curtainOpenedTitle">Perde Açıldı!</h2>
@@ -822,11 +836,14 @@
           <video id="local-video" playsinline></video>
           <video id="remote-video" autoplay playsinline></video>
 
-          <!-- İZLEYİCİ SERBEST SES & TAM EKRAN KONTROLÜ -->
-          <div id="viewer-free-controls">
-            <button type="button" class="mini-btn" onclick="toggleViewerMute()" id="viewer-mute-btn">🔊 Ses</button>
-            <input type="range" id="viewer-vol-slider" min="0" max="1" step="0.05" value="1" style="width:68px;" oninput="setViewerVolume(this.value)" title="Ses Seviyesi" />
-            <button type="button" class="mini-btn" onclick="toggleStageFullscreen()">⛶ Tam Ekran</button>
+          <!-- AÇILIR/KAPANIR İZLEYİCİ SES & TAM EKRAN MENÜSÜ -->
+          <div id="viewer-free-controls-wrap">
+            <div id="viewer-free-drawer">
+              <button type="button" class="mini-btn" onclick="toggleViewerMute()" id="viewer-mute-btn">🔊 Ses</button>
+              <input type="range" id="viewer-vol-slider" min="0" max="1" step="0.05" value="1" style="width:68px;" oninput="setViewerVolume(this.value)" title="Ses Seviyesi" />
+              <button type="button" class="mini-btn" onclick="toggleStageFullscreen()">⛶ Tam Ekran</button>
+            </div>
+            <button type="button" class="mini-btn" id="viewer-drawer-toggle" onclick="toggleViewerDrawer()" data-i18n="audioScreenMenuBtn">🎛️ Ses & Ekran</button>
           </div>
 
           <!-- ÖZEL ADULT UYARI & ADMİN ONAY KATMANI -->
@@ -859,6 +876,11 @@
             <button type="button" class="mini-btn" onclick="controlPlayback('seekDelta', -10)">⏪ -10s</button>
             <button type="button" class="mini-btn" onclick="controlPlayback('seekDelta', 10)">⏩ +10s</button>
             <button type="button" class="mini-btn gold" onclick="controlPlayback('sync')" data-i18n="ctrlInstantSync">⚡ Anlık Eşitle</button>
+            <button type="button" class="mini-btn" onclick="toggleStaffMediaDrawer()" data-i18n="audioScreenMenuBtn">🎛️ Ses & Ekran</button>
+          </span>
+          <span id="staff-media-drawer" style="display:none; gap:6px; flex-wrap:wrap; align-items:center; background:rgba(255,255,255,0.04); padding:4px 8px; border-radius:8px;">
+            <button type="button" class="mini-btn" onclick="toggleViewerMute()" id="staff-mute-btn">🔊 Ses</button>
+            <input type="range" min="0" max="1" step="0.05" value="1" style="width:68px;" oninput="setViewerVolume(this.value)" title="Ses Seviyesi" />
             <button type="button" class="mini-btn" onclick="toggleStageFullscreen()">⛶ Tam Ekran</button>
           </span>
           <span id="admin-speed-controls" style="display:none; gap:4px; flex-wrap:wrap; align-items:center; margin-left:4px;">
@@ -896,6 +918,7 @@
           <button type="button" class="mini-btn" onclick="document.getElementById('file-picker').click()" data-i18n="pickLocalFileBtn">📁 Film Seç</button>
           <button type="button" class="mini-btn" onclick="startScreenStream()" data-i18n="shareScreenBtn">🖥️ Ekran / Sekme</button>
           <button type="button" class="mini-btn" onclick="forceSync()" data-i18n="syncBtn">🔄 Eşitle</button>
+          <button type="button" class="mini-btn red" onclick="resetBroadcastOnly()" data-i18n="resetStreamBtn">🔄 Yayını Sıfırla</button>
         </div>
       </section>
 
@@ -954,7 +977,7 @@
         </div>
         <div class="support-row">
           <span class="support-label" data-i18n="lastUpdateLabel">Son Güncelleme Denetlenmesi</span>
-          <span class="support-val" id="update-check-status">2026-12-05 • v2.7</span>
+          <span class="support-val" id="update-check-status">2026-12-05 • v2.8</span>
         </div>
         <p style="color: var(--muted); font-size: 11.5px; margin-top: 2px;" data-i18n="supportDesc">
           Projeyi beğendiysen sosyal kanallardan takip edebilir ve geri bildirim paylaşarak gelişimine destek olabilirsin.
@@ -982,7 +1005,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2.7";
+    const BUILD_VERSION = "v2.8";
     const BUILD_DATE = "2026-12-05";
     const ADMIN_SECRET = "Z@pevo58";
     const FIXED_ADMIN_ROOM = "cine-admin-main";
@@ -1048,7 +1071,10 @@
         roleViewer: "🎟️ İzleyici",
         roleMember: "👤 Üye",
         roleVip: "⭐ Özel İzleyici",
-        viewerLockBadge: "Durdurma/Sarma Kilitli • Ses & Tam Ekran Serbest",
+        viewerLockBadge: "Durdurma/Sarma Kilitli",
+        audioScreenMenuBtn: "🎛️ Ses & Ekran",
+        resetStreamBtn: "🔄 Yayını Sıfırla",
+        streamResetMsg: "Yayın sıfırlandı; oda ve izleyiciler aktif. Yeni yayına hazır.",
         restartBtn: "⏮️ Baştan İzle",
         ctrlPlay: "▶ Oynat",
         ctrlPause: "⏸ Durdur",
@@ -1166,7 +1192,10 @@
         roleViewer: "🎟️ Viewer",
         roleMember: "👤 Member",
         roleVip: "⭐ Special Viewer",
-        viewerLockBadge: "Pause/Seek Locked • Audio & Fullscreen Free",
+        viewerLockBadge: "Pause/Seek Locked",
+        audioScreenMenuBtn: "🎛️ Audio & Screen",
+        resetStreamBtn: "🔄 Reset Stream",
+        streamResetMsg: "Broadcast reset; room and viewers stay connected and ready for a new stream.",
         restartBtn: "⏮️ Restart",
         ctrlPlay: "▶ Play",
         ctrlPause: "⏸ Pause",
@@ -1284,7 +1313,10 @@
         roleViewer: "🎟️ Зритель",
         roleMember: "👤 Участник",
         roleVip: "⭐ Особый зритель",
-        viewerLockBadge: "Пауза/перемотка заблокированы • Звук и полный экран свободны",
+        viewerLockBadge: "Пауза/перемотка заблокированы",
+        audioScreenMenuBtn: "🎛️ Звук и экран",
+        resetStreamBtn: "🔄 Сбросить эфир",
+        streamResetMsg: "Эфир сброшен; зрители остаются в комнате и готовы к новому эфиру.",
         restartBtn: "⏮️ Сначала",
         ctrlPlay: "▶ Пуск",
         ctrlPause: "⏸ Пауза",
@@ -1402,7 +1434,10 @@
         roleViewer: "🎟️ მაყურებელი",
         roleMember: "👤 წევრი",
         roleVip: "⭐ სპეციალური მაყურებელი",
-        viewerLockBadge: "პაუზა/გადახვევა დაბლოკილია • ხმა და სრული ეკრანი თავისუფალია",
+        viewerLockBadge: "პაუზა/გადახვევა დაბლოკილია",
+        audioScreenMenuBtn: "🎛️ ხმა და ეკრანი",
+        resetStreamBtn: "🔄 ეთერის განულება",
+        streamResetMsg: "ეთერი განულდა; მაყურებლები დარჩნენ და ოთახი მზადაა ახალი ეთერისთვის.",
         restartBtn: "⏮️ თავიდან",
         ctrlPlay: "▶ გაშვება",
         ctrlPause: "⏸ პაუზა",
@@ -1493,6 +1528,7 @@
 
     function explicitUserLogout() {
       userExplicitlyExited = true;
+      stopCurrentBroadcast(false);
       location.reload();
     }
 
@@ -1675,7 +1711,7 @@
     }
 
     function hasFullStaffPrivileges() {
-      return role === 'host' || isMod;
+      return role === 'host' || role === 'member_host' || isMod;
     }
 
     function updateControlPermissionsUI() {
@@ -1690,7 +1726,18 @@
       document.getElementById('restart-local-btn').style.display = hasDirectVideo ? 'inline-flex' : 'none';
       document.getElementById('admin-speed-controls').style.display = isAdmin ? 'inline-flex' : 'none';
       document.getElementById('host-bar').style.display = isStaff ? 'flex' : 'none';
+      document.getElementById('header-reset-btn').style.display = isStaff ? 'inline-flex' : 'none';
       document.getElementById('tv-queue-panel').style.display = isAdmin ? 'flex' : 'none';
+    }
+
+    // Açılır/kapanır ses ve tam ekran menüleri
+    function toggleViewerDrawer() {
+      document.getElementById('viewer-free-drawer').classList.toggle('open');
+    }
+
+    function toggleStaffMediaDrawer() {
+      const el = document.getElementById('staff-media-drawer');
+      el.style.display = (el.style.display === 'none' || !el.style.display) ? 'inline-flex' : 'none';
     }
 
     function toggleViewerMute() {
@@ -1702,7 +1749,11 @@
           nextMuted = v.muted;
         }
       });
-      document.getElementById('viewer-mute-btn').textContent = nextMuted ? '🔇 Sessiz' : '🔊 Ses';
+      const label = nextMuted ? '🔇 Sessiz' : '🔊 Ses';
+      const vBtn = document.getElementById('viewer-mute-btn');
+      const sBtn = document.getElementById('staff-mute-btn');
+      if (vBtn) vBtn.textContent = label;
+      if (sBtn) sBtn.textContent = label;
     }
 
     function setViewerVolume(val) {
@@ -1713,7 +1764,11 @@
           if (num > 0) v.muted = false;
         }
       });
-      document.getElementById('viewer-mute-btn').textContent = (num === 0) ? '🔇 Sessiz' : '🔊 Ses';
+      const label = (num === 0) ? '🔇 Sessiz' : '🔊 Ses';
+      const vBtn = document.getElementById('viewer-mute-btn');
+      const sBtn = document.getElementById('staff-mute-btn');
+      if (vBtn) vBtn.textContent = label;
+      if (sBtn) sBtn.textContent = label;
     }
 
     function toggleStageFullscreen() {
@@ -1724,6 +1779,74 @@
       } else {
         if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
       }
+    }
+
+    // Önceki yayını tamamen durdurur; isteğe bağlı olarak odaya stop_media sinyali gönderir
+    function stopCurrentBroadcast(notifyPeers = false) {
+      try { localVideo.pause(); } catch (e) {}
+      try { remoteVideo.pause(); } catch (e) {}
+
+      if (activeStream && activeStream.getTracks) {
+        activeStream.getTracks().forEach(track => {
+          try { track.stop(); } catch (e) {}
+        });
+      }
+      if (localVideo.srcObject && localVideo.srcObject.getTracks) {
+        localVideo.srcObject.getTracks().forEach(track => {
+          try { track.stop(); } catch (e) {}
+        });
+      }
+      if (remoteVideo.srcObject && remoteVideo.srcObject.getTracks) {
+        remoteVideo.srcObject.getTracks().forEach(track => {
+          try { track.stop(); } catch (e) {}
+        });
+      }
+
+      localVideo.srcObject = null;
+      remoteVideo.srcObject = null;
+      localVideo.removeAttribute('src');
+      remoteVideo.removeAttribute('src');
+      localVideo.load();
+      remoteVideo.load();
+
+      embedFrame.src = 'about:blank';
+      embedFrame.style.display = 'none';
+      localVideo.style.display = 'none';
+      remoteVideo.style.display = 'none';
+      adultGateOverlay.style.display = 'none';
+      hideFallback();
+
+      activeStream = null;
+      currentMedia = null;
+      pendingResumeTime = 0;
+      activeMode = null;
+
+      document.getElementById('empty-stage').style.display = 'block';
+      document.getElementById('stage-hint').textContent = hasFullStaffPrivileges() ? t('hostHint') : t('viewerHint');
+      updateControlPermissionsUI();
+
+      if (notifyPeers && hasFullStaffPrivileges()) {
+        sendRoomSignal({ type: 'stop_media' });
+      }
+    }
+
+    // İzleyicilerin bağlantısını kesmeden yalnızca yayını sıfırlar ve yeni yayına hazırlar
+    function resetBroadcastOnly() {
+      if (!hasFullStaffPrivileges()) return;
+      stopCurrentBroadcast(true);
+      currentQueueIndex = -1;
+      if (role === 'host') {
+        const saved = getPersistentRoomState() || {};
+        saved.currentMedia = null;
+        saved.currentTime = 0;
+        saved.paused = true;
+        saved.index = -1;
+        localStorage.setItem(STORAGE_PERSISTENT_ROOM_KEY, JSON.stringify(saved));
+        if (firebaseDb) {
+          firebaseDb.ref(`rooms/${FIXED_ADMIN_ROOM}/state`).set(saved).catch(() => {});
+        }
+      }
+      addSystemMsg(t('streamResetMsg'));
     }
 
     function setPlaybackSpeed(speed) {
@@ -1969,7 +2092,7 @@
     };
 
     let peer = null;
-    let role = null; // 'host' | 'member_host' | 'viewer'
+    let role = null; // 'host' | 'member_host' | 'viewer' | 'member'
     let isMod = false;
     let isVip = false;
     let isRegisteredMember = false;
@@ -1980,7 +2103,8 @@
 
     let myRoomId = "";
     let myNickname = "Misafir";
-    let viewers = [];
+    let viewers = []; // Host'un yönettiği bağlı kişiler
+    let sharedRoster = []; // Odadaki herkesin gördüğü ortak izleyici listesi
     let bannedPeers = new Set();
     let hostConn = null;
     let currentMedia = null;
@@ -2010,12 +2134,11 @@
     function sendRoomSignal(payload) {
       if (role === 'host' || role === 'member_host') {
         broadcast(payload);
-      } else if (role === 'viewer' && hostConn && hostConn.open) {
+      } else if (hostConn && hostConn.open) {
         hostConn.send(payload);
       }
     }
 
-    // İzleyici veya Admin videoyu baştan başlatır (donma önleyici temiz sıfırlama)
     function restartFromBeginning() {
       const vid = getActiveVideoEl();
       if (!vid || vid.srcObject !== null || !vid.src) return;
@@ -2119,7 +2242,6 @@
       if (role === 'host') savePersistentRoomState();
     });
 
-    // Telefon ekranı kararsa veya sekme arka plana geçerse odadan ÇIKMAYALIM
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && role === 'host') savePersistentRoomState();
       if (!document.hidden && !userExplicitlyExited) {
@@ -2146,6 +2268,7 @@
       document.getElementById('viewers-panel').style.display = (tab === 'viewers') ? 'flex' : 'none';
       document.getElementById('history-panel').style.display = (tab === 'history') ? 'flex' : 'none';
       if (tab === 'history') renderHistoryPanel();
+      if (tab === 'viewers') renderViewersList();
     }
 
     function hideFallback() { fallbackOverlay.style.display = 'none'; }
@@ -2168,14 +2291,14 @@
 
     function confirmAdultWarning() {
       adultWarningAccepted = true;
-      if (role === 'viewer' && hostConn && hostConn.open) {
+      if (hostConn && hostConn.open) {
         hostConn.send({ type: 'adult_warning_accepted', name: myNickname });
       }
       updateAdultGateVisibility();
     }
 
     function updateAdultGateVisibility() {
-      const needsGate = Boolean(currentMedia && currentMedia.isAdult) && role === 'viewer' && !isMod;
+      const needsGate = Boolean(currentMedia && currentMedia.isAdult) && !hasFullStaffPrivileges();
       if (!needsGate) {
         adultGateOverlay.style.display = 'none';
         return;
@@ -2251,13 +2374,13 @@
 
     function applyMediaToStage(mediaObj, resumeSec = 0) {
       if (!mediaObj) return;
+      stopCurrentBroadcast(false);
       currentMedia = mediaObj;
       pendingResumeTime = resumeSec || 0;
       activeMode = 'media';
-      hideFallback();
       recordWatchHistory(mediaObj, resumeSec || 0);
 
-      if (mediaObj.isAdult && role === 'viewer' && !isMod) {
+      if (mediaObj.isAdult && !hasFullStaffPrivileges()) {
         updateAdultGateVisibility();
         return;
       }
@@ -2279,7 +2402,6 @@
       }));
     }
 
-    // Ardışık kuyruk sadece Admin'e gösterilir; diğerlerine kuyruk listesi/isimleri gönderilmez
     function syncQueueState() {
       if (!hasFullStaffPrivileges()) return;
       renderQueueList();
@@ -2330,6 +2452,7 @@
 
     function playQueueIndex(idx) {
       if (!hasFullStaffPrivileges() || idx < 0 || idx >= tvQueue.length) return;
+      stopCurrentBroadcast(false);
       currentQueueIndex = idx;
       const item = tvQueue[idx];
 
@@ -2433,6 +2556,7 @@
       }
       try {
         const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+        stopCurrentBroadcast(false);
         activeStream = stream;
         activeMode = 'stream';
         switchStage('local');
@@ -2446,8 +2570,7 @@
         addSystemMsg(t('hostStartedStreamMsg'));
 
         stream.getVideoTracks()[0].onended = () => {
-          localVideo.srcObject = null;
-          activeStream = null;
+          stopCurrentBroadcast(true);
         };
       } catch (e) {}
     }
@@ -2469,24 +2592,66 @@
       syncQueueState();
     }
 
+    // Ortak izleyici listesini oluşturur ve odadaki herkese yayınlar
+    function buildSharedRoster() {
+      const list = [];
+      if (role === 'host' || role === 'member_host') {
+        list.push({
+          peerId: peer?.id || 'host',
+          name: myNickname,
+          roleType: role === 'host' ? 'host' : 'member',
+          mod: false,
+          vip: true,
+          isMember: isRegisteredMember
+        });
+      }
+      viewers.forEach(v => {
+        list.push({
+          peerId: v.peerId,
+          name: v.name || t('defaultViewerName'),
+          roleType: v.isMember ? 'member' : 'viewer',
+          mod: Boolean(v.mod),
+          vip: Boolean(v.vip),
+          isMember: Boolean(v.isMember)
+        });
+      });
+      return list;
+    }
+
+    function broadcastRosterToRoom() {
+      if (role !== 'host' && role !== 'member_host') return;
+      sharedRoster = buildSharedRoster();
+      if (firebaseDb && myRoomId) {
+        firebaseDb.ref(`rooms/${encodeURIComponent(myRoomId)}/roster`).set(sharedRoster).catch(() => {});
+      }
+      broadcast({ type: 'viewer_list', list: sharedRoster });
+      updateViewerCount();
+      renderViewersList();
+    }
+
     function updateViewerCount() {
-      const count = (role === 'host' || role === 'member_host' || isMod) ? viewers.length : 0;
-      document.getElementById('viewer-count').textContent = String(count);
+      const totalPeople = (role === 'host' || role === 'member_host')
+        ? buildSharedRoster().length
+        : (sharedRoster.length > 0 ? sharedRoster.length : 1);
+      document.getElementById('viewer-count').textContent = String(totalPeople);
     }
 
     function renderViewersList() {
       const panel = document.getElementById('viewers-panel');
       panel.innerHTML = '';
 
-      if (!hasFullStaffPrivileges()) {
-        const div = document.createElement('div');
-        div.className = 'msg sys';
-        div.textContent = `${myNickname}`;
-        panel.appendChild(div);
-        return;
-      }
+      const rosterToRender = (role === 'host' || role === 'member_host')
+        ? buildSharedRoster()
+        : (sharedRoster.length ? sharedRoster : [{
+            peerId: 'self',
+            name: myNickname,
+            roleType: isRegisteredMember ? 'member' : 'viewer',
+            mod: isMod,
+            vip: isVip,
+            isMember: isRegisteredMember
+          }]);
 
-      if (!viewers.length) {
+      if (!rosterToRender.length) {
         const div = document.createElement('div');
         div.className = 'msg sys';
         div.textContent = t('noViewersText');
@@ -2494,28 +2659,39 @@
         return;
       }
 
-      viewers.forEach(v => {
+      rosterToRender.forEach(item => {
         const card = document.createElement('div');
         card.className = 'viewer-card';
-        const badgeClass = v.mod ? 'mod' : (v.vip ? 'vip' : '');
-        const badgeText = v.mod ? t('roleMod') : (v.vip ? t('roleVip') : (v.isMember ? t('roleMember') : t('roleViewer')));
+        const badgeClass = item.roleType === 'host' ? 'host' : (item.mod ? 'mod' : (item.vip ? 'vip' : ''));
+        const badgeText = item.roleType === 'host'
+          ? t('roleHost')
+          : (item.mod ? t('roleMod') : (item.vip ? t('roleVip') : (item.isMember ? t('roleMember') : t('roleViewer'))));
 
-        const adminOnlyButtons = (role === 'host') ? `
-          <button type="button" class="v-btn mod-btn ${v.mod ? 'active' : ''}" onclick="toggleViewerMod('${v.peerId}')">${v.mod ? t('removeModBtn') : t('makeModBtn')}</button>
-          <button type="button" class="v-btn adult-btn ${v.adultApproved ? 'active' : ''}" onclick="toggleViewerAdultApproval('${v.peerId}')">${v.adultApproved ? t('denyAdultBtn') : t('allowAdultBtn')}</button>
-        ` : '';
+        const managedViewer = viewers.find(v => v.peerId === item.peerId);
+        let actionsHtml = '';
+
+        if (managedViewer && (role === 'host' || role === 'member_host')) {
+          const adminOnlyButtons = (role === 'host') ? `
+            <button type="button" class="v-btn mod-btn ${managedViewer.mod ? 'active' : ''}" onclick="toggleViewerMod('${managedViewer.peerId}')">${managedViewer.mod ? t('removeModBtn') : t('makeModBtn')}</button>
+            <button type="button" class="v-btn adult-btn ${managedViewer.adultApproved ? 'active' : ''}" onclick="toggleViewerAdultApproval('${managedViewer.peerId}')">${managedViewer.adultApproved ? t('denyAdultBtn') : t('allowAdultBtn')}</button>
+          ` : '';
+
+          actionsHtml = `
+            <div class="viewer-actions">
+              ${adminOnlyButtons}
+              <button type="button" class="v-btn vip-btn ${managedViewer.vip ? 'active' : ''}" onclick="toggleViewerVip('${managedViewer.peerId}')">${managedViewer.vip ? t('removeVipBtn') : t('makeVipBtn')}</button>
+              <button type="button" class="v-btn" onclick="kickViewer('${managedViewer.peerId}')">${t('kickBtn')}</button>
+              <button type="button" class="v-btn danger" onclick="banViewer('${managedViewer.peerId}')">${t('banBtn')}</button>
+            </div>
+          `;
+        }
 
         card.innerHTML = `
           <div class="viewer-top">
-            <span>${escapeHtml(v.name || t('defaultViewerName'))}</span>
+            <span>${escapeHtml(item.name || t('defaultViewerName'))}</span>
             <span class="viewer-badge ${badgeClass}">${badgeText}</span>
           </div>
-          <div class="viewer-actions">
-            ${adminOnlyButtons}
-            <button type="button" class="v-btn vip-btn ${v.vip ? 'active' : ''}" onclick="toggleViewerVip('${v.peerId}')">${v.vip ? t('removeVipBtn') : t('makeVipBtn')}</button>
-            <button type="button" class="v-btn" onclick="kickViewer('${v.peerId}')">${t('kickBtn')}</button>
-            <button type="button" class="v-btn danger" onclick="banViewer('${v.peerId}')">${t('banBtn')}</button>
-          </div>
+          ${actionsHtml}
         `;
         panel.appendChild(card);
       });
@@ -2530,7 +2706,7 @@
         target.conn.send({ type: 'mod_status', mod: target.mod });
       }
       addSystemMsg(t(target.mod ? 'modGrantedMsg' : 'modRevokedMsg', { name: target.name }));
-      renderViewersList();
+      broadcastRosterToRoom();
     }
 
     function toggleViewerVip(peerId) {
@@ -2542,7 +2718,7 @@
         target.conn.send({ type: 'vip_status', vip: target.vip });
       }
       addSystemMsg(t(target.vip ? 'vipGrantedMsg' : 'vipRevokedMsg', { name: target.name }));
-      renderViewersList();
+      broadcastRosterToRoom();
     }
 
     function toggleViewerAdultApproval(peerId) {
@@ -2554,7 +2730,7 @@
         target.conn.send({ type: 'adult_approval', approved: target.adultApproved });
       }
       addSystemMsg(t(target.adultApproved ? 'adultGrantedMsg' : 'adultRevokedMsg', { name: target.name }));
-      renderViewersList();
+      broadcastRosterToRoom();
     }
 
     function kickViewer(peerId) {
@@ -2566,9 +2742,8 @@
         setTimeout(() => { try { target.conn.close(); } catch (e) {} }, 150);
       }
       viewers = viewers.filter(v => v.peerId !== peerId);
-      updateViewerCount();
-      renderViewersList();
       addSystemMsg(t('kickedMsg', { name: target.name }));
+      broadcastRosterToRoom();
     }
 
     function banViewer(peerId) {
@@ -2581,9 +2756,8 @@
         setTimeout(() => { try { target.conn.close(); } catch (e) {} }, 150);
       }
       viewers = viewers.filter(v => v.peerId !== peerId);
-      updateViewerCount();
-      renderViewersList();
       addSystemMsg(t('bannedMsg', { name: target.name }));
+      broadcastRosterToRoom();
     }
 
     function enterCinemaRoom(roomId) {
@@ -2593,9 +2767,30 @@
       refreshRoleLabel();
       if (!hasFullStaffPrivileges()) document.getElementById('stage-hint').textContent = t('viewerHint');
       updateControlPermissionsUI();
+      updateViewerCount();
       renderViewersList();
       renderQueueList();
       renderHistoryPanel();
+
+      if (firebaseDb && roomId) {
+        firebaseDb.ref(`rooms/${encodeURIComponent(roomId)}/chat`).limitToLast(50).on('child_added', (snap) => {
+          const val = snap.val();
+          if (!val || !val.msgId) return;
+          if (document.getElementById(val.msgId)) return;
+          addChatMsg(val.user, val.text, Boolean(val.mod), Boolean(val.vip), val.msgId, false);
+        });
+
+        firebaseDb.ref(`rooms/${encodeURIComponent(roomId)}/roster`).on('value', (snap) => {
+          if (role !== 'host' && role !== 'member_host' && snap.exists()) {
+            const arr = snap.val();
+            if (Array.isArray(arr)) {
+              sharedRoster = arr;
+              updateViewerCount();
+              renderViewersList();
+            }
+          }
+        });
+      }
     }
 
     function startHostWithCode(roomCode, hostRoleType) {
@@ -2607,6 +2802,7 @@
         isVip = true;
         myRoomId = id;
         enterCinemaRoom(id);
+        broadcastRosterToRoom();
         addSystemMsg(t('roomOpenedMsg', { id }));
 
         if (role === 'host') {
@@ -2630,6 +2826,7 @@
           role = 'host';
           myRoomId = roomCode;
           enterCinemaRoom(roomCode);
+          broadcastRosterToRoom();
           addSystemMsg(t('roomOpenedMsg', { id: roomCode }));
         } else {
           alert(t('joinErrAlert', { err: err.type }));
@@ -2655,11 +2852,12 @@
           adultApproved: false
         };
         viewers.push(viewerEntry);
-        updateViewerCount();
-        renderViewersList();
+        broadcastRosterToRoom();
 
         conn.on('open', () => {
-          addSystemMsg(t('viewerJoinedMsg', { name: viewerEntry.name }));
+          const joinText = t('viewerJoinedMsg', { name: viewerEntry.name });
+          addSystemMsg(joinText);
+          broadcast({ type: 'sys_msg', text: joinText }, conn);
 
           const vid = getActiveVideoEl();
           const currentSec = (vid && vid.srcObject === null && Number.isFinite(vid.currentTime)) ? vid.currentTime : 0;
@@ -2676,10 +2874,11 @@
           if (data.type === 'hello') {
             if (data.name) viewerEntry.name = data.name;
             if (typeof data.isMember === 'boolean') viewerEntry.isMember = data.isMember;
-            renderViewersList();
+            broadcastRosterToRoom();
           } else if (data.type === 'chat') {
-            addChatMsg(data.user, data.text, Boolean(viewerEntry.mod), Boolean(viewerEntry.vip));
-            broadcast(data, conn);
+            const msgId = data.msgId || ('msg-' + (++msgCounter) + '-' + Math.random().toString(36).substring(2, 5));
+            addChatMsg(data.user, data.text, Boolean(viewerEntry.mod), Boolean(viewerEntry.vip), msgId, true);
+            broadcast({ ...data, msgId, mod: Boolean(viewerEntry.mod), vip: Boolean(viewerEntry.vip) }, conn);
           } else if (data.type === 'playback' && (viewerEntry.mod || viewerEntry.vip)) {
             applyRemotePlaybackSignal(data);
             broadcast(data, conn);
@@ -2692,9 +2891,12 @@
         conn.on('close', () => {
           const existed = viewers.some(v => v.peerId === conn.peer);
           viewers = viewers.filter(v => v.peerId !== conn.peer);
-          updateViewerCount();
-          renderViewersList();
-          if (existed) addSystemMsg(t('viewerLeftMsg', { name: viewerEntry.name }));
+          broadcastRosterToRoom();
+          if (existed) {
+            const leftText = t('viewerLeftMsg', { name: viewerEntry.name });
+            addSystemMsg(leftText);
+            broadcast({ type: 'sys_msg', text: leftText });
+          }
         });
       });
     }
@@ -2735,6 +2937,8 @@
       peer.on('call', (call) => {
         call.answer();
         call.on('stream', (stream) => {
+          stopCurrentBroadcast(false);
+          activeMode = 'stream';
           switchStage('remote');
           remoteVideo.srcObject = stream;
           remoteVideo.playbackRate = currentSpeed || 1;
@@ -2747,12 +2951,22 @@
 
     function handleViewerData(data) {
       if (data.type === 'chat') {
-        addChatMsg(data.user, data.text, false, false);
+        addChatMsg(data.user, data.text, Boolean(data.mod), Boolean(data.vip), data.msgId, false);
+      } else if (data.type === 'sys_msg' && data.text) {
+        addSystemMsg(data.text);
+      } else if (data.type === 'viewer_list' && Array.isArray(data.list)) {
+        sharedRoster = data.list;
+        updateViewerCount();
+        renderViewersList();
+      } else if (data.type === 'stop_media') {
+        stopCurrentBroadcast(false);
+        addSystemMsg(t('streamResetMsg'));
       } else if (data.type === 'load_media' && data.media) {
         if (typeof data.speed === 'number' && data.speed > 0) currentSpeed = data.speed;
         applyMediaToStage(data.media, data.resumeTime || 0);
       } else if (data.type === 'stream_mode') {
         if (typeof data.speed === 'number' && data.speed > 0) currentSpeed = data.speed;
+        stopCurrentBroadcast(false);
         activeMode = 'stream';
         switchStage('remote');
         addSystemMsg(t('hostStartedStreamMsg'));
@@ -2812,11 +3026,16 @@
       const el = document.getElementById(msgId);
       if (el) el.remove();
       sendRoomSignal({ type: 'delete_msg', msgId });
+      if (firebaseDb && myRoomId) {
+        firebaseDb.ref(`rooms/${encodeURIComponent(myRoomId)}/chat/${msgId}`).remove().catch(() => {});
+      }
     }
 
-    function addChatMsg(user, text, modUser = false, vipUser = false) {
+    function addChatMsg(user, text, modUser = false, vipUser = false, forcedId = null, persistToFirebase = false) {
+      const msgId = forcedId || ('msg-' + (++msgCounter) + '-' + Math.random().toString(36).substring(2, 5));
+      if (document.getElementById(msgId)) return;
+
       const box = document.getElementById('chat-box');
-      const msgId = 'msg-' + (++msgCounter) + '-' + Math.random().toString(36).substring(2, 5);
       const div = document.createElement('div');
       div.id = msgId;
       div.className = 'msg' + (modUser ? ' mod-msg' : (vipUser ? ' vip-msg' : ''));
@@ -2826,6 +3045,17 @@
       div.innerHTML = `<span><strong>${escapeHtml(user)}:</strong> ${escapeHtml(text)}</span>${delBtn}`;
       box.appendChild(div);
       box.scrollTop = box.scrollHeight;
+
+      if (persistToFirebase && firebaseDb && myRoomId) {
+        firebaseDb.ref(`rooms/${encodeURIComponent(myRoomId)}/chat/${msgId}`).set({
+          msgId,
+          user,
+          text,
+          mod: Boolean(modUser),
+          vip: Boolean(vipUser),
+          ts: Date.now()
+        }).catch(() => {});
+      }
     }
 
     function escapeHtml(str) {
@@ -2847,10 +3077,13 @@
       const text = input.value.trim();
       if (!text) return;
 
-      addChatMsg(myNickname, text, role === 'host' || isMod, isVip);
-      const payload = { type: 'chat', user: myNickname, text };
+      const isStaffBadge = (role === 'host' || role === 'member_host' || isMod);
+      const msgId = 'msg-' + (++msgCounter) + '-' + Math.random().toString(36).substring(2, 5);
+      addChatMsg(myNickname, text, isStaffBadge, isVip, msgId, true);
 
+      const payload = { type: 'chat', msgId, user: myNickname, text, mod: isStaffBadge, vip: isVip };
       sendRoomSignal(payload);
+
       input.value = '';
       document.getElementById('emoji-picker').classList.remove('open');
     }
