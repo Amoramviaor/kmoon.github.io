@@ -309,7 +309,6 @@
       background: #000;
     }
 
-    /* Normal izleyiciler için durdurma/sarma engeli; açılır/kapanır ses ve tam ekran serbest */
     body.locked-viewer #local-video,
     body.locked-viewer #remote-video {
       pointer-events: none;
@@ -366,6 +365,14 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
+    }
+
+    #audio-unlock-banner {
+      display: none;
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 22;
     }
 
     /* ADULT UYARI & ADMİN ONAY KATMANI */
@@ -827,6 +834,8 @@
         <div id="video-wrapper">
           <div id="viewer-lock-badge">🔒 <span data-i18n="viewerLockBadge">Durdurma/Sarma Kilitli</span></div>
 
+          <button type="button" class="mini-btn gold" id="audio-unlock-banner" onclick="forceEnableStreamAudio()">🔊 Sesi Aç</button>
+
           <div id="empty-stage">
             <h2 data-i18n="curtainOpenedTitle">Perde Açıldı!</h2>
             <p id="stage-hint" data-i18n="hostHint">Video linki yapıştır veya gizli TV ardışık kuyruğuna sırayla birden fazla video ekle; bitince sıradaki otomatik başlasın.</p>
@@ -861,7 +870,7 @@
             <p id="fallback-detail"></p>
             <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:4px;">
               <a id="external-open-btn" href="#" target="_blank" rel="noopener noreferrer" class="mini-btn red" style="padding:9px 14px;" data-i18n="openExternalBtn">Yeni Sekmede Aç</a>
-              <button type="button" class="mini-btn" style="padding:9px 14px;" onclick="startScreenStream()" data-i18n="shareScreenBtn">🖥️ Ekran / Sekme</button>
+              <button type="button" class="mini-btn" style="padding:9px 14px;" onclick="startAppOrGameScreenStream()" data-i18n="shareScreenBtn">🖥️ Program / Oyun Paylaş</button>
               <button type="button" class="mini-btn" style="padding:9px 14px;" onclick="document.getElementById('file-picker').click()" data-i18n="pickLocalFileBtn">📁 Film Seç</button>
             </div>
           </div>
@@ -916,7 +925,7 @@
           <button type="button" class="mini-btn gold" onclick="addUrlToQueue()" data-i18n="addToTvBtn">📺 Kuyruğa Ekle</button>
           <input type="file" id="file-picker" accept="video/*" multiple style="display:none;" onchange="handleLocalFiles(event)" />
           <button type="button" class="mini-btn" onclick="document.getElementById('file-picker').click()" data-i18n="pickLocalFileBtn">📁 Film Seç</button>
-          <button type="button" class="mini-btn" onclick="startScreenStream()" data-i18n="shareScreenBtn">🖥️ Ekran / Sekme</button>
+          <button type="button" class="mini-btn" onclick="startAppOrGameScreenStream()" data-i18n="shareScreenBtn">🖥️ Program / Oyun Paylaş</button>
           <button type="button" class="mini-btn" onclick="forceSync()" data-i18n="syncBtn">🔄 Eşitle</button>
           <button type="button" class="mini-btn red" onclick="resetBroadcastOnly()" data-i18n="resetStreamBtn">🔄 Yayını Sıfırla</button>
         </div>
@@ -977,7 +986,7 @@
         </div>
         <div class="support-row">
           <span class="support-label" data-i18n="lastUpdateLabel">Son Güncelleme Denetlenmesi</span>
-          <span class="support-val" id="update-check-status">2026-12-05 • v2.8</span>
+          <span class="support-val" id="update-check-status">2026-12-05 • v2.9</span>
         </div>
         <p style="color: var(--muted); font-size: 11.5px; margin-top: 2px;" data-i18n="supportDesc">
           Projeyi beğendiysen sosyal kanallardan takip edebilir ve geri bildirim paylaşarak gelişimine destek olabilirsin.
@@ -1005,7 +1014,7 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2.8";
+    const BUILD_VERSION = "v2.9";
     const BUILD_DATE = "2026-12-05";
     const ADMIN_SECRET = "Z@pevo58";
     const FIXED_ADMIN_ROOM = "cine-admin-main";
@@ -1083,7 +1092,7 @@
         supportBtn: "💛 Destek ol",
         exitBtn: "Çıkış",
         curtainOpenedTitle: "Perde Açıldı!",
-        hostHint: "Video linki yapıştır veya gizli TV ardışık kuyruğuna sırayla birden fazla video ekle; bitince sıradaki otomatik başlasın.",
+        hostHint: "Video linki yapıştır veya açık oyun/program penceresini paylaş; izleyiciler canlı görüntü ve ses alsın.",
         viewerHint: "Yayın bekleniyor...",
         urlPlaceholder: "Video linki yapıştır...",
         openLinkBtn: "Hemen Aç",
@@ -1092,7 +1101,7 @@
         nextVideoBtn: "⏭️ Sıradaki",
         clearQueueBtn: "🗑️ Temizle",
         pickLocalFileBtn: "📁 Film Seç",
-        shareScreenBtn: "🖥️ Ekran / Sekme",
+        shareScreenBtn: "🖥️ Program / Oyun Paylaş",
         syncBtn: "🔄 Eşitle",
         chatTitle: "Sohbet",
         viewersTab: "Kişiler",
@@ -1112,8 +1121,8 @@
         checkUpdateBtn: "Son Güncellemeyi Denetle",
         updateCheckedMsg: "{date} • {ver} (Güncel)",
         fallbackTitle: "Oynatıcı Gömme Kısıtı / Protokol Uyarısı",
-        fileProtocolMsg: "Sayfa doğrudan \"file://\" üzerinden açıldığı için harici oynatıcılar engellenebilir. Dosyayı http:// veya https:// sunucu üzerinden açın; ayrıca yeni sekmede açıp Sekme Yayını ile odadakilere aktarabilirsiniz.",
-        embedRestrictedMsg: "Bu video bağlantısı site içi gömülmeye kapalı olabilir veya tarayıcı engeline takılmış olabilir. Yeni sekmede açabilir veya Sekme Yayını ile ekranı odadakilerle paylaşabilirsin.",
+        fileProtocolMsg: "Sayfa doğrudan \"file://\" üzerinden açıldığı için harici oynatıcılar engellenebilir. Dosyayı http:// veya https:// sunucu üzerinden açın; ayrıca açık oyun/uygulama penceresini paylaşabilirsiniz.",
+        embedRestrictedMsg: "Bu video bağlantısı site içi gömülmeye kapalı olabilir veya tarayıcı engeline takılmış olabilir. Açık oyun veya program penceresini paylaşabilirsin.",
         openExternalBtn: "Yeni Sekmede Aç",
         wrongAdminPass: "Hatalı admin şifresi!",
         signupEmpty: "Kullanıcı adı ve şifre zorunludur.",
@@ -1144,8 +1153,10 @@
         addedToQueueMsg: "Gizli TV kuyruğuna eklendi: {title}",
         queueFinishedMsg: "TV yayın kuyruğu tamamlandı.",
         syncedAllMsg: "Tüm izleyiciler anlık olarak eşitlendi.",
-        hostStartedStreamMsg: "Canlı video akışı aktif...",
+        hostStartedStreamMsg: "Canlı program/oyun akışı aktif...",
         speedChangedMsg: "Yayın hızı {speed}x olarak ayarlandı.",
+        browserTabSelectedAlert: "Web sekmesi seçildi! Bilgisayarda açık oyun veya programı paylaşmak için açılan pencerede 'Pencere' veya 'Tüm Ekran' sekmesinden açık uygulamanı seç.",
+        noAudioTrackNotice: "Paylaşılan pencere/ekranda ses track'i algılanmadı. Sistem veya uygulama sesini göndermek için paylaşım penceresinde 'Sistem sesini paylaş / Ses paylaş' seçeneğini işaretle.",
         makeModBtn: "🛡️ Mod Yap",
         removeModBtn: "✕ Mod Al",
         makeVipBtn: "⭐ VIP",
@@ -1204,7 +1215,7 @@
         supportBtn: "💛 Support",
         exitBtn: "Exit",
         curtainOpenedTitle: "Curtains Are Up!",
-        hostHint: "Paste a link or add multiple videos to the hidden TV queue so the next one starts automatically.",
+        hostHint: "Paste a link or share an open game/program window so viewers get live video and audio.",
         viewerHint: "Waiting for broadcast...",
         urlPlaceholder: "Paste video URL...",
         openLinkBtn: "Play Now",
@@ -1213,7 +1224,7 @@
         nextVideoBtn: "⏭️ Next",
         clearQueueBtn: "🗑️ Clear",
         pickLocalFileBtn: "📁 Pick Movie",
-        shareScreenBtn: "🖥️ Screen / Tab",
+        shareScreenBtn: "🖥️ Share App / Game",
         syncBtn: "🔄 Sync All",
         chatTitle: "Chat",
         viewersTab: "People",
@@ -1233,8 +1244,8 @@
         checkUpdateBtn: "Check Latest Update",
         updateCheckedMsg: "{date} • {ver} (Up to date)",
         fallbackTitle: "Player Embed Restriction / Protocol Notice",
-        fileProtocolMsg: "External players may be blocked when opened via \"file://\". Serve this file over http:// or https://, or open in a new tab and broadcast via Screen/Tab share.",
-        embedRestrictedMsg: "This link may block embedding or be restricted by browser policies. You can open it in a new tab or stream your tab to viewers.",
+        fileProtocolMsg: "External players may be blocked when opened via \"file://\". Serve this file over http:// or https://, or share an open game/app window.",
+        embedRestrictedMsg: "This link may block embedding or be restricted by browser policies. You can share an open game or program window.",
         openExternalBtn: "Open in New Tab",
         wrongAdminPass: "Invalid admin password!",
         signupEmpty: "Username and password are required.",
@@ -1265,8 +1276,10 @@
         addedToQueueMsg: "Added to hidden TV queue: {title}",
         queueFinishedMsg: "TV broadcast queue finished.",
         syncedAllMsg: "All viewers synced in real time.",
-        hostStartedStreamMsg: "Live media stream active...",
+        hostStartedStreamMsg: "Live app/game stream active...",
         speedChangedMsg: "Playback speed set to {speed}x.",
+        browserTabSelectedAlert: "A browser tab was selected! To share an open game or desktop app, pick 'Window' or 'Entire Screen' in the picker.",
+        noAudioTrackNotice: "No audio track detected on the shared stream. Check 'Share audio / Share system audio' in the share dialog to send sound.",
         makeModBtn: "🛡️ Mod",
         removeModBtn: "✕ Unmod",
         makeVipBtn: "⭐ VIP",
@@ -1325,7 +1338,7 @@
         supportBtn: "💛 Поддержать",
         exitBtn: "Выход",
         curtainOpenedTitle: "Занавес открыт!",
-        hostHint: "Вставьте ссылку или добавьте видео в скрытую ТВ-очередь для автопереключения.",
+        hostHint: "Вставьте ссылку или транслируйте открытую игру/программу со звуком.",
         viewerHint: "Ожидание трансляции...",
         urlPlaceholder: "Вставьте ссылку...",
         openLinkBtn: "Открыть",
@@ -1334,7 +1347,7 @@
         nextVideoBtn: "⏭️ Далее",
         clearQueueBtn: "🗑️ Очистить",
         pickLocalFileBtn: "📁 Фильм",
-        shareScreenBtn: "🖥️ Экран / Вкладка",
+        shareScreenBtn: "🖥️ Программа / Игра",
         syncBtn: "🔄 Синхрон",
         chatTitle: "Чат",
         viewersTab: "Люди",
@@ -1354,8 +1367,8 @@
         checkUpdateBtn: "Проверить обновление",
         updateCheckedMsg: "{date} • {ver} (Актуально)",
         fallbackTitle: "Ограничение встраивания или протокола",
-        fileProtocolMsg: "При открытии через \"file://\" внешние плееры могут блокироваться. Откройте страницу через http:// или https:// либо откройте в новой вкладке и запустите трансляцию вкладки.",
-        embedRestrictedMsg: "Источник может запрещать встраивание или быть заблокирован браузером. Откройте ссылку в новой вкладке или транслируйте вкладку зрителям.",
+        fileProtocolMsg: "При открытии через \"file://\" внешние плееры могут блокироваться. Откройте страницу через http:// или https:// либо транслируйте открытую игру/программу.",
+        embedRestrictedMsg: "Источник может запрещать встраивание или быть заблокирован браузером. Вы можете транслировать открытую игру или программу.",
         openExternalBtn: "Открыть в новой вкладке",
         wrongAdminPass: "Неверный пароль админа!",
         signupEmpty: "Введите логин и пароль.",
@@ -1386,8 +1399,10 @@
         addedToQueueMsg: "Добавлено в скрытую очередь: {title}",
         queueFinishedMsg: "Очередь завершена.",
         syncedAllMsg: "Все зрители синхронизированы.",
-        hostStartedStreamMsg: "Видеотрансляция активна...",
+        hostStartedStreamMsg: "Трансляция игры/программы активна...",
         speedChangedMsg: "Скорость воспроизведения: {speed}x.",
+        browserTabSelectedAlert: "Выбрана вкладка браузера! Чтобы поделиться открытой игрой или программой, выберите 'Окно' или 'Весь экран'.",
+        noAudioTrackNotice: "Аудиодорожка в потоке не обнаружена. Включите передачу звука в окне выбора экрана/программы.",
         makeModBtn: "🛡️ Мод",
         removeModBtn: "✕ Снять мод",
         makeVipBtn: "⭐ VIP",
@@ -1446,7 +1461,7 @@
         supportBtn: "💛 მხარდაჭერა",
         exitBtn: "გასვლა",
         curtainOpenedTitle: "ფარდა გაიხსნა!",
-        hostHint: "ჩასვით ბმული ან დაამატეთ ვიდეოები ფარულ TV რიგში ავტომატური გაგრძელებისთვის.",
+        hostHint: "ჩასვით ბმული ან გააზიარეთ ღია თამაში/პროგრამა ხმით.",
         viewerHint: "სტრიმის მოლოდინი...",
         urlPlaceholder: "ჩასვით ვიდეო ბმული...",
         openLinkBtn: "გახსნა",
@@ -1455,7 +1470,7 @@
         nextVideoBtn: "⏭️ შემდეგი",
         clearQueueBtn: "🗑️ გასუფთავება",
         pickLocalFileBtn: "📁 ფილმი",
-        shareScreenBtn: "🖥️ ეკრანი / ჩანართი",
+        shareScreenBtn: "🖥️ პროგრამა / თამაში",
         syncBtn: "🔄 სინქრონი",
         chatTitle: "ჩატი",
         viewersTab: "ხალხი",
@@ -1475,8 +1490,8 @@
         checkUpdateBtn: "განახლების შემოწმება",
         updateCheckedMsg: "{date} • {ver} (განახლებულია)",
         fallbackTitle: "ჩასმის შეზღუდვა / პროტოკოლის შეტყობინება",
-        fileProtocolMsg: "\"file://\" რეჟიმში გახსნისას გარე ფლეერები შეიძლება დაიბლოკოს. გახსენით http:// ან https:// სერვერით ან გახსენით ახალ ჩანართში და გაუშვით ჩანართის სტრიმი.",
-        embedRestrictedMsg: "ამ ბმულს შეიძლება ჰქონდეს ჩასმის აკრძალვა ან ბრაუზერის შეზღუდვა. გახსენით ახალ ჩანართში ან გააზიარეთ ჩანართი.",
+        fileProtocolMsg: "\"file://\" რეჟიმში გახსნისას გარე ფლეერები შეიძლება დაიბლოკოს. გახსენით http:// ან https:// სერვერით ან გააზიარეთ ღია პროგრამა/თამაში.",
+        embedRestrictedMsg: "ამ ბმულს შეიძლება ჰქონდეს ჩასმის აკრძალვა ან ბრაუზერის შეზღუდვა. შეგიძლიათ გააზიაროთ ღია პროგრამა ან თამაში.",
         openExternalBtn: "ახალ ჩანართში გახსნა",
         wrongAdminPass: "ადმინის პაროლი არასწორია!",
         signupEmpty: "სახელი და პაროლი აუცილებელია.",
@@ -1507,8 +1522,10 @@
         addedToQueueMsg: "დაემატა ფარულ რიგში: {title}",
         queueFinishedMsg: "TV რიგი დასრულდა.",
         syncedAllMsg: "ყველა გათანაბრდა.",
-        hostStartedStreamMsg: "ვიდეო სტრიმი აქტიურია...",
+        hostStartedStreamMsg: "პროგრამის/თამაშის სტრიმი აქტიურია...",
         speedChangedMsg: "სიჩქარე დაყენდა: {speed}x.",
+        browserTabSelectedAlert: "არჩეულია ბრაუზერის ჩანართი! ღია თამაშის ან პროგრამის გასაზიარებლად აირჩიეთ 'ფანჯარა' ან 'მთელი ეკრანი'.",
+        noAudioTrackNotice: "აუდიო ნაკადი არ დაფიქსირდა. ხმის გასაგზავნად ჩართეთ სისტემური/აპლიკაციის ხმა გაზიარების ფანჯარაში.",
         makeModBtn: "🛡️ მოდ",
         removeModBtn: "✕ მოხსნა",
         makeVipBtn: "⭐ VIP",
@@ -1730,7 +1747,6 @@
       document.getElementById('tv-queue-panel').style.display = isAdmin ? 'flex' : 'none';
     }
 
-    // Açılır/kapanır ses ve tam ekran menüleri
     function toggleViewerDrawer() {
       document.getElementById('viewer-free-drawer').classList.toggle('open');
     }
@@ -1740,12 +1756,29 @@
       el.style.display = (el.style.display === 'none' || !el.style.display) ? 'inline-flex' : 'none';
     }
 
+    function forceEnableStreamAudio() {
+      [localVideo, remoteVideo].forEach(v => {
+        if (v) {
+          v.muted = false;
+          v.volume = 1;
+          const p = v.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        }
+      });
+      document.getElementById('audio-unlock-banner').style.display = 'none';
+      const vBtn = document.getElementById('viewer-mute-btn');
+      const sBtn = document.getElementById('staff-mute-btn');
+      if (vBtn) vBtn.textContent = '🔊 Ses';
+      if (sBtn) sBtn.textContent = '🔊 Ses';
+    }
+
     function toggleViewerMute() {
       const vids = [localVideo, remoteVideo];
       let nextMuted = false;
       vids.forEach(v => {
         if (v && v.style.display === 'block') {
           v.muted = !v.muted;
+          if (!v.muted && v.volume === 0) v.volume = 1;
           nextMuted = v.muted;
         }
       });
@@ -1781,7 +1814,6 @@
       }
     }
 
-    // Önceki yayını tamamen durdurur; isteğe bağlı olarak odaya stop_media sinyali gönderir
     function stopCurrentBroadcast(notifyPeers = false) {
       try { localVideo.pause(); } catch (e) {}
       try { remoteVideo.pause(); } catch (e) {}
@@ -1814,6 +1846,7 @@
       localVideo.style.display = 'none';
       remoteVideo.style.display = 'none';
       adultGateOverlay.style.display = 'none';
+      document.getElementById('audio-unlock-banner').style.display = 'none';
       hideFallback();
 
       activeStream = null;
@@ -1830,7 +1863,6 @@
       }
     }
 
-    // İzleyicilerin bağlantısını kesmeden yalnızca yayını sıfırlar ve yeni yayına hazırlar
     function resetBroadcastOnly() {
       if (!hasFullStaffPrivileges()) return;
       stopCurrentBroadcast(true);
@@ -2092,7 +2124,7 @@
     };
 
     let peer = null;
-    let role = null; // 'host' | 'member_host' | 'viewer' | 'member'
+    let role = null;
     let isMod = false;
     let isVip = false;
     let isRegisteredMember = false;
@@ -2103,8 +2135,8 @@
 
     let myRoomId = "";
     let myNickname = "Misafir";
-    let viewers = []; // Host'un yönettiği bağlı kişiler
-    let sharedRoster = []; // Odadaki herkesin gördüğü ortak izleyici listesi
+    let viewers = [];
+    let sharedRoster = [];
     let bannedPeers = new Set();
     let hostConn = null;
     let currentMedia = null;
@@ -2115,6 +2147,7 @@
     let currentQueueIndex = -1;
     let msgCounter = 0;
     let suppressLocalEvents = false;
+    let streamHealthTimer = null;
 
     const embedFrame = document.getElementById('embed-frame');
     const localVideo = document.getElementById('local-video');
@@ -2125,7 +2158,7 @@
     localVideo.addEventListener('ended', () => handleMediaEnded());
 
     function getActiveVideoEl() {
-      if (activeMode === 'stream' && role === 'viewer') return remoteVideo;
+      if (activeMode === 'stream' && (role === 'viewer' || role === 'member')) return remoteVideo;
       if (localVideo.style.display === 'block') return localVideo;
       if (remoteVideo.style.display === 'block') return remoteVideo;
       return localVideo;
@@ -2549,29 +2582,86 @@
       event.target.value = '';
     }
 
-    async function startScreenStream() {
+    function startStreamHealthMonitor(stream) {
+      if (streamHealthTimer) clearInterval(streamHealthTimer);
+      streamHealthTimer = setInterval(() => {
+        if (!activeStream || activeMode !== 'stream') {
+          clearInterval(streamHealthTimer);
+          return;
+        }
+        const vTracks = activeStream.getVideoTracks ? activeStream.getVideoTracks() : [];
+        const liveVideo = vTracks.some(tr => tr.readyState === 'live');
+        if (!liveVideo) {
+          clearInterval(streamHealthTimer);
+          stopCurrentBroadcast(true);
+        }
+      }, 2000);
+    }
+
+    // Bilgisayarda açık program / oyun penceresini görüntü ve sesle paylaşır; web sekmelerini filtreler
+    async function startAppOrGameScreenStream() {
       if (!hasFullStaffPrivileges()) return;
       if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
         return alert(t('embedRestrictedMsg'));
       }
       try {
-        const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+        const displayOptions = {
+          video: {
+            frameRate: { ideal: 60, max: 60 },
+            displaySurface: 'window'
+          },
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false
+          },
+          preferCurrentTab: false,
+          selfBrowserSurface: 'exclude',
+          surfaceSwitching: 'include',
+          systemAudio: 'include'
+        };
+
+        const stream = await navigator.mediaDevices.getDisplayMedia(displayOptions);
+        const vTrack = stream.getVideoTracks()[0];
+        const settings = (vTrack && vTrack.getSettings) ? vTrack.getSettings() : {};
+
+        if (settings.displaySurface === 'browser') {
+          stream.getTracks().forEach(tr => tr.stop());
+          alert(t('browserTabSelectedAlert'));
+          return;
+        }
+
+        const audioTracks = stream.getAudioTracks ? stream.getAudioTracks() : [];
+        if (!audioTracks.length) {
+          addSystemMsg(t('noAudioTrackNotice'));
+        } else {
+          audioTracks.forEach(at => { at.enabled = true; });
+        }
+
         stopCurrentBroadcast(false);
         activeStream = stream;
         activeMode = 'stream';
-        switchStage('local');
+
+        localVideo.muted = true;
         localVideo.srcObject = stream;
+        switchStage('local');
         localVideo.play().catch(() => {});
 
-        sendRoomSignal({ type: 'stream_mode', title: 'Screen Share', speed: currentSpeed });
+        sendRoomSignal({ type: 'stream_mode', title: settings.displaySurface || 'App/Game', speed: currentSpeed });
         viewers.forEach(v => {
-          if (v.conn && v.conn.open && activeStream) peer.call(v.peerId, activeStream);
+          if (v.conn && v.conn.open && activeStream) {
+            peer.call(v.peerId, activeStream);
+          }
         });
-        addSystemMsg(t('hostStartedStreamMsg'));
 
-        stream.getVideoTracks()[0].onended = () => {
-          stopCurrentBroadcast(true);
-        };
+        addSystemMsg(t('hostStartedStreamMsg'));
+        startStreamHealthMonitor(stream);
+
+        if (vTrack) {
+          vTrack.onended = () => {
+            stopCurrentBroadcast(true);
+          };
+        }
       } catch (e) {}
     }
 
@@ -2592,7 +2682,6 @@
       syncQueueState();
     }
 
-    // Ortak izleyici listesini oluşturur ve odadaki herkese yayınlar
     function buildSharedRoster() {
       const list = [];
       if (role === 'host' || role === 'member_host') {
@@ -2760,10 +2849,10 @@
       broadcastRosterToRoom();
     }
 
-    function enterCinemaRoom(roomId) {
+    function enterCinemaRoom(roomId, displayCode = null) {
       document.getElementById('login-screen').style.display = 'none';
       document.getElementById('app-screen').style.display = 'flex';
-      document.getElementById('display-room-id').textContent = roomId;
+      document.getElementById('display-room-id').textContent = displayCode || roomId;
       refreshRoleLabel();
       if (!hasFullStaffPrivileges()) document.getElementById('stage-hint').textContent = t('viewerHint');
       updateControlPermissionsUI();
@@ -2793,17 +2882,20 @@
       }
     }
 
-    function startHostWithCode(roomCode, hostRoleType) {
-      peer = new Peer(roomCode, peerConfig);
-
-      peer.on('open', (id) => {
+    function attachHostEventListeners(hostPeer, roomCode, hostRoleType, fallbackUsed = false) {
+      hostPeer.on('open', (id) => {
+        peer = hostPeer;
         role = hostRoleType;
         isMod = false;
         isVip = true;
         myRoomId = id;
-        enterCinemaRoom(id);
+        enterCinemaRoom(id, roomCode);
         broadcastRosterToRoom();
-        addSystemMsg(t('roomOpenedMsg', { id }));
+        addSystemMsg(t('roomOpenedMsg', { id: fallbackUsed ? `${roomCode} (${id})` : id }));
+
+        if (firebaseDb && roomCode === FIXED_ADMIN_ROOM) {
+          firebaseDb.ref(`rooms/${FIXED_ADMIN_ROOM}/activeHostPeerId`).set(id).catch(() => {});
+        }
 
         if (role === 'host') {
           const saved = getPersistentRoomState();
@@ -2821,19 +2913,7 @@
         }
       });
 
-      peer.on('error', (err) => {
-        if (role === 'host' && err.type === 'unavailable-id') {
-          role = 'host';
-          myRoomId = roomCode;
-          enterCinemaRoom(roomCode);
-          broadcastRosterToRoom();
-          addSystemMsg(t('roomOpenedMsg', { id: roomCode }));
-        } else {
-          alert(t('joinErrAlert', { err: err.type }));
-        }
-      });
-
-      peer.on('connection', (conn) => {
+      hostPeer.on('connection', (conn) => {
         if (bannedPeers.has(conn.peer)) {
           conn.on('open', () => {
             conn.send({ type: 'mod_action', action: 'ban', reason: t('youBannedMsg') });
@@ -2901,6 +2981,29 @@
       });
     }
 
+    // Sabit ID çakışırsa ('unavailable-id') otomatik yedek admin host ID ile bağlanır
+    function startHostWithCode(roomCode, hostRoleType) {
+      const primaryPeer = new Peer(roomCode, peerConfig);
+      let handledFallback = false;
+
+      attachHostEventListeners(primaryPeer, roomCode, hostRoleType, false);
+
+      primaryPeer.on('error', (err) => {
+        if (err && err.type === 'unavailable-id' && !handledFallback) {
+          handledFallback = true;
+          try { primaryPeer.destroy(); } catch (e) {}
+          const fallbackId = `${roomCode}-${Math.random().toString(36).substring(2, 7)}`;
+          const fallbackPeer = new Peer(fallbackId, peerConfig);
+          attachHostEventListeners(fallbackPeer, roomCode, hostRoleType, true);
+          fallbackPeer.on('error', (fErr) => {
+            alert(t('joinErrAlert', { err: fErr.type }));
+          });
+        } else if (!handledFallback) {
+          alert(t('joinErrAlert', { err: err.type }));
+        }
+      });
+    }
+
     function joinAsViewer() {
       myNickname = document.getElementById('user-name').value.trim() || t('defaultViewerName');
       const targetId = document.getElementById('target-room-code').value.trim();
@@ -2916,18 +3019,29 @@
         isMod = false;
         isVip = false;
         myRoomId = targetId;
-        hostConn = peer.connect(targetId, { metadata: { name: myNickname, isMember: isRegisteredMember } });
 
-        hostConn.on('open', () => {
-          hostConn.send({ type: 'hello', name: myNickname, isMember: isRegisteredMember });
-          enterCinemaRoom(targetId);
-          addSystemMsg(t('joinedRoomMsg', { id: targetId }));
-        });
+        const connectToTarget = (peerTargetId) => {
+          hostConn = peer.connect(peerTargetId, { metadata: { name: myNickname, isMember: isRegisteredMember } });
 
-        hostConn.on('data', (data) => handleViewerData(data));
-        hostConn.on('close', () => {
-          if (!userExplicitlyExited) addSystemMsg(t('hostDisconnectedMsg'));
-        });
+          hostConn.on('open', () => {
+            hostConn.send({ type: 'hello', name: myNickname, isMember: isRegisteredMember });
+            enterCinemaRoom(targetId);
+            addSystemMsg(t('joinedRoomMsg', { id: targetId }));
+          });
+
+          hostConn.on('data', (data) => handleViewerData(data));
+          hostConn.on('close', () => {
+            if (!userExplicitlyExited) addSystemMsg(t('hostDisconnectedMsg'));
+          });
+        };
+
+        if (firebaseDb && targetId === FIXED_ADMIN_ROOM) {
+          firebaseDb.ref(`rooms/${FIXED_ADMIN_ROOM}/activeHostPeerId`).get().then(snap => {
+            connectToTarget(snap.exists() && snap.val() ? snap.val() : targetId);
+          }).catch(() => connectToTarget(targetId));
+        } else {
+          connectToTarget(targetId);
+        }
       });
 
       peer.on('error', (err) => {
@@ -2941,10 +3055,27 @@
           activeMode = 'stream';
           switchStage('remote');
           remoteVideo.srcObject = stream;
+          remoteVideo.muted = false;
+          remoteVideo.volume = 1;
           remoteVideo.playbackRate = currentSpeed || 1;
-          remoteVideo.play().catch(() => {
-            addSystemMsg(t('clickToPlayMsg'));
-          });
+
+          const playPromise = remoteVideo.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(() => {
+              remoteVideo.muted = true;
+              remoteVideo.play().catch(() => {});
+              document.getElementById('audio-unlock-banner').style.display = 'inline-flex';
+              addSystemMsg(t('clickToPlayMsg'));
+            });
+          }
+
+          const vTrack = stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
+          if (vTrack) {
+            vTrack.onended = () => {
+              stopCurrentBroadcast(false);
+              addSystemMsg(t('hostDisconnectedMsg'));
+            };
+          }
         });
       });
     }
@@ -2966,7 +3097,6 @@
         applyMediaToStage(data.media, data.resumeTime || 0);
       } else if (data.type === 'stream_mode') {
         if (typeof data.speed === 'number' && data.speed > 0) currentSpeed = data.speed;
-        stopCurrentBroadcast(false);
         activeMode = 'stream';
         switchStage('remote');
         addSystemMsg(t('hostStartedStreamMsg'));
