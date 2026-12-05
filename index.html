@@ -473,6 +473,10 @@
             <span id="live-pill-text">STANDBY</span>
           </span>
 
+          <span id="active-room-badge" class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-400/30 shrink-0">
+            HALL: KMOON-ADMIN
+          </span>
+
           <span id="active-stream-title" class="hidden md:inline-block text-xs sm:text-sm text-slate-300 truncate max-w-xs lg:max-w-md font-medium">
             No active broadcast
           </span>
@@ -551,14 +555,16 @@
             controls
           ></video>
 
-          <!-- External Platform Embed Iframe -->
-          <iframe
-            id="embed-iframe"
-            class="w-full h-full border-0 hidden"
-            allow="autoplay; fullscreen; encrypted-media; picture-in-picture; screen-wake-lock"
-            allowfullscreen
-            referrerpolicy="no-referrer-when-downgrade"
-          ></iframe>
+          <!-- External Platform Embed Container (YouTube IFrame API & Platform Embeds) -->
+          <div id="embed-container" class="w-full h-full hidden relative bg-black">
+            <div id="yt-api-player" class="w-full h-full hidden"></div>
+            <iframe
+              id="embed-iframe"
+              class="w-full h-full border-0 hidden"
+              allow="autoplay; fullscreen; encrypted-media; picture-in-picture; screen-wake-lock"
+              allowfullscreen
+            ></iframe>
+          </div>
 
           <!-- Idle / Standby Overlay inside Stage -->
           <div id="stage-standby" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 bg-gradient-to-br from-[#121524] via-[#0b0d14] to-[#190d16]">
@@ -630,76 +636,22 @@
                 <span>🎬 Broadcast &amp; Source Studio</span>
               </h3>
               <p id="studio-subtitle" class="text-xs text-slate-400 mt-0.5">
-                Starting any new source automatically stops the previous stream.
+                Starting any new source automatically stops the previous stream. Local videos &amp; screen stream live to all viewers via WebRTC.
               </p>
             </div>
 
-            <!-- Reset Broadcast Button -->
-            <button
-              id="reset-broadcast-btn"
-              type="button"
-              class="cinema-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 border border-amber-400/35 flex items-center gap-1.5"
-            >
-              <span>↺</span>
-              <span id="btn-reset-broadcast">Reset Broadcast</span>
-            </button>
-          </div>
-
-          <!-- Source Mode Selector Tabs -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <button
-              id="mode-url-btn"
-              type="button"
-              class="source-mode-btn py-2.5 px-3 rounded-xl text-xs font-bold bg-rose-600 text-white shadow flex items-center justify-center gap-1.5"
-            >
-              <span>🌐</span>
-              <span id="tab-source-url">Video / Platform Link</span>
-            </button>
-            <button
-              id="mode-local-btn"
-              type="button"
-              class="source-mode-btn py-2.5 px-3 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/15 text-slate-200 border border-white/10 flex items-center justify-center gap-1.5"
-            >
-              <span>💾</span>
-              <span id="tab-source-local">Local Movie File</span>
-            </button>
-            <button
-              id="mode-screen-btn"
-              type="button"
-              class="source-mode-btn py-2.5 px-3 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/15 text-slate-200 border border-white/10 flex items-center justify-center gap-1.5"
-            >
-              <span>🖥️</span>
-              <span id="tab-source-screen">Screen / App / Game + Audio</span>
-            </button>
-          </div>
-
-          <!-- Panel 1: Platform & Direct Link Broadcast -->
-          <div id="panel-source-url" class="space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <input
-                id="stream-title-input"
-                type="text"
-                placeholder="Movie / Stream Title (optional)"
-                class="sm:col-span-1 px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-rose-500"
-              />
-              <input
-                id="stream-url-input"
-                type="url"
-                placeholder="Paste video or platform URL..."
-                class="sm:col-span-2 px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-rose-500"
-              />
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div id="supported-platforms-text" class="text-[11px] text-slate-400 leading-relaxed">
-                Supports: <span class="text-slate-200 font-medium">YouTube, Dailymotion, Vimeo, Odysee, Rumble, PeerTube, Twitch, Rutube, PornHub, xHamster, NoodleMagazine, Yandex Video, VK Video, OK.ru, ePorner</span> + MP4/WebM/OGG/M3U8 &amp; embed URLs.
-              </div>
+            <div class="flex items-center gap-2">
+              <span id="webrtc-peer-status" class="px-2.5 py-1.5 rounded-xl text-[11px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+                P2P Live: Ready
+              </span>
+              <!-- Reset Broadcast Button -->
               <button
-                id="start-url-stream-btn"
+                id="reset-broadcast-btn"
                 type="button"
-                class="cinema-btn px-5 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-900/40 shrink-0"
+                class="cinema-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 border border-amber-400/35 flex items-center gap-1.5"
               >
-                ▶ Start Link Broadcast
+                <span>↺</span>
+                <span id="btn-reset-broadcast">Reset Broadcast</span>
               </button>
             </div>
           </div>
@@ -736,41 +688,60 @@
           <div id="panel-source-screen" class="hidden space-y-3">
             <div class="p-4 rounded-xl bg-black/45 border border-white/10 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div id="screen-share-title" class="text-xs sm:text-sm font-bold text-white">
-                    Share Window, Game, or Screen + Audio
-                  </div>
-                  <p id="screen-share-audio-tip" class="text-[11px] text-amber-300/90 mt-0.5 leading-relaxed">
-                    Audio Fix: In the browser share picker, select your Window / Game / Screen AND check "Share audio" / "Share tab audio". Web Audio API routes &amp; boosts audio cleanly so sound is never dropped.
-                  </p>
-                </div>
-
-                <div class="flex items-center gap-2">
-                  <label class="flex items-center gap-1.5 text-xs text-slate-300 bg-white/5 px-2.5 py-1.5 rounded-lg border border-white/10">
-                    <input id="local-monitor-audio" type="checkbox" checked class="accent-rose-500 rounded" />
-                    <span id="lbl-monitor-audio">Speaker Output</span>
-                  </label>
-                  <button
-                    id="start-screen-share-btn"
-                    type="button"
-                    class="cinema-btn px-4 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 text-white shadow-lg"
-                  >
-                    🖥️ Start Screen / App Share
-                  </button>
-                </div>
+              <div id="supported-platforms-text" class="text-[11px] text-slate-400 leading-relaxed">
+                Supports: <span class="text-slate-200 font-medium">YouTube, Dailymotion, Vimeo, Odysee, Rumble, PeerTube, Twitch, Rutube, PornHub, xHamster, NoodleMagazine, Yandex Video, VK Video, OK.ru, ePorner</span> + MP4/WebM/OGG/M3U8 &amp; embed URLs.
               </div>
-
-              <!-- Audio Gain & Diagnostics Bar -->
-              <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10 text-xs">
-                <div class="flex items-center gap-2">
-                  <span id="lbl-audio-gain" class="text-slate-400">Audio Gain:</span>
-                  <input id="screen-audio-gain" type="range" min="0" max="200" value="110" class="w-24 accent-amber-400" />
-                  <span id="screen-audio-gain-val" class="font-mono text-amber-300">110%</span>
-                </div>
-                <span id="screen-audio-status" class="text-[11px] font-mono text-slate-400">
-                  Audio Track: Standby
-                </span>
+              <div class="flex items-center gap-2 shrink-0">
+                <button
+                  id="queue-url-btn"
+                  type="button"
+                  class="cinema-btn px-3.5 py-2.5 rounded-xl text-xs font-bold bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-400/40"
+                >
+                  + Add to TV Queue
+                </button>
+                <button
+                  id="start-url-stream-btn"
+                  type="button"
+                  class="cinema-btn px-5 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-900/40"
+                >
+                  ▶ Start Link Broadcast
+                </button>
               </div>
+            </div>
+          </div>
+
+          <!-- Panel 2: Local Large Movie File (Streaming via Blob URL + WebRTC Live Relay) -->
+          <div id="panel-source-local" class="hidden space-y-3">
+            <div class="p-4 rounded-xl bg-black/40 border border-dashed border-white/20 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div class="space-y-1 text-center sm:text-left">
+                <div id="local-file-label" class="text-xs sm:text-sm font-semibold text-white">
+                  Select a local movie file from Phone or PC (MP4, WebM, OGG, MOV)
+                </div>
+                <div id="local-file-hint" class="text-[11px] text-emerald-400">
+                  Zero-copy chunked stream + real-time WebRTC broadcast: viewers watch live with zero lag!
+                </div>
+                <div id="selected-local-file-name" class="text-xs font-mono text-amber-300"></div>
+              </div>
+              <label class="cinema-btn cursor-pointer px-4 py-2.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shrink-0">
+                <span id="btn-choose-file">Choose Movie File</span>
+                <input id="local-file-input" type="file" accept="video/*,.mp4,.webm,.ogg,.mov,.m4v" class="hidden" />
+              </label>
+            </div>
+            <div class="flex flex-wrap justify-end gap-2">
+              <button
+                id="queue-local-btn"
+                type="button"
+                class="cinema-btn px-4 py-2.5 rounded-xl text-xs font-bold bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-400/40"
+              >
+                + Add File to TV Queue
+              </button>
+              <button
+                id="start-local-stream-btn"
+                type="button"
+                class="cinema-btn px-5 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow-lg"
+              >
+                ▶ Play &amp; Stream Live
+              </button>
             </div>
           </div>
         </div>
@@ -795,51 +766,48 @@
         <!-- Live Viewers & Role Moderation Panel -->
         <div class="glass-panel rounded-2xl p-4 flex flex-col max-h-[340px]">
           <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-white/10">
-            <h3 id="viewers-heading" class="text-sm font-bold text-white flex items-center gap-2">
-              <span>👥 Live Viewers</span>
-              <span id="viewer-count-badge" class="px-2 py-0.5 rounded-full text-xs bg-rose-600/30 text-rose-200 border border-rose-500/40 font-mono">
-                0
-              </span>
-            </h3>
+            <div>
+              <h3 id="viewers-heading" class="text-sm font-bold text-white flex items-center gap-2">
+                <span>👥 Live Viewers</span>
+                <span id="viewer-count-badge" class="px-2 py-0.5 rounded-full text-xs bg-rose-600/30 text-rose-200 border border-rose-500/40 font-mono">0</span>
+              </h3>
+            </div>
             <span id="viewers-subtitle" class="text-[11px] text-slate-400">Members &amp; Guests</span>
           </div>
-
-          <div id="viewers-list" class="overflow-y-auto space-y-2 pr-1 flex-1"></div>
+          <div id="viewers-list" class="space-y-2 overflow-y-auto pr-1 flex-1"></div>
         </div>
 
-        <!-- Real-Time Group Chat + Emoji Picker + Moderation Controls -->
-        <div class="glass-panel rounded-2xl p-4 flex flex-col h-[520px] sm:h-[560px]">
-          <div class="flex items-center justify-between pb-2.5 mb-2 border-b border-white/10">
+        <!-- Live Group Chat & Emoji Panel -->
+        <div class="glass-panel rounded-2xl p-4 flex flex-col flex-1 min-h-[420px] max-h-[620px]">
+          <div class="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-white/10">
             <div>
               <h3 id="chat-heading" class="text-sm font-bold text-white">💬 Group Chat</h3>
               <p id="chat-status-text" class="text-[11px] text-emerald-400">All viewers can read &amp; chat</p>
             </div>
-
-            <!-- Chat Lock / Restriction Toggle for Admin & Moderator -->
             <button
               id="toggle-chat-lock-btn"
               type="button"
-              class="hidden px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white/10 hover:bg-white/20 text-amber-300 border border-white/10"
+              class="hidden cinema-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 border border-amber-400/35"
             >
               🔒 Restrict Chat
             </button>
           </div>
 
-          <!-- Messages Feed -->
-          <div id="chat-messages" class="flex-1 overflow-y-auto space-y-2.5 pr-1 mb-2.5"></div>
+          <!-- Chat Messages Feed -->
+          <div id="chat-messages" class="flex-1 overflow-y-auto space-y-2.5 pr-1 mb-3"></div>
 
           <!-- Quick Emoji Bar -->
-          <div id="emoji-bar" class="flex items-center justify-between gap-1 px-2 py-1.5 mb-2 rounded-xl bg-black/40 border border-white/10 overflow-x-auto">
-            <button type="button" data-emoji="🎬" class="emoji-btn text-base hover:scale-125 transition px-1">🎬</button>
-            <button type="button" data-emoji="🍿" class="emoji-btn text-base hover:scale-125 transition px-1">🍿</button>
-            <button type="button" data-emoji="😂" class="emoji-btn text-base hover:scale-125 transition px-1">😂</button>
-            <button type="button" data-emoji="🔥" class="emoji-btn text-base hover:scale-125 transition px-1">🔥</button>
-            <button type="button" data-emoji="❤️" class="emoji-btn text-base hover:scale-125 transition px-1">❤️</button>
-            <button type="button" data-emoji="😮" class="emoji-btn text-base hover:scale-125 transition px-1">😮</button>
-            <button type="button" data-emoji="👏" class="emoji-btn text-base hover:scale-125 transition px-1">👏</button>
-            <button type="button" data-emoji="🌙" class="emoji-btn text-base hover:scale-125 transition px-1">🌙</button>
-            <button type="button" data-emoji="🎮" class="emoji-btn text-base hover:scale-125 transition px-1">🎮</button>
-            <button type="button" data-emoji="👍" class="emoji-btn text-base hover:scale-125 transition px-1">👍</button>
+          <div class="flex items-center gap-1 flex-wrap mb-2 px-1">
+            <button type="button" data-emoji="🎬" class="emoji-btn px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-sm transition">🎬</button>
+            <button type="button" data-emoji="🍿" class="emoji-btn px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-sm transition">🍿</button>
+            <button type="button" data-emoji="😂" class="emoji-btn px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-sm transition">😂</button>
+            <button type="button" data-emoji="🔥" class="emoji-btn px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-sm transition">🔥</button>
+            <button type="button" data-emoji="❤️" class="emoji-btn px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-sm transition">❤️</button>
+            <button type="button" data-emoji="😮" class="emoji-btn px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-sm transition">😮</button>
+            <button type="button" data-emoji="👏" class="emoji-btn px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-sm transition">👏</button>
+            <button type="button" data-emoji="🌙" class="emoji-btn px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-sm transition">🌙</button>
+            <button type="button" data-emoji="🎮" class="emoji-btn px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-sm transition">🎮</button>
+            <button type="button" data-emoji="👍" class="emoji-btn px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-sm transition">👍</button>
           </div>
 
           <!-- Chat Input Form -->
@@ -854,7 +822,7 @@
             <button
               id="chat-send-btn"
               type="submit"
-              class="cinema-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-rose-600 hover:bg-rose-500 text-white shrink-0"
+              class="cinema-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-rose-600 hover:bg-rose-500 text-white shadow"
             >
               Send
             </button>
@@ -864,13 +832,13 @@
     </main>
 
     <!-- =================================================================== -->
-    <!-- SUB-VIEW B: PERSONAL MEMBER PROFILE & WATCH STATISTICS PAGE           -->
+    <!-- SUB-VIEW B: MEMBER PROFILE & PERSONAL WATCH STATISTICS               -->
     <!-- =================================================================== -->
-    <section id="profile-view" class="hidden flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 space-y-6">
+    <section id="profile-view" class="hidden flex-1 max-w-[1280px] w-full mx-auto p-3 sm:p-6 space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="profile-page-title" class="text-xl sm:text-2xl font-black text-white">My Profile &amp; Watch Stats</h2>
-          <p id="profile-page-subtitle" class="text-xs sm:text-sm text-slate-400 mt-0.5">
+          <p id="profile-page-subtitle" class="text-xs sm:text-sm text-slate-400">
             Customize your avatar, bio, and track everything you have watched in K-MOON.
           </p>
         </div>
@@ -883,7 +851,7 @@
         </button>
       </div>
 
-      <!-- Guest Notice if Guest clicks Profile -->
+      <!-- Guest Notice inside Profile Tab -->
       <div id="profile-guest-banner" class="hidden glass-panel rounded-2xl p-6 text-center space-y-3">
         <p id="profile-guest-msg" class="text-sm text-slate-300">
           Personal profiles and persistent watch statistics are available for registered members.
@@ -897,32 +865,38 @@
         </button>
       </div>
 
-      <!-- Member Profile Editor + Watch Stats -->
+      <!-- Member Profile Editor + Watch Stats Grid -->
       <div id="profile-member-content" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <!-- Left: Avatar + Bio Form -->
+        <!-- Left: Profile Avatar & About Me Form -->
         <form id="profile-save-form" class="lg:col-span-5 glass-panel rounded-2xl p-5 space-y-4">
           <div class="flex items-center gap-4">
             <img
               id="profile-preview-avatar"
               src="https://placehold.co/96x96/1e293b/f8fafc?text=KM"
-              alt="Profile Avatar"
+              alt="Profile Preview"
               onerror="this.src='https://placehold.co/96x96/1e293b/f8fafc?text=KM'"
-              class="w-20 h-20 rounded-2xl object-cover border-2 border-amber-400/50 shadow-lg"
+              class="w-16 h-16 rounded-2xl object-cover border border-white/20"
             />
             <div>
-              <div id="profile-display-name" class="text-lg font-extrabold text-white">Member</div>
-              <div id="profile-display-role" class="text-xs uppercase font-bold text-amber-300 mt-0.5">MEMBER</div>
-              <div id="profile-display-id" class="text-[11px] font-mono text-slate-500 mt-1 break-all"></div>
+              <div id="profile-display-name" class="text-base font-bold text-white">Member</div>
+              <div id="profile-display-role" class="text-xs font-bold uppercase text-amber-400">MEMBER</div>
+              <div id="profile-display-id" class="text-[11px] font-mono text-slate-500 truncate max-w-[180px]"></div>
             </div>
           </div>
 
           <div>
             <label id="lbl-avatar-url" for="profile-avatar-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-              Profile Picture URL
+              Profile Picture (Upload from Phone/PC or URL)
             </label>
+            <div class="flex items-center gap-2 mb-2">
+              <label class="cinema-btn cursor-pointer flex-1 py-2.5 px-3 rounded-xl text-xs font-bold bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/40 text-center">
+                <span id="btn-upload-avatar">📷 Upload Photo from Device</span>
+                <input id="profile-avatar-file" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
             <input
               id="profile-avatar-input"
-              type="url"
+              type="text"
               placeholder="https://example.com/avatar.jpg"
               class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-rose-500"
             />
@@ -930,14 +904,20 @@
 
           <!-- Quick Avatar Presets -->
           <div>
-            <span id="lbl-avatar-presets" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-              Quick Presets
-            </span>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" data-avatar="https://placehold.co/120x120/e11d48/ffffff?text=KM" class="avatar-preset px-2.5 py-1 rounded-lg text-xs bg-rose-600/25 text-rose-200 border border-rose-500/30">Crimson</button>
-              <button type="button" data-avatar="https://placehold.co/120x120/f59e0b/090a0f?text=VIP" class="avatar-preset px-2.5 py-1 rounded-lg text-xs bg-amber-500/25 text-amber-200 border border-amber-400/30">Gold</button>
-              <button type="button" data-avatar="https://placehold.co/120x120/2563eb/ffffff?text=MOD" class="avatar-preset px-2.5 py-1 rounded-lg text-xs bg-blue-600/25 text-blue-200 border border-blue-500/30">Sapphire</button>
-              <button type="button" data-avatar="https://placehold.co/120x120/10b981/090a0f?text=CIN" class="avatar-preset px-2.5 py-1 rounded-lg text-xs bg-emerald-600/25 text-emerald-200 border border-emerald-500/30">Emerald</button>
+            <div id="lbl-avatar-presets" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Quick Presets</div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" data-avatar="https://placehold.co/96x96/e11d48/ffffff?text=KM" class="avatar-preset w-9 h-9 rounded-xl overflow-hidden border border-white/20 hover:scale-110 transition">
+                <img src="https://placehold.co/96x96/e11d48/ffffff?text=KM" alt="Preset 1" class="w-full h-full object-cover" />
+              </button>
+              <button type="button" data-avatar="https://placehold.co/96x96/f59e0b/090a0f?text=VIP" class="avatar-preset w-9 h-9 rounded-xl overflow-hidden border border-white/20 hover:scale-110 transition">
+                <img src="https://placehold.co/96x96/f59e0b/090a0f?text=VIP" alt="Preset 2" class="w-full h-full object-cover" />
+              </button>
+              <button type="button" data-avatar="https://placehold.co/96x96/2563eb/ffffff?text=PRO" class="avatar-preset w-9 h-9 rounded-xl overflow-hidden border border-white/20 hover:scale-110 transition">
+                <img src="https://placehold.co/96x96/2563eb/ffffff?text=PRO" alt="Preset 3" class="w-full h-full object-cover" />
+              </button>
+              <button type="button" data-avatar="https://placehold.co/96x96/059669/ffffff?text=CINE" class="avatar-preset w-9 h-9 rounded-xl overflow-hidden border border-white/20 hover:scale-110 transition">
+                <img src="https://placehold.co/96x96/059669/ffffff?text=CINE" alt="Preset 4" class="w-full h-full object-cover" />
+              </button>
             </div>
           </div>
 
@@ -949,8 +929,8 @@
               id="profile-bio-input"
               rows="4"
               maxlength="320"
-              placeholder="Tell others about your favorite movies, genres, or watch style..."
-              class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-rose-500 resize-none"
+              placeholder="Write something about your favorite movies, genres, or gaming streams..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-rose-500"
             ></textarea>
           </div>
 
@@ -963,32 +943,94 @@
           </button>
         </form>
 
-        <!-- Right: Watch Statistics & History Log -->
+        <!-- Right: Personal Watch Statistics & History -->
         <div class="lg:col-span-7 space-y-4">
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div class="grid grid-cols-3 gap-3">
             <div class="glass-panel rounded-2xl p-4">
-              <div id="stat-label-titles" class="text-[11px] uppercase tracking-wider text-slate-400">Watched Titles</div>
-              <div id="stat-total-titles" class="text-2xl font-black text-white mt-1">0</div>
+              <div id="stat-label-titles" class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Watched Titles</div>
+              <div id="stat-total-titles" class="text-2xl sm:text-3xl font-black text-white mt-1">0</div>
             </div>
             <div class="glass-panel rounded-2xl p-4">
-              <div id="stat-label-time" class="text-[11px] uppercase tracking-wider text-slate-400">Total Watch Time</div>
-              <div id="stat-total-time" class="text-2xl font-black text-amber-400 mt-1">0m</div>
+              <div id="stat-label-time" class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Total Watch Time</div>
+              <div id="stat-total-time" class="text-2xl sm:text-3xl font-black text-amber-400 mt-1">0m</div>
             </div>
-            <div class="glass-panel rounded-2xl p-4 col-span-2 sm:col-span-1">
-              <div id="stat-label-last" class="text-[11px] uppercase tracking-wider text-slate-400">Last Watched</div>
-              <div id="stat-last-watched" class="text-sm font-bold text-rose-300 mt-2 truncate">—</div>
+            <div class="glass-panel rounded-2xl p-4">
+              <div id="stat-label-last" class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Last Watched</div>
+              <div id="stat-last-watched" class="text-xs sm:text-sm font-bold text-rose-300 mt-2 truncate">—</div>
             </div>
           </div>
 
-          <div class="glass-panel rounded-2xl p-5">
-            <h3 id="history-list-title" class="text-sm sm:text-base font-bold text-white mb-3">
-              🎥 Watch History &amp; Progress Log
-            </h3>
-            <div id="watch-history-list" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
+          <div class="glass-panel rounded-2xl p-5 space-y-3">
+            <h3 id="history-list-title" class="text-sm font-bold text-white">🎥 Watch History &amp; Progress Log</h3>
+            <div id="watch-history-list" class="space-y-2.5 max-h-[360px] overflow-y-auto pr-1"></div>
           </div>
         </div>
       </div>
     </section>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- ROOM LOBBY CHOICE MODAL (3 OPTIONS: ADMIN HALL / CUSTOM CODE / NEW)   -->
+  <!-- ===================================================================== -->
+  <div id="room-choice-modal" class="fixed inset-0 z-[9980] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="w-full max-w-md rounded-3xl glass-panel border border-white/15 p-6 space-y-4 shadow-2xl">
+      <div class="text-center space-y-1">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-600 to-amber-500 text-white font-black text-lg mb-1">
+          KM
+        </div>
+        <h3 id="room-modal-title" class="text-lg sm:text-xl font-black text-white">Choose Cinema Hall</h3>
+        <p id="room-modal-subtitle" class="text-xs text-slate-400">
+          Connect directly to the fixed Admin Hall, enter a room code, or create your own private hall.
+        </p>
+      </div>
+
+      <!-- Option 1: Direct Connect to Fixed Admin Hall -->
+      <button
+        id="join-admin-hall-btn"
+        type="button"
+        class="cinema-btn w-full p-3.5 rounded-2xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-left flex items-center justify-between shadow-lg shadow-rose-950/60"
+      >
+        <div>
+          <div id="opt-admin-hall-title" class="text-sm font-extrabold text-white">1. Connect to Admin Hall</div>
+          <div id="opt-admin-hall-desc" class="text-[11px] text-rose-100/85">Fixed Code: <span class="font-mono font-bold">KMOON-ADMIN</span></div>
+        </div>
+        <span class="text-lg text-white">→</span>
+      </button>
+
+      <!-- Option 2: Enter Room Code -->
+      <div class="p-3.5 rounded-2xl bg-black/45 border border-white/10 space-y-2">
+        <div id="opt-enter-code-title" class="text-xs font-bold text-slate-200">2. Enter Room Code</div>
+        <div class="flex items-center gap-2">
+          <input
+            id="custom-room-code-input"
+            type="text"
+            maxlength="24"
+            placeholder="e.g. KMOON-VIP7"
+            class="flex-1 px-3 py-2 rounded-xl bg-black/60 border border-white/15 text-xs sm:text-sm font-mono uppercase text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+          />
+          <button
+            id="join-code-hall-btn"
+            type="button"
+            class="cinema-btn px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shrink-0"
+          >
+            Join
+          </button>
+        </div>
+      </div>
+
+      <!-- Option 3: Create New Private Room -->
+      <button
+        id="create-new-hall-btn"
+        type="button"
+        class="cinema-btn w-full p-3.5 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 text-left flex items-center justify-between"
+      >
+        <div>
+          <div id="opt-create-hall-title" class="text-sm font-bold text-white">3. Create New Room</div>
+          <div id="opt-create-hall-desc" class="text-[11px] text-slate-400">Generate a shareable room code where you are Host</div>
+        </div>
+        <span class="text-base text-amber-300 font-bold">+</span>
+      </button>
+    </div>
   </div>
 
   <!-- ===================================================================== -->
@@ -1010,7 +1052,6 @@
       doc,
       setDoc,
       getDoc,
-      updateDoc,
       deleteDoc,
       onSnapshot,
       collection,
@@ -1030,13 +1071,11 @@
     const app = initializeApp(firebaseConfig);
     try {
       getAnalytics(app);
-    } catch (_) {
-      // Analytics optional in non-browser/restricted contexts
-    }
+    } catch (_) {}
 
     const auth = getAuth(app);
     const db = getFirestore(app);
-    const ROOM_ID = "k-moon-main-hall";
+    const FIXED_ADMIN_ROOM_ID = "KMOON-ADMIN";
 
     // =====================================================================
     // 4-LANGUAGE DICTIONARY (EN, TR, RU, KA)
@@ -1071,7 +1110,7 @@
         btnFullscreen: "Fullscreen",
         hudAutoHide: "Auto-hides cleanly",
         studioHeading: "🎬 Broadcast & Source Studio",
-        studioSubtitle: "Starting any new source automatically stops the previous stream.",
+        studioSubtitle: "Starting any new source automatically stops the previous stream. Local videos & screen stream live via WebRTC.",
         btnResetBroadcast: "Reset Broadcast",
         tabSourceUrl: "Video / Platform Link",
         tabSourceLocal: "Local Movie File",
@@ -1080,15 +1119,22 @@
         urlPlaceholder: "Paste YouTube, Dailymotion, Vimeo, Odysee, Rumble, VK, Rutube, PornHub, xHamster, etc.",
         supportedPlatforms: "Supports: YouTube, Dailymotion, Vimeo, Odysee, Rumble, PeerTube, Twitch, Rutube, PornHub, xHamster, NoodleMagazine, Yandex Video, VK Video, OK.ru, ePorner + MP4/WebM/OGG/M3U8 & embed URLs.",
         btnStartUrl: "▶ Start Link Broadcast",
-        localFileLabel: "Select a local movie file (MP4, WebM, OGG, MOV)",
-        localFileHint: "Zero-copy chunked browser stream (URL.createObjectURL): large multi-GB files play smoothly without freezing memory.",
+        btnQueueUrl: "+ Add to TV Queue",
+        localFileLabel: "Select a local movie file from Phone or PC (MP4, WebM, OGG, MOV)",
+        localFileHint: "Zero-copy chunked stream + real-time WebRTC broadcast: viewers watch live with zero lag!",
         btnChooseFile: "Choose Movie File",
-        btnStartLocal: "▶ Play Local Movie",
+        btnStartLocal: "▶ Play & Stream Live",
+        btnQueueLocal: "+ Add File to TV Queue",
         screenShareTitle: "Share Window, Game, or Screen + Audio",
         screenShareTip: "Audio Fix: In the browser picker, select your Window / Game / Screen AND enable 'Share audio' / 'Share tab audio'. Web Audio API routes & boosts audio cleanly.",
         lblMonitorAudio: "Speaker Output",
         btnStartScreen: "🖥️ Start Screen / App Share",
         lblAudioGain: "Audio Gain:",
+        queueHeading: "📺 TV Broadcast Queue (Auto-Play Schedule)",
+        queueSubtitle: "Only Admin & Moderators can see and manage this schedule. When one video ends, the next plays automatically.",
+        btnPlayNextQueue: "⏭ Play Next",
+        btnClearQueue: "Clear Queue",
+        queueEmpty: "TV Queue is empty. Add links or local movie files to auto-play sequentially.",
         viewerCardTitle: "Audience Mode Active",
         viewerCardDesc: "You are watching the live room feed together with everyone else. Use the chat panel to talk and share emojis.",
         viewerSyncBadge: "● Synced with Hall",
@@ -1106,7 +1152,8 @@
         btnBackCinema: "← Back to Cinema Hall",
         guestProfileMsg: "Personal profiles and persistent watch statistics are available for registered members.",
         btnGuestUpgrade: "Go to Registration / Sign In",
-        lblAvatarUrl: "Profile Picture URL",
+        lblAvatarUrl: "Profile Picture (Upload from Phone/PC or URL)",
+        btnUploadAvatar: "📷 Upload Photo from Device",
         lblAvatarPresets: "Quick Presets",
         lblAboutMe: "About Me",
         btnSaveProfile: "Save Profile Changes",
@@ -1119,7 +1166,16 @@
         roleVip: "VIP",
         roleMember: "MEMBER",
         roleGuest: "GUEST",
+        accountMemberTag: "Member",
+        accountGuestTag: "Guest",
         noHistory: "No watched titles recorded yet. Join a broadcast to build your watch history.",
+        roomModalTitle: "Choose Cinema Hall",
+        roomModalSubtitle: "Connect directly to the fixed Admin Hall, enter a room code, or create your own private hall.",
+        optAdminHallTitle: "1. Connect to Admin Hall",
+        optEnterCodeTitle: "2. Enter Room Code",
+        btnJoinCode: "Join",
+        optCreateHallTitle: "3. Create New Room",
+        optCreateHallDesc: "Generate a shareable room code where you are Host",
       },
       tr: {
         curtainSub: "ÖZEL SİNEMA & BİRLİKTE İZLEME ODASI",
@@ -1150,24 +1206,31 @@
         btnFullscreen: "Tam Ekran",
         hudAutoHide: "Otomatik gizlenir",
         studioHeading: "🎬 Yayın & Kaynak Stüdyosu",
-        studioSubtitle: "Yeni bir yayın açıldığında önceki yayın otomatik olarak durdurulur.",
+        studioSubtitle: "Yeni bir yayın açıldığında önceki yayın otomatik durur. Bilgisayar/telefon videoları WebRTC ile izleyicilere anlık gider.",
         btnResetBroadcast: "Yayını Sıfırla",
         tabSourceUrl: "Video / Platform Linki",
-        tabSourceLocal: "Bilgisayardan Film",
+        tabSourceLocal: "Bilgisayar / Telefon Filmi",
         tabSourceScreen: "Ekran / Oyun / Uygulama + Ses",
         titlePlaceholder: "Film / Yayın Başlığı (isteğe bağlı)",
         urlPlaceholder: "YouTube, Dailymotion, Vimeo, Odysee, Rumble, VK, Rutube, PornHub, xHamster vb. link yapıştır",
         supportedPlatforms: "Desteklenenler: YouTube, Dailymotion, Vimeo, Odysee, Rumble, PeerTube, Twitch, Rutube, PornHub, xHamster, NoodleMagazine, Yandex Video, VK Video, OK.ru, ePorner + MP4/WebM/OGG/M3U8 & embed linkler.",
         btnStartUrl: "▶ Bağlantı Yayınını Başlat",
-        localFileLabel: "Bilgisayardan büyük/küçük film dosyası seç (MP4, WebM, OGG, MOV)",
-        localFileHint: "Belleği dondurmayan parça akışı (URL.createObjectURL): çok büyük dosyalar bile akıcı oynatılır.",
+        btnQueueUrl: "+ TV Kuyruğuna Ekle",
+        localFileLabel: "Telefon veya bilgisayardan film dosyası seç (MP4, WebM, OGG, MOV)",
+        localFileHint: "Anlık WebRTC canlı aktarımı: açtığınız video gecikmesiz olarak tüm izleyicilere gider.",
         btnChooseFile: "Film Dosyası Seç",
-        btnStartLocal: "▶ Yerel Filmi Oynat",
+        btnStartLocal: "▶ Oynat & Canlı Yayınla",
+        btnQueueLocal: "+ Dosyayı Kuyruğa Ekle",
         screenShareTitle: "Pencere, Oyun veya Ekran + Ses Paylaş",
         screenShareTip: "Ses Çözümü: Tarayıcı penceresinde Pencere/Oyun/Ekran seçip 'Ses paylaş' / 'Sekme sesini paylaş' seçeneğini açın. Web Audio API sesi temiz şekilde iletir.",
         lblMonitorAudio: "Hoparlör Sesi",
         btnStartScreen: "🖥️ Ekran / Uygulama Paylaş",
         lblAudioGain: "Ses Kazancı:",
+        queueHeading: "📺 TV Yayın Akışı & Kuyruk (Otomatik Sıralı)",
+        queueSubtitle: "Yayın akışını sadece Admin ve Moderatörler görür ve düzenler. Biri bitince sıradaki otomatik başlar.",
+        btnPlayNextQueue: "⏭ Sıradakini Oynat",
+        btnClearQueue: "Kuyruğu Temizle",
+        queueEmpty: "Yayın kuyruğu boş. Sırayla otomatik oynatmak için link veya cihazdan video ekleyin.",
         viewerCardTitle: "İzleyici Modu Aktif",
         viewerCardDesc: "Herkesle birlikte canlı yayını izliyorsunuz. Sohbet panelinden yazışabilir ve emoji gönderebilirsiniz.",
         viewerSyncBadge: "● Salonla Senkron",
@@ -1181,11 +1244,12 @@
         chatInputPlaceholder: "Herkese mesaj yaz...",
         btnSend: "Gönder",
         profileTitle: "Profilim & İzleme İstatistiklerim",
-        profileSubtitle: "Profil resmini ve hakkında yazını düzenle, izlediğin içerikleri ve süreyi takip et.",
+        profileSubtitle: "Telefon veya bilgisayardan profil resmini yükle, hakkında yazını düzenle, izlediğin içerikleri takip et.",
         btnBackCinema: "← Sinema Salonuna Dön",
         guestProfileMsg: "Kişisel profil ve izleme istatistikleri üye kullanıcılar içindir.",
         btnGuestUpgrade: "Üye Ol / Giriş Yap",
-        lblAvatarUrl: "Profil Resmi Bağlantısı",
+        lblAvatarUrl: "Profil Resmi (Cihazdan Yükle veya Link)",
+        btnUploadAvatar: "📷 Telefon / Bilgisayardan Fotoğraf Yükle",
         lblAvatarPresets: "Hazır Avatarlar",
         lblAboutMe: "Hakkımda",
         btnSaveProfile: "Profili Kaydet",
@@ -1198,7 +1262,16 @@
         roleVip: "VİP",
         roleMember: "ÜYE",
         roleGuest: "MİSAFİR",
+        accountMemberTag: "Üye",
+        accountGuestTag: "Misafir",
         noHistory: "Henüz kayıtlı izleme geçmişi yok. Yayına katıldıkça istatistiklerin burada birikir.",
+        roomModalTitle: "Sinema Odası Seçimi",
+        roomModalSubtitle: "Sabit Admin odasına doğrudan bağlanın, oda kodu girin veya kendi odanızı oluşturun.",
+        optAdminHallTitle: "1. Admin Odasına Bağlan",
+        optEnterCodeTitle: "2. Oda Kodu Gir",
+        btnJoinCode: "Katıl",
+        optCreateHallTitle: "3. Yeni Oda Oluştur",
+        optCreateHallDesc: "Paylaşılabilir oda kodu oluşturun ve yönetici olun",
       },
       ru: {
         curtainSub: "ЧАСТНЫЙ КИНОЗАЛ И СОВМЕСТНЫЙ ПРОСМОТР",
@@ -1224,29 +1297,36 @@
         navProfile: "Профиль и статистика",
         btnExit: "Выход",
         standbyTitle: "Ожидание трансляции",
-        standbyDesc: "Админ или модератор может запустить ссылку, видеофайл с ПК или трансляцию экрана/игры со звуком.",
+        standbyDesc: "Админ или модератор может запустить ссылку, видеофайл с ПК/телефона или трансляцию экрана/игры со звуком.",
         btnVolume: "Звук",
         btnFullscreen: "Полный экран",
         hudAutoHide: "Скрывается автоматически",
         studioHeading: "🎬 Студия трансляции и источников",
-        studioSubtitle: "При запуске нового источника предыдущий эфир останавливается автоматически.",
+        studioSubtitle: "Локальные файлы и экран передаются зрителям мгновенно через WebRTC без задержек.",
         btnResetBroadcast: "Сбросить эфир",
         tabSourceUrl: "Ссылка на видео / сайт",
-        tabSourceLocal: "Фильм с компьютера",
+        tabSourceLocal: "Фильм с ПК / телефона",
         tabSourceScreen: "Экран / Игра / Приложение + Звук",
         titlePlaceholder: "Название фильма / эфира (необязательно)",
         urlPlaceholder: "Вставьте ссылку YouTube, Dailymotion, Vimeo, Odysee, Rumble, VK, Rutube, PornHub, xHamster и др.",
-        supportedPlatforms: "Поддержка: YouTube, Dailymotion, Vimeo, Odysee, Rumble, PeerTube, Twitch, Rutube, PornHub, xHamster, NoodleMagazine, Yandex Video, VK Video, OK.ru, ePorner + MP4/WebM/OGG/M3U8 и embed.",
+        supportedPlatforms: "Поддержка: YouTube, Dailymotion, Vimeo, Odysee, Rumble, PeerTube, Twitch, Rutube, PornHub, xHamster, NoodleMagazine, Yandex Video, VK Video, OK.ru, ePorner + MP4/WebM/OGG/M3U8.",
         btnStartUrl: "▶ Начать эфир по ссылке",
-        localFileLabel: "Выберите видеофайл с компьютера (MP4, WebM, OGG, MOV)",
-        localFileHint: "Потоковое воспроизведение без загрузки всего файла в память (URL.createObjectURL): даже большие фильмы идут плавно.",
+        btnQueueUrl: "+ В ТВ-очередь",
+        localFileLabel: "Выберите видеофайл с телефона или ПК (MP4, WebM, OGG, MOV)",
+        localFileHint: "Мгновенная WebRTC-трансляция всем зрителям без задержек.",
         btnChooseFile: "Выбрать файл",
-        btnStartLocal: "▶ Запустить локальный фильм",
+        btnStartLocal: "▶ Запустить и транслировать",
+        btnQueueLocal: "+ Файл в очередь",
         screenShareTitle: "Трансляция окна, игры или экрана + звук",
-        screenShareTip: "Решение со звуком: в окне выбора экрана выберите окно/игру/экран и включите «Поделиться аудио». Web Audio API стабильно передаёт звук.",
+        screenShareTip: "Решение со звуком: выберите окно/игру/экран и включите «Поделиться аудио».",
         lblMonitorAudio: "Звук на динамики",
         btnStartScreen: "🖥️ Запустить захват экрана",
         lblAudioGain: "Усиление звука:",
+        queueHeading: "📺 ТВ-очередь эфира (Автовоспроизведение)",
+        queueSubtitle: "Очередь видят и редактируют только Админ и Модераторы. После окончания видео запускается следующее.",
+        btnPlayNextQueue: "⏭ Следующее",
+        btnClearQueue: "Очистить",
+        queueEmpty: "Очередь пуста. Добавьте ссылки или файлы с устройства.",
         viewerCardTitle: "Режим зрителя активен",
         viewerCardDesc: "Вы смотрите трансляцию вместе со всеми. Пишите сообщения и отправляйте эмодзи в общем чате.",
         viewerSyncBadge: "● Синхронизировано",
@@ -1260,11 +1340,12 @@
         chatInputPlaceholder: "Написать сообщение всем...",
         btnSend: "Отправить",
         profileTitle: "Мой профиль и статистика просмотров",
-        profileSubtitle: "Настройте аватар, информацию о себе и следите за просмотренными фильмами и временем.",
+        profileSubtitle: "Загрузите фото с телефона или ПК, заполните информацию о себе и следите за статистикой.",
         btnBackCinema: "← Вернуться в кинозал",
         guestProfileMsg: "Личный профиль и история просмотров доступны зарегистрированным участникам.",
         btnGuestUpgrade: "Перейти к регистрации / входу",
-        lblAvatarUrl: "Ссылка на аватар",
+        lblAvatarUrl: "Фото профиля (загрузить с устройства или ссылка)",
+        btnUploadAvatar: "📷 Загрузить фото с телефона / ПК",
         lblAvatarPresets: "Готовые аватары",
         lblAboutMe: "О себе",
         btnSaveProfile: "Сохранить профиль",
@@ -1277,7 +1358,16 @@
         roleVip: "VIP",
         roleMember: "УЧАСТНИК",
         roleGuest: "ГОСТЬ",
-        noHistory: "История просмотров пока пуста. Присоединяйтесь к эфирам для сбора статистики.",
+        accountMemberTag: "Участник",
+        accountGuestTag: "Гость",
+        noHistory: "История просмотров пока пуста.",
+        roomModalTitle: "Выбор кинозала",
+        roomModalSubtitle: "Подключитесь к залу админа, введите код комнаты или создайте свою.",
+        optAdminHallTitle: "1. Подключиться к залу Админа",
+        optEnterCodeTitle: "2. Ввести код комнаты",
+        btnJoinCode: "Войти",
+        optCreateHallTitle: "3. Создать новую комнату",
+        optCreateHallDesc: "Создать комнату со своим кодом и правами хоста",
       },
       ka: {
         curtainSub: "პირადი კინოთეატრი და ერთობლივი ყურება",
@@ -1303,29 +1393,36 @@
         navProfile: "პროფილი და სტატისტიკა",
         btnExit: "გასვლა",
         standbyTitle: "ეთერის მოლოდინში",
-        standbyDesc: "ადმინს ან მოდერატორს შეუძლია ჩართოს ვიდეო ბმული, ფილმი კომპიუტერიდან ან ეკრანის/თამაშის გაზიარება ხმით.",
+        standbyDesc: "ადმინს ან მოდერატორს შეუძლია ჩართოს ვიდეო ბმული, ფილმი მოწყობილობიდან ან ეკრანის გაზიარება ხმით.",
         btnVolume: "ხმა",
         btnFullscreen: "სრული ეკრანი",
         hudAutoHide: "ავტომატურად იმალება",
         studioHeading: "🎬 ეთერისა და წყაროების სტუდია",
-        studioSubtitle: "ახალი წყაროს ჩართვისას წინა ეთერი ავტომატურად ჩერდება.",
+        studioSubtitle: "ფილმები და ეკრანი გადაეცემა მაყურებლებს მყისიერად WebRTC-ით დაყოვნების გარეშე.",
         btnResetBroadcast: "ეთერის განულება",
         tabSourceUrl: "ვიდეო / პლატფორმის ბმული",
-        tabSourceLocal: "ფილმი კომპიუტერიდან",
+        tabSourceLocal: "ფილმი ტელეფონიდან / კომპიუტერიდან",
         tabSourceScreen: "ეკრანი / თამაში / აპლიკაცია + ხმა",
         titlePlaceholder: "ფილმის / ეთერის სათაური (არასავალდებულო)",
         urlPlaceholder: "ჩასვით YouTube, Dailymotion, Vimeo, Odysee, Rumble, VK, Rutube, PornHub, xHamster და სხვა ბმული",
-        supportedPlatforms: "მხარდაჭერა: YouTube, Dailymotion, Vimeo, Odysee, Rumble, PeerTube, Twitch, Rutube, PornHub, xHamster, NoodleMagazine, Yandex Video, VK Video, OK.ru, ePorner + MP4/WebM/OGG/M3U8 და embed.",
+        supportedPlatforms: "მხარდაჭერა: YouTube, Dailymotion, Vimeo, Odysee, Rumble, PeerTube, Twitch, Rutube, PornHub, xHamster, NoodleMagazine, Yandex Video, VK Video, OK.ru, ePorner + MP4/WebM/OGG.",
         btnStartUrl: "▶ ბმულით ეთერის დაწყება",
-        localFileLabel: "აირჩიეთ ვიდეოფაილი კომპიუტერიდან (MP4, WebM, OGG, MOV)",
-        localFileHint: "ნაკადური დაკვრა ოპერატიული მეხსიერების გადატვირთვის გარეშე (URL.createObjectURL): დიდი ფაილებიც გამართულად მუშაობს.",
+        btnQueueUrl: "+ TV რიგში დამატება",
+        localFileLabel: "აირჩიეთ ვიდეოფაილი ტელეფონიდან ან კომპიუტერიდან",
+        localFileHint: "მყისიერი WebRTC გადაცემა ყველა მაყურებლისთვის.",
         btnChooseFile: "ფაილის არჩევა",
-        btnStartLocal: "▶ ფილმის ჩართვა",
+        btnStartLocal: "▶ ჩართვა და ტრანსლაცია",
+        btnQueueLocal: "+ ფაილის რიგში დამატება",
         screenShareTitle: "ფანჯრის, თამაშის ან ეკრანის + ხმის გაზიარება",
-        screenShareTip: "ხმის გამოსწორება: ბრაუზერის ფანჯარაში აირჩიეთ ფანჯარა/თამაში/ეკრანი და ჩართეთ 'Share audio'. Web Audio API ხმას სტაბილურად გადასცემს.",
+        screenShareTip: "ხმის გამოსწორება: აირჩიეთ ფანჯარა/თამაში/ეკრანი და ჩართეთ 'Share audio'.",
         lblMonitorAudio: "დინამიკის ხმა",
         btnStartScreen: "🖥️ ეკრანის / აპის გაზიარება",
         lblAudioGain: "ხმის გაძლიერება:",
+        queueHeading: "📺 TV ეთერის რიგი (ავტომატური განრიგი)",
+        queueSubtitle: "განრიგს ხედავენ და მართავენ მხოლოდ ადმინი და მოდერატორები. ერთი ვიდეოს დასრულებისას ირთვება შემდეგი.",
+        btnPlayNextQueue: "⏭ შემდეგი",
+        btnClearQueue: "გასუფთავება",
+        queueEmpty: "რიგი ცარიელია. დაამატეთ ბმულები ან ვიდეოფაილები.",
         viewerCardTitle: "მაყურებლის რეჟიმი აქტიურია",
         viewerCardDesc: "თქვენ ერთად უყურებთ ეთერს სხვებთან ერთად. გამოიყენეთ ჩატი და ემოჯიები.",
         viewerSyncBadge: "● სინქრონშია",
@@ -1339,11 +1436,12 @@
         chatInputPlaceholder: "მიწერეთ ყველას...",
         btnSend: "გაგზავნა",
         profileTitle: "ჩემი პროფილი და სტატისტიკა",
-        profileSubtitle: "შეცვალეთ ავატარი, ბიოგრაფია და აკონტროლეთ ნანახი ფილმები და დრო.",
+        profileSubtitle: "ატვირთეთ ფოტო ტელეფონიდან ან კომპიუტერიდან, შეავსეთ ბიოგრაფია და ნახეთ სტატისტიკა.",
         btnBackCinema: "← კინოდარბაზში დაბრუნება",
         guestProfileMsg: "პირადი პროფილი და ყურების ისტორია ხელმისაწვდომია რეგისტრირებული წევრებისთვის.",
         btnGuestUpgrade: "რეგისტრაცია / შესვლა",
-        lblAvatarUrl: "ავატარის ბმული",
+        lblAvatarUrl: "პროფილის ფოტო (ატვირთვა ან ბმული)",
+        btnUploadAvatar: "📷 ფოტოს ატვირთვა მოწყობილობიდან",
         lblAvatarPresets: "მზა ავატარები",
         lblAboutMe: "ჩემ შესახებ",
         btnSaveProfile: "პროფილის შენახვა",
@@ -1356,7 +1454,16 @@
         roleVip: "VIP",
         roleMember: "წევრი",
         roleGuest: "სტუმარი",
+        accountMemberTag: "წევრი",
+        accountGuestTag: "სტუმარი",
         noHistory: "ნანახი ფილმების ისტორია ჯერ ცარიელია.",
+        roomModalTitle: "აირჩიეთ კინოდარბაზი",
+        roomModalSubtitle: "დაუკავშირდით ადმინის დარბაზს, შეიყვანეთ კოდი ან შექმენით ახალი ოთახი.",
+        optAdminHallTitle: "1. ადმინის დარბაზთან დაკავშირება",
+        optEnterCodeTitle: "2. ოთახის კოდის შეყვანა",
+        btnJoinCode: "შესვლა",
+        optCreateHallTitle: "3. ახალი ოთახის შექმნა",
+        optCreateHallDesc: "შექმენით გასაზიარებელი კოდი და გახდით ჰოსტი",
       },
     };
 
@@ -1379,38 +1486,47 @@
     ];
 
     // =====================================================================
-    // APPLICATION STATE (IN-MEMORY + LIVE SYNC WITH FIRESTORE FALLBACK)
+    // APPLICATION STATE (IN-MEMORY + LIVE SYNC WITH FIRESTORE + WEBRTC P2P)
     // =====================================================================
     const state = {
       lang: "en",
-      user: null, // { uid, name, email, role: 'admin'|'moderator'|'vip'|'member'|'guest', isGuest, avatar, bio }
+      roomId: FIXED_ADMIN_ROOM_ID,
+      user: null,
       stream: {
         active: false,
-        type: "none", // 'url' | 'embed' | 'local' | 'screen'
+        type: "none",
         title: "",
         url: "",
+        videoId: "",
         embedUrl: "",
+        broadcasterUid: "",
         updatedAt: 0,
       },
+      tvQueue: [],
+      localFileRegistry: new Map(),
       chatRestricted: false,
       bannedIds: new Set(),
       kickedIds: new Set(),
-      roleOverrides: new Map(), // uid -> 'vip' | 'moderator' | 'member'
-      viewers: new Map(), // uid -> viewer object
+      roleOverrides: new Map(),
+      viewers: new Map(),
       messages: [],
-      watchHistory: [], // { title, sourceType, watchedSeconds, lastWatchedAt }
+      watchHistory: [],
       watchSessionStart: null,
       watchSessionTitle: "",
       watchSessionType: "",
       localObjectUrl: null,
       screenStream: null,
+      activeBroadcastMediaStream: null,
+      peerConnections: new Map(),
+      processedSignals: new Set(),
+      ytPlayer: null,
+      ytApiReady: false,
       audioContext: null,
       audioGainNode: null,
       firestoreOnline: false,
       hudTimer: null,
     };
 
-    // DOM References
     const $ = (id) => document.getElementById(id);
 
     // =====================================================================
@@ -1437,29 +1553,8 @@
     }
 
     // =====================================================================
-    // RENDER NETFLIX POSTER GRID & CURTAIN SPLASH SCREEN
+    // OPENING CURTAIN SPLASH SCREEN LOGIC
     // =====================================================================
-    function buildPosterGrid() {
-      const grid = $("poster-grid");
-      grid.innerHTML = "";
-      const repeated = [...POSTER_ITEMS, ...POSTER_ITEMS, ...POSTER_ITEMS];
-      repeated.forEach((item, idx) => {
-        const card = document.createElement("div");
-        card.className = `poster-card bg-gradient-to-br ${item.grad}`;
-        card.innerHTML = `
-          <div class="flex items-center justify-between text-[10px] font-bold tracking-widest text-white/70">
-            <span>${item.tag}</span>
-            <span>${item.year}</span>
-          </div>
-          <div class="z-10">
-            <div class="w-7 h-1 bg-amber-400/80 rounded-full mb-2"></div>
-            <div class="text-xs sm:text-sm font-black tracking-wide text-white leading-tight">${item.title} #${idx + 1}</div>
-          </div>
-        `;
-        grid.appendChild(card);
-      });
-    }
-
     function openCurtain() {
       const curtain = $("curtain-screen");
       if (!curtain || curtain.classList.contains("open")) return;
@@ -1467,29 +1562,53 @@
       setTimeout(() => {
         curtain.classList.add("curtain-hidden");
         curtain.setAttribute("aria-hidden", "true");
-      }, 1200);
+      }, 1250);
     }
 
     // =====================================================================
-    // 4-LANGUAGE TRANSLATION ENGINE
+    // BUILD NETFLIX-STYLE POSTER BACKGROUND
+    // =====================================================================
+    function buildPosterGrid() {
+      const grid = $("poster-grid");
+      if (!grid) return;
+      const repeated = [...POSTER_ITEMS, ...POSTER_ITEMS, ...POSTER_ITEMS];
+      grid.innerHTML = repeated
+        .map(
+          (item) => `
+          <div class="poster-card bg-gradient-to-br ${item.grad}">
+            <div class="flex items-center justify-between text-[10px] font-bold tracking-wider">
+              <span class="px-2 py-0.5 rounded bg-black/50 text-amber-300 border border-white/10">${item.tag}</span>
+              <span class="text-white/70">${item.year}</span>
+            </div>
+            <div>
+              <div class="text-[10px] tracking-[0.25em] text-rose-400 font-extrabold uppercase">K-MOON ORIGINAL</div>
+              <div class="text-sm sm:text-base font-black text-white leading-tight mt-0.5">${item.title}</div>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    // =====================================================================
+    // FULL-PAGE TRANSLATION ENGINE (EN, TR, RU, KA)
     // =====================================================================
     function getRoleLabel(role) {
       const t = TRANSLATIONS[state.lang] || TRANSLATIONS.en;
-      switch (role) {
-        case "admin": return t.roleAdmin;
-        case "moderator": return t.roleMod;
-        case "vip": return t.roleVip;
-        case "member": return t.roleMember;
-        default: return t.roleGuest;
-      }
+      if (role === "admin") return t.roleAdmin;
+      if (role === "moderator") return t.roleMod;
+      if (role === "vip") return t.roleVip;
+      if (role === "member") return t.roleMember;
+      return t.roleGuest;
     }
 
     function applyLanguage(lang) {
       state.lang = TRANSLATIONS[lang] ? lang : "en";
       document.documentElement.lang = state.lang;
       const t = TRANSLATIONS[state.lang];
+      const setText = (id, val) => { const el = $(id); if (el) el.textContent = val; };
+      const setPlaceholder = (id, val) => { const el = $(id); if (el) el.placeholder = val; };
 
-      // Active state on all EN/TR/RU/KA buttons
       document.querySelectorAll(".lang-btn").forEach((btn) => {
         const isActive = btn.dataset.lang === state.lang;
         btn.classList.toggle("bg-rose-600", isActive);
@@ -1497,109 +1616,118 @@
         btn.classList.toggle("text-slate-300", !isActive);
       });
 
-      // Curtain & Auth labels
-      $("curtain-subtitle").textContent = t.curtainSub;
-      $("curtain-loading-text").textContent = t.curtainLoading;
-      $("skip-curtain-btn").textContent = t.skipCurtain;
-      $("auth-tagline").textContent = t.authTagline;
-      $("tab-login").textContent = t.tabLogin;
-      $("tab-register").textContent = t.tabRegister;
-      $("tab-guest").textContent = t.tabGuest;
-      $("lbl-login-email").textContent = t.lblLoginEmail;
-      $("lbl-login-pass").textContent = t.lblLoginPass;
-      $("host-hint-text").textContent = t.hostHint;
-      $("fill-host-btn").textContent = t.hostFill;
-      $("btn-login-submit").textContent = t.btnLogin;
-      $("lbl-reg-name").textContent = t.lblRegName;
-      $("lbl-reg-email").textContent = t.lblRegEmail;
-      $("lbl-reg-pass").textContent = t.lblRegPass;
-      $("btn-register-submit").textContent = t.btnRegister;
-      $("lbl-guest-name").textContent = t.lblGuestName;
-      $("guest-note-text").textContent = t.guestNote;
-      $("btn-guest-submit").textContent = t.btnGuest;
+      setText("curtain-subtitle", t.curtainSub);
+      setText("curtain-loading-text", t.curtainLoading);
+      setText("skip-curtain-btn", t.skipCurtain);
+      setText("auth-tagline", t.authTagline);
+      setText("tab-login", t.tabLogin);
+      setText("tab-register", t.tabRegister);
+      setText("tab-guest", t.tabGuest);
+      setText("lbl-login-email", t.lblLoginEmail);
+      setText("lbl-login-pass", t.lblLoginPass);
+      setText("host-hint-text", t.hostHint);
+      setText("fill-host-btn", t.hostFill);
+      setText("btn-login-submit", t.btnLogin);
+      setText("lbl-reg-name", t.lblRegName);
+      setText("lbl-reg-email", t.lblRegEmail);
+      setText("lbl-reg-pass", t.lblRegPass);
+      setText("btn-register-submit", t.btnRegister);
+      setText("lbl-guest-name", t.lblGuestName);
+      setText("guest-note-text", t.guestNote);
+      setText("btn-guest-submit", t.btnGuest);
 
-      // Top Header & Room labels
-      $("nav-cinema-btn").textContent = t.navCinema;
-      $("nav-profile-btn").textContent = t.navProfile;
-      $("logout-btn").textContent = t.btnExit;
-      $("standby-title").textContent = t.standbyTitle;
-      $("standby-desc").textContent = t.standbyDesc;
-      $("btn-volume-text").textContent = t.btnVolume;
-      $("btn-fullscreen-text").textContent = t.btnFullscreen;
-      $("hud-auto-hide-hint").textContent = t.hudAutoHide;
+      setText("room-modal-title", t.roomModalTitle);
+      setText("room-modal-subtitle", t.roomModalSubtitle);
+      setText("opt-admin-hall-title", t.optAdminHallTitle);
+      setText("opt-enter-code-title", t.optEnterCodeTitle);
+      setText("join-code-hall-btn", t.btnJoinCode);
+      setText("opt-create-hall-title", t.optCreateHallTitle);
+      setText("opt-create-hall-desc", t.optCreateHallDesc);
 
-      // Broadcast Studio
-      $("studio-heading").innerHTML = `<span>${t.studioHeading}</span>`;
-      $("studio-subtitle").textContent = t.studioSubtitle;
-      $("btn-reset-broadcast").textContent = t.btnResetBroadcast;
-      $("tab-source-url").textContent = t.tabSourceUrl;
-      $("tab-source-local").textContent = t.tabSourceLocal;
-      $("tab-source-screen").textContent = t.tabSourceScreen;
-      $("stream-title-input").placeholder = t.titlePlaceholder;
-      $("stream-url-input").placeholder = t.urlPlaceholder;
-      $("supported-platforms-text").textContent = t.supportedPlatforms;
-      $("start-url-stream-btn").textContent = t.btnStartUrl;
-      $("local-file-label").textContent = t.localFileLabel;
-      $("local-file-hint").textContent = t.localFileHint;
-      $("btn-choose-file").textContent = t.btnChooseFile;
-      $("start-local-stream-btn").textContent = t.btnStartLocal;
-      $("screen-share-title").textContent = t.screenShareTitle;
-      $("screen-share-audio-tip").textContent = t.screenShareTip;
-      $("lbl-monitor-audio").textContent = t.lblMonitorAudio;
-      $("start-screen-share-btn").textContent = t.btnStartScreen;
-      $("lbl-audio-gain").textContent = t.lblAudioGain;
+      setText("nav-cinema-btn", t.navCinema);
+      setText("nav-profile-btn", t.navProfile);
+      setText("logout-btn", t.btnExit);
+      setText("standby-title", t.standbyTitle);
+      setText("standby-desc", t.standbyDesc);
+      setText("btn-volume-text", t.btnVolume);
+      setText("btn-fullscreen-text", t.btnFullscreen);
+      setText("hud-auto-hide-hint", t.hudAutoHide);
 
-      // Viewer banner, viewers list & chat
-      $("viewer-card-title").textContent = t.viewerCardTitle;
-      $("viewer-card-desc").textContent = t.viewerCardDesc;
-      $("viewer-sync-badge").textContent = t.viewerSyncBadge;
-      $("viewers-heading").innerHTML = `<span>${t.viewersHeading}</span><span id="viewer-count-badge" class="px-2 py-0.5 rounded-full text-xs bg-rose-600/30 text-rose-200 border border-rose-500/40 font-mono">${state.viewers.size}</span>`;
-      $("viewers-subtitle").textContent = t.viewersSubtitle;
-      $("chat-heading").textContent = t.chatHeading;
-      $("chat-status-text").textContent = state.chatRestricted ? t.chatLockedStatus : t.chatOpenStatus;
-      $("toggle-chat-lock-btn").textContent = state.chatRestricted ? t.btnUnrestrictChat : t.btnRestrictChat;
-      $("chat-input").placeholder = t.chatInputPlaceholder;
-      $("chat-send-btn").textContent = t.btnSend;
+      if ($("studio-heading")) $("studio-heading").innerHTML = `<span>${t.studioHeading}</span>`;
+      setText("studio-subtitle", t.studioSubtitle);
+      setText("btn-reset-broadcast", t.btnResetBroadcast);
+      setText("tab-source-url", t.tabSourceUrl);
+      setText("tab-source-local", t.tabSourceLocal);
+      setText("tab-source-screen", t.tabSourceScreen);
+      setPlaceholder("stream-title-input", t.titlePlaceholder);
+      setPlaceholder("stream-url-input", t.urlPlaceholder);
+      setText("supported-platforms-text", t.supportedPlatforms);
+      setText("start-url-stream-btn", t.btnStartUrl);
+      setText("queue-url-btn", t.btnQueueUrl);
+      setText("local-file-label", t.localFileLabel);
+      setText("local-file-hint", t.localFileHint);
+      setText("btn-choose-file", t.btnChooseFile);
+      setText("start-local-stream-btn", t.btnStartLocal);
+      setText("queue-local-btn", t.btnQueueLocal);
+      setText("screen-share-title", t.screenShareTitle);
+      setText("screen-share-audio-tip", t.screenShareTip);
+      setText("lbl-monitor-audio", t.lblMonitorAudio);
+      setText("start-screen-share-btn", t.btnStartScreen);
+      setText("lbl-audio-gain", t.lblAudioGain);
+      if ($("queue-heading")) $("queue-heading").innerHTML = `<span>${t.queueHeading}</span><span id="queue-count-badge" class="px-2 py-0.5 rounded-full text-[11px] bg-amber-500/20 text-amber-200 font-mono">${state.tvQueue.length}</span>`;
+      setText("queue-subtitle", t.queueSubtitle);
+      setText("play-next-queue-btn", t.btnPlayNextQueue);
+      setText("clear-queue-btn", t.btnClearQueue);
 
-      // Profile & Stats page
-      $("profile-page-title").textContent = t.profileTitle;
-      $("profile-page-subtitle").textContent = t.profileSubtitle;
-      $("back-to-cinema-btn").textContent = t.btnBackCinema;
-      $("profile-guest-msg").textContent = t.guestProfileMsg;
-      $("guest-upgrade-btn").textContent = t.btnGuestUpgrade;
-      $("lbl-avatar-url").textContent = t.lblAvatarUrl;
-      $("lbl-avatar-presets").textContent = t.lblAvatarPresets;
-      $("lbl-about-me").textContent = t.lblAboutMe;
-      $("save-profile-btn").textContent = t.btnSaveProfile;
-      $("stat-label-titles").textContent = t.statTitles;
-      $("stat-label-time").textContent = t.statTime;
-      $("stat-label-last").textContent = t.statLast;
-      $("history-list-title").textContent = t.historyTitle;
+      setText("viewer-card-title", t.viewerCardTitle);
+      setText("viewer-card-desc", t.viewerCardDesc);
+      setText("viewer-sync-badge", t.viewerSyncBadge);
+      if ($("viewers-heading")) $("viewers-heading").innerHTML = `<span>${t.viewersHeading}</span><span id="viewer-count-badge" class="px-2 py-0.5 rounded-full text-xs bg-rose-600/30 text-rose-200 border border-rose-500/40 font-mono">${state.viewers.size}</span>`;
+      setText("viewers-subtitle", t.viewersSubtitle);
+      setText("chat-heading", t.chatHeading);
+      setText("chat-status-text", state.chatRestricted ? t.chatLockedStatus : t.chatOpenStatus);
+      setText("toggle-chat-lock-btn", state.chatRestricted ? t.btnUnrestrictChat : t.btnRestrictChat);
+      setPlaceholder("chat-input", t.chatInputPlaceholder);
+      setText("chat-send-btn", t.btnSend);
 
-      // Re-render dynamic elements so badges & messages reflect chosen language
+      setText("profile-page-title", t.profileTitle);
+      setText("profile-page-subtitle", t.profileSubtitle);
+      setText("back-to-cinema-btn", t.btnBackCinema);
+      setText("profile-guest-msg", t.guestProfileMsg);
+      setText("guest-upgrade-btn", t.btnGuestUpgrade);
+      setText("lbl-avatar-url", t.lblAvatarUrl);
+      setText("btn-upload-avatar", t.btnUploadAvatar);
+      setText("lbl-avatar-presets", t.lblAvatarPresets);
+      setText("lbl-about-me", t.lblAboutMe);
+      setText("save-profile-btn", t.btnSaveProfile);
+      setText("stat-label-titles", t.statTitles);
+      setText("stat-label-time", t.statTime);
+      setText("stat-label-last", t.statLast);
+      setText("history-list-title", t.historyTitle);
+
       if (state.user) {
-        $("header-user-role").textContent = getRoleLabel(state.user.role);
+        setText("header-user-role", getRoleLabel(state.user.role));
         renderViewers();
         renderMessages();
         renderWatchStats();
+        renderTvQueue();
         updateRolePermissionsUI();
       }
     }
 
     // =====================================================================
-    // ROLE PERMISSIONS & HIERARCHY HELPERS
-    // Roles: 'admin' | 'moderator' | 'vip' | 'member' | 'guest'
+    // PERMISSION & ROLE HELPERS (ADMIN vs MODERATOR vs VIP/MEMBER/GUEST)
     // =====================================================================
-    function canBroadcast(role) {
-      return role === "admin" || role === "moderator";
+    function isAdmin(role) {
+      return role === "admin";
     }
 
     function canModerateRoom(role) {
       return role === "admin" || role === "moderator";
     }
 
-    function isAdmin(role) {
-      return role === "admin";
+    function canBroadcast(role) {
+      return role === "admin" || role === "moderator";
     }
 
     function updateRolePermissionsUI() {
@@ -1609,22 +1737,135 @@
       const hasMod = canModerateRoom(role);
 
       $("broadcast-studio").classList.toggle("hidden", !hasStudio);
+      $("tv-queue-panel").classList.toggle("hidden", !hasStudio);
       $("viewer-info-card").classList.toggle("hidden", hasStudio);
       $("toggle-chat-lock-btn").classList.toggle("hidden", !hasMod);
       $("header-user-role").textContent = getRoleLabel(role);
       $("profile-display-role").textContent = getRoleLabel(role);
+      $("active-room-badge").textContent = `HALL: ${state.roomId}`;
+    }
+
+    // =====================================================================
+    // YOUTUBE IFRAME API LOADER (PERMANENT FIX FOR YOUTUBE ERROR 153)
+    // =====================================================================
+    function ensureYouTubeIframeAPI() {
+      return new Promise((resolve) => {
+        if (window.YT && window.YT.Player) {
+          state.ytApiReady = true;
+          resolve(window.YT);
+          return;
+        }
+        const prevCallback = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => {
+          state.ytApiReady = true;
+          if (typeof prevCallback === "function") prevCallback();
+          resolve(window.YT);
+        };
+        if (!document.getElementById("yt-iframe-api-script")) {
+          const tag = document.createElement("script");
+          tag.id = "yt-iframe-api-script";
+          tag.src = "https://www.youtube.com/iframe_api";
+          document.head.appendChild(tag);
+        }
+      });
+    }
+
+    async function mountYouTubePlayer(videoId) {
+      const container = $("embed-container");
+      const ytEl = $("yt-api-player");
+      const iframeEl = $("embed-iframe");
+      const videoEl = $("main-video");
+
+      videoEl.classList.add("hidden");
+      iframeEl.classList.add("hidden");
+      container.classList.remove("hidden");
+      ytEl.classList.remove("hidden");
+
+      const YT = await ensureYouTubeIframeAPI();
+      if (state.ytPlayer && typeof state.ytPlayer.loadVideoById === "function") {
+        try {
+          state.ytPlayer.loadVideoById(videoId);
+          return;
+        } catch (_) {
+          try { state.ytPlayer.destroy(); } catch (__) {}
+          state.ytPlayer = null;
+        }
+      }
+
+      ytEl.innerHTML = `<div id="yt-player-inner" class="w-full h-full"></div>`;
+      state.ytPlayer = new YT.Player("yt-player-inner", {
+        width: "100%",
+        height: "100%",
+        videoId,
+        host: "https://www.youtube-nocookie.com",
+        playerVars: {
+          autoplay: 1,
+          controls: 1,
+          rel: 0,
+          modestbranding: 1,
+          playsinline: 1,
+          enablejsapi: 1,
+          origin: window.location.origin,
+        },
+        events: {
+          onReady: (event) => {
+            try {
+              const vol = Number($("volume-slider").value || 85);
+              event.target.setVolume(vol);
+              event.target.playVideo();
+            } catch (_) {}
+          },
+          onStateChange: (event) => {
+            if (event.data === 0 && state.user && canBroadcast(state.user.role)) {
+              advanceTvQueueAuto();
+            }
+          },
+          onError: () => {
+            ytEl.classList.add("hidden");
+            iframeEl.classList.remove("hidden");
+            iframeEl.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0&playsinline=1`;
+          },
+        },
+      });
     }
 
     // =====================================================================
     // MULTI-PLATFORM VIDEO URL & EMBED PARSER
     // =====================================================================
+    function extractYouTubeVideoId(urlStr) {
+      let parsed;
+      try {
+        parsed = new URL(urlStr);
+      } catch (_) {
+        return null;
+      }
+      const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+      if (host === "youtube.com" || host === "m.youtube.com" || host === "music.youtube.com" || host === "youtube-nocookie.com") {
+        let vid = parsed.searchParams.get("v");
+        const parts = parsed.pathname.split("/").filter(Boolean);
+        if (!vid && parts[0] === "shorts" && parts[1]) vid = parts[1];
+        if (!vid && parts[0] === "live" && parts[1]) vid = parts[1];
+        if (!vid && parts[0] === "embed" && parts[1]) vid = parts[1];
+        if (vid) return vid.replace(/[^a-zA-Z0-9_-]/g, "");
+      }
+      if (host === "youtu.be") {
+        const vid = parsed.pathname.split("/").filter(Boolean)[0];
+        if (vid) return vid.replace(/[^a-zA-Z0-9_-]/g, "");
+      }
+      return null;
+    }
+
     function parseVideoSource(rawUrl) {
       const urlStr = (rawUrl || "").trim();
       if (!urlStr) return null;
 
-      // Direct playable media files or HLS streams
       if (/\.(mp4|webm|ogg|ogv|mov|m4v)(\?|#|$)/i.test(urlStr)) {
         return { kind: "video", src: urlStr };
+      }
+
+      const ytId = extractYouTubeVideoId(urlStr);
+      if (ytId) {
+        return { kind: "youtube", videoId: ytId, src: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(ytId)}?autoplay=1&rel=0` };
       }
 
       let parsed;
@@ -1636,25 +1877,6 @@
 
       const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
 
-      // 1. YouTube (watch, youtu.be, shorts, live, embed)
-      if (host === "youtube.com" || host === "m.youtube.com" || host === "music.youtube.com") {
-        let vid = parsed.searchParams.get("v");
-        const parts = parsed.pathname.split("/").filter(Boolean);
-        if (!vid && parts[0] === "shorts" && parts[1]) vid = parts[1];
-        if (!vid && parts[0] === "live" && parts[1]) vid = parts[1];
-        if (!vid && parts[0] === "embed" && parts[1]) vid = parts[1];
-        if (vid) {
-          return { kind: "embed", src: `https://www.youtube.com/embed/${encodeURIComponent(vid)}?autoplay=1&rel=0` };
-        }
-      }
-      if (host === "youtu.be") {
-        const vid = parsed.pathname.split("/").filter(Boolean)[0];
-        if (vid) {
-          return { kind: "embed", src: `https://www.youtube.com/embed/${encodeURIComponent(vid)}?autoplay=1&rel=0` };
-        }
-      }
-
-      // 2. Dailymotion & dai.ly
       if (host === "dailymotion.com" || host === "geo.dailymotion.com") {
         const match = parsed.pathname.match(/\/video\/([a-zA-Z0-9]+)/);
         if (match && match[1]) {
@@ -1666,7 +1888,6 @@
         if (id) return { kind: "embed", src: `https://www.dailymotion.com/embed/video/${id}?autoplay=1` };
       }
 
-      // 3. Vimeo & player.vimeo.com
       if (host === "vimeo.com" || host === "player.vimeo.com") {
         const match = parsed.pathname.match(/\/(?:video\/)?(\d+)/);
         if (match && match[1]) {
@@ -1674,7 +1895,6 @@
         }
       }
 
-      // 4. Odysee (odysee.com/@channel:id/slug:id)
       if (host === "odysee.com" || host === "lbry.tv") {
         const cleanPath = parsed.pathname.replace(/^\/+/, "");
         if (cleanPath) {
@@ -1682,21 +1902,15 @@
         }
       }
 
-      // 5. Rumble
       if (host === "rumble.com") {
-        if (parsed.pathname.startsWith("/embed/")) {
-          return { kind: "embed", src: urlStr };
-        }
         return { kind: "embed", src: urlStr };
       }
 
-      // 6. PeerTube (instances usually have /w/<uuid> or /videos/watch/<uuid>)
       const ptMatch = parsed.pathname.match(/\/(?:w|videos\/watch)\/([a-zA-Z0-9-]+)/);
       if (ptMatch && ptMatch[1]) {
         return { kind: "embed", src: `${parsed.origin}/videos/embed/${ptMatch[1]}?autoplay=1` };
       }
 
-      // 7. Twitch
       if (host === "twitch.tv" || host === "m.twitch.tv" || host === "clips.twitch.tv") {
         const parentHost = window.location.hostname || "localhost";
         const parts = parsed.pathname.split("/").filter(Boolean);
@@ -1711,7 +1925,6 @@
         }
       }
 
-      // 8. Rutube
       if (host === "rutube.ru") {
         const rtMatch = parsed.pathname.match(/\/(?:video|embed)\/([a-zA-Z0-9]+)/);
         if (rtMatch && rtMatch[1]) {
@@ -1719,7 +1932,6 @@
         }
       }
 
-      // 9. PornHub
       if (host.endsWith("pornhub.com")) {
         const viewkey = parsed.searchParams.get("viewkey");
         if (viewkey) {
@@ -1727,7 +1939,6 @@
         }
       }
 
-      // 10. xHamster
       if (host.endsWith("xhamster.com")) {
         const xhMatch = parsed.pathname.match(/(\d+)$/);
         if (xhMatch && xhMatch[1]) {
@@ -1735,17 +1946,14 @@
         }
       }
 
-      // 11. NoodleMagazine
       if (host.endsWith("noodlemagazine.com")) {
         return { kind: "embed", src: urlStr };
       }
 
-      // 12. Yandex Video
       if (host.includes("yandex.")) {
         return { kind: "embed", src: urlStr };
       }
 
-      // 13. VK Video (vk.com / vkvideo.ru)
       if (host === "vk.com" || host === "m.vk.com" || host === "vkvideo.ru") {
         const vkMatch = parsed.pathname.match(/video(-?\d+)_(\d+)/);
         if (vkMatch) {
@@ -1758,7 +1966,6 @@
         }
       }
 
-      // 14. OK.ru
       if (host === "ok.ru" || host === "m.ok.ru") {
         const okMatch = parsed.pathname.match(/\/video\/(\d+)/);
         if (okMatch && okMatch[1]) {
@@ -1766,7 +1973,6 @@
         }
       }
 
-      // 15. ePorner
       if (host.endsWith("eporner.com")) {
         const epMatch = parsed.pathname.match(/\/video-([a-zA-Z0-9]+)/);
         if (epMatch && epMatch[1]) {
@@ -1774,8 +1980,174 @@
         }
       }
 
-      // Generic fallback: direct video or iframe embed
       return { kind: "embed", src: urlStr };
+    }
+
+    // =====================================================================
+    // WEBRTC REAL-TIME STREAMING RELAY (LOCAL FILE & SCREEN -> REMOTE VIEWERS)
+    // =====================================================================
+    const RTC_CONFIG = {
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" },
+      ],
+    };
+
+    function closeAllPeerConnections() {
+      state.peerConnections.forEach((pc) => {
+        try { pc.close(); } catch (_) {}
+      });
+      state.peerConnections.clear();
+      $("webrtc-peer-status").textContent = "P2P Live: Ready";
+    }
+
+    function captureMediaStreamFromVideo(videoEl) {
+      if (typeof videoEl.captureStream === "function") {
+        return videoEl.captureStream();
+      }
+      if (typeof videoEl.mozCaptureStream === "function") {
+        return videoEl.mozCaptureStream();
+      }
+      return null;
+    }
+
+    async function sendWebRtcSignal(targetUid, payload) {
+      if (!state.user) return;
+      try {
+        const sigId = `${state.user.uid}_${targetUid}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const sigRef = doc(db, "artifacts", "k-moon", "public", "data", `${state.roomId}_rtc`, sigId);
+        await setDoc(sigRef, {
+          fromUid: state.user.uid,
+          toUid: targetUid,
+          streamUpdatedAt: state.stream.updatedAt,
+          ts: Date.now(),
+          ...payload,
+        });
+      } catch (_) {}
+    }
+
+    async function broadcastLiveStreamToViewer(viewerUid) {
+      if (!state.user || !state.activeBroadcastMediaStream) return;
+      if (viewerUid === state.user.uid) return;
+
+      if (state.peerConnections.has(viewerUid)) {
+        try { state.peerConnections.get(viewerUid).close(); } catch (_) {}
+      }
+
+      const pc = new RTCPeerConnection(RTC_CONFIG);
+      state.peerConnections.set(viewerUid, pc);
+
+      state.activeBroadcastMediaStream.getTracks().forEach((track) => {
+        pc.addTrack(track, state.activeBroadcastMediaStream);
+      });
+
+      pc.onicecandidate = (event) => {
+        if (event.candidate) {
+          sendWebRtcSignal(viewerUid, {
+            signalType: "ice",
+            candidate: JSON.stringify(event.candidate),
+          });
+        }
+      };
+
+      pc.onconnectionstatechange = () => {
+        $("webrtc-peer-status").textContent = `P2P Live: ${state.peerConnections.size} viewer(s)`;
+      };
+
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await sendWebRtcSignal(viewerUid, {
+        signalType: "offer",
+        sdp: JSON.stringify(pc.localDescription),
+      });
+    }
+
+    function broadcastLiveStreamToAllViewers() {
+      if (!state.activeBroadcastMediaStream || !state.user) return;
+      state.viewers.forEach((v) => {
+        if (v.uid && v.uid !== state.user.uid && !state.bannedIds.has(v.uid) && !state.kickedIds.has(v.uid)) {
+          broadcastLiveStreamToViewer(v.uid).catch(() => {});
+        }
+      });
+    }
+
+    async function handleIncomingWebRtcSignal(sigId, data) {
+      if (!state.user || data.toUid !== state.user.uid) return;
+      if (state.processedSignals.has(sigId)) return;
+      state.processedSignals.add(sigId);
+
+      try {
+        deleteDoc(doc(db, "artifacts", "k-moon", "public", "data", `${state.roomId}_rtc`, sigId)).catch(() => {});
+      } catch (_) {}
+
+      const remoteUid = data.fromUid;
+
+      if (data.signalType === "viewer-ready") {
+        if (state.activeBroadcastMediaStream && state.stream.broadcasterUid === state.user.uid) {
+          await broadcastLiveStreamToViewer(remoteUid);
+        }
+        return;
+      }
+
+      if (data.signalType === "offer") {
+        if (state.peerConnections.has(remoteUid)) {
+          try { state.peerConnections.get(remoteUid).close(); } catch (_) {}
+        }
+
+        const pc = new RTCPeerConnection(RTC_CONFIG);
+        state.peerConnections.set(remoteUid, pc);
+
+        pc.ontrack = (event) => {
+          const remoteStream = (event.streams && event.streams[0]) || new MediaStream([event.track]);
+          const videoEl = $("main-video");
+          $("stage-standby").classList.add("hidden");
+          $("embed-container").classList.add("hidden");
+          videoEl.classList.remove("hidden");
+          if (videoEl.srcObject !== remoteStream) {
+            videoEl.srcObject = remoteStream;
+          }
+          videoEl.play().catch(() => {
+            videoEl.muted = true;
+            videoEl.play().catch(() => {});
+            $("viewer-unmute-sync-btn").classList.remove("hidden");
+          });
+        };
+
+        pc.onicecandidate = (event) => {
+          if (event.candidate) {
+            sendWebRtcSignal(remoteUid, {
+              signalType: "ice",
+              candidate: JSON.stringify(event.candidate),
+            });
+          }
+        };
+
+        await pc.setRemoteDescription(new RTCSessionDescription(JSON.parse(data.sdp)));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        await sendWebRtcSignal(remoteUid, {
+          signalType: "answer",
+          sdp: JSON.stringify(pc.localDescription),
+        });
+        return;
+      }
+
+      if (data.signalType === "answer") {
+        const pc = state.peerConnections.get(remoteUid);
+        if (pc && pc.signalingState !== "closed") {
+          await pc.setRemoteDescription(new RTCSessionDescription(JSON.parse(data.sdp)));
+        }
+        return;
+      }
+
+      if (data.signalType === "ice") {
+        const pc = state.peerConnections.get(remoteUid);
+        if (pc && pc.signalingState !== "closed") {
+          try {
+            await pc.addIceCandidate(new RTCIceCandidate(JSON.parse(data.candidate)));
+          } catch (_) {}
+        }
+      }
     }
 
     // =====================================================================
@@ -1816,7 +2188,9 @@
       state.watchSessionStart = null;
       state.watchSessionTitle = "";
 
-      // Stop screen capture tracks & audio graph if active
+      closeAllPeerConnections();
+      state.activeBroadcastMediaStream = null;
+
       if (state.screenStream) {
         state.screenStream.getTracks().forEach((track) => {
           try { track.stop(); } catch (_) {}
@@ -1830,8 +2204,13 @@
         state.audioGainNode = null;
       }
 
+      if (state.ytPlayer) {
+        try { state.ytPlayer.stopVideo(); } catch (_) {}
+      }
+
       const videoEl = $("main-video");
       const iframeEl = $("embed-iframe");
+      const containerEl = $("embed-container");
 
       try {
         videoEl.pause();
@@ -1841,9 +2220,12 @@
       } catch (_) {}
 
       videoEl.classList.add("hidden");
+      $("viewer-unmute-sync-btn").classList.add("hidden");
 
       iframeEl.src = "about:blank";
       iframeEl.classList.add("hidden");
+      $("yt-api-player").classList.add("hidden");
+      containerEl.classList.add("hidden");
 
       if (state.localObjectUrl) {
         try { URL.revokeObjectURL(state.localObjectUrl); } catch (_) {}
@@ -1858,7 +2240,9 @@
           type: "none",
           title: "",
           url: "",
+          videoId: "",
           embedUrl: "",
+          broadcasterUid: "",
           updatedAt: Date.now(),
         };
         applyStreamToStage();
@@ -1869,11 +2253,13 @@
       const s = state.stream;
       const videoEl = $("main-video");
       const iframeEl = $("embed-iframe");
+      const containerEl = $("embed-container");
       const standbyEl = $("stage-standby");
 
       if (!s || !s.active || s.type === "none") {
         standbyEl.classList.remove("hidden");
         videoEl.classList.add("hidden");
+        containerEl.classList.add("hidden");
         iframeEl.classList.add("hidden");
         $("live-pill-text").textContent = "STANDBY";
         $("active-stream-title").textContent = "No active broadcast";
@@ -1889,18 +2275,30 @@
       $("hud-source-badge").textContent = s.type.toUpperCase();
       $("hud-stream-title").textContent = displayTitle;
 
-      if (s.type === "embed" && s.embedUrl) {
+      if (s.type === "youtube" && s.videoId) {
+        mountYouTubePlayer(s.videoId);
+      } else if (s.type === "embed" && s.embedUrl) {
         videoEl.classList.add("hidden");
+        $("yt-api-player").classList.add("hidden");
+        containerEl.classList.remove("hidden");
         iframeEl.classList.remove("hidden");
         if (iframeEl.src !== s.embedUrl) {
           iframeEl.src = s.embedUrl;
         }
       } else if (s.type === "video" && s.url) {
+        containerEl.classList.add("hidden");
         iframeEl.classList.add("hidden");
         videoEl.classList.remove("hidden");
         if (videoEl.src !== s.url) {
           videoEl.src = s.url;
           videoEl.play().catch(() => {});
+        }
+      } else if ((s.type === "local" || s.type === "screen") && state.user && s.broadcasterUid !== state.user.uid) {
+        containerEl.classList.add("hidden");
+        iframeEl.classList.add("hidden");
+        videoEl.classList.remove("hidden");
+        if (s.broadcasterUid) {
+          sendWebRtcSignal(s.broadcasterUid, { signalType: "viewer-ready" });
         }
       }
     }
@@ -1908,26 +2306,27 @@
     // =====================================================================
     // BROADCAST STARTERS: URL/PLATFORM, LOCAL LARGE FILE, SCREEN + AUDIO
     // =====================================================================
-    function startUrlBroadcast() {
+    function startUrlBroadcast(overrideUrl = null, overrideTitle = null) {
       if (!state.user || !canBroadcast(state.user.role)) return;
-      const rawUrl = $("stream-url-input").value.trim();
+      const rawUrl = (overrideUrl || $("stream-url-input").value || "").trim();
       if (!rawUrl) {
         notify("Please enter a valid video or platform URL.", "warn");
         return;
       }
 
-      // Stop any previous stream automatically
       stopActiveMedia(false);
 
       const parsed = parseVideoSource(rawUrl);
-      const customTitle = $("stream-title-input").value.trim() || rawUrl;
+      const customTitle = (overrideTitle || $("stream-title-input").value || "").trim() || rawUrl;
 
       state.stream = {
         active: true,
-        type: parsed.kind === "video" ? "video" : "embed",
+        type: parsed.kind,
         title: customTitle,
         url: rawUrl,
+        videoId: parsed.videoId || "",
         embedUrl: parsed.kind === "embed" ? parsed.src : "",
+        broadcasterUid: state.user.uid,
         updatedAt: Date.now(),
       };
 
@@ -1937,47 +2336,58 @@
       notify(`Started: ${customTitle}`, "success");
     }
 
-    function startLocalFileBroadcast() {
-      if (!state.user || !canBroadcast(state.user.role)) return;
-      const fileInput = $("local-file-input");
-      const file = fileInput.files && fileInput.files[0];
-      if (!file) {
-        notify("Please choose a movie file from your computer first.", "warn");
-        return;
-      }
+    async function playLocalFileObject(file, customTitle = "") {
+      if (!state.user || !canBroadcast(state.user.role) || !file) return;
 
-      // Stop previous media automatically
       stopActiveMedia(false);
 
-      // URL.createObjectURL streams multi-GB files directly without reading into memory
       const objectUrl = URL.createObjectURL(file);
       state.localObjectUrl = objectUrl;
 
-      const title = $("stream-title-input").value.trim() || file.name;
+      const title = customTitle || $("stream-title-input").value.trim() || file.name;
       const videoEl = $("main-video");
       $("stage-standby").classList.add("hidden");
-      $("embed-iframe").classList.add("hidden");
+      $("embed-container").classList.add("hidden");
       videoEl.classList.remove("hidden");
       videoEl.src = objectUrl;
-      videoEl.play().catch(() => {});
+
+      await videoEl.play().catch(() => {});
+
+      const captured = captureMediaStreamFromVideo(videoEl);
+      if (captured) {
+        state.activeBroadcastMediaStream = captured;
+      }
 
       state.stream = {
         active: true,
         type: "local",
         title,
-        url: "local-file",
+        url: "webrtc-local-stream",
+        videoId: "",
         embedUrl: "",
+        broadcasterUid: state.user.uid,
         updatedAt: Date.now(),
       };
 
       $("live-pill-text").textContent = "LIVE";
       $("active-stream-title").textContent = title;
-      $("hud-source-badge").textContent = "LOCAL FILE";
+      $("hud-source-badge").textContent = "LIVE FILE";
       $("hud-stream-title").textContent = title;
 
       beginWatchSession(title, "local");
-      syncRoomStateToFirestore();
-      notify(`Playing local movie: ${title}`, "success");
+      await syncRoomStateToFirestore();
+      broadcastLiveStreamToAllViewers();
+      notify(`Live streaming to viewers: ${title}`, "success");
+    }
+
+    function startLocalFileBroadcast() {
+      const fileInput = $("local-file-input");
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) {
+        notify("Please choose a movie file from your phone or computer first.", "warn");
+        return;
+      }
+      playLocalFileObject(file);
     }
 
     async function startScreenAndAudioShare() {
@@ -1987,7 +2397,6 @@
         return;
       }
 
-      // Stop previous media before starting screen/app/game share
       stopActiveMedia(false);
 
       try {
@@ -2005,30 +2414,35 @@
         state.screenStream = displayStream;
         const videoEl = $("main-video");
         $("stage-standby").classList.add("hidden");
-        $("embed-iframe").classList.add("hidden");
+        $("embed-container").classList.add("hidden");
         videoEl.classList.remove("hidden");
         videoEl.srcObject = displayStream;
 
+        const outboundStream = new MediaStream(displayStream.getVideoTracks());
         const audioTracks = displayStream.getAudioTracks();
+
         if (audioTracks.length > 0) {
-          // Permanent Web Audio API routing & gain control so audio is captured and controllable
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (AudioCtx) {
             const ctx = new AudioCtx();
             const sourceNode = ctx.createMediaStreamSource(displayStream);
             const gainNode = ctx.createGain();
+            const destNode = ctx.createMediaStreamDestination();
             const gainPct = Number($("screen-audio-gain").value || 110) / 100;
             gainNode.gain.value = gainPct;
 
             sourceNode.connect(gainNode);
+            gainNode.connect(destNode);
             if ($("local-monitor-audio").checked) {
               gainNode.connect(ctx.destination);
             }
 
+            destNode.stream.getAudioTracks().forEach((t) => outboundStream.addTrack(t));
             state.audioContext = ctx;
             state.audioGainNode = gainNode;
+          } else {
+            audioTracks.forEach((t) => outboundStream.addTrack(t));
           }
-          // Mute local video element duplicate audio if Web Audio graph is monitoring, or unmute if not
           videoEl.muted = $("local-monitor-audio").checked && Boolean(state.audioContext);
           $("screen-audio-status").textContent = `Audio Track: Active (${audioTracks[0].label || "System/App Audio"})`;
         } else {
@@ -2037,9 +2451,9 @@
           notify("No audio track was shared. Re-select and enable 'Share audio' for sound.", "warn");
         }
 
-        videoEl.play().catch(() => {});
+        state.activeBroadcastMediaStream = outboundStream;
+        await videoEl.play().catch(() => {});
 
-        // Automatically clean up if user stops sharing via browser bar
         const videoTrack = displayStream.getVideoTracks()[0];
         if (videoTrack) {
           videoTrack.onended = () => {
@@ -2053,8 +2467,10 @@
           active: true,
           type: "screen",
           title,
-          url: "screen-capture",
+          url: "webrtc-screen-stream",
+          videoId: "",
           embedUrl: "",
+          broadcasterUid: state.user.uid,
           updatedAt: Date.now(),
         };
 
@@ -2064,8 +2480,9 @@
         $("hud-stream-title").textContent = title;
 
         beginWatchSession(title, "screen");
-        syncRoomStateToFirestore();
-        notify(`Sharing: ${title}`, "success");
+        await syncRoomStateToFirestore();
+        broadcastLiveStreamToAllViewers();
+        notify(`Live sharing to viewers: ${title}`, "success");
       } catch (err) {
         notify(`Screen share cancelled or blocked: ${err.message || err}`, "warn");
       }
@@ -2079,7 +2496,153 @@
     }
 
     // =====================================================================
-    // AUTO-HIDING VOLUME DRAWER & FULLSCREEN CONTROLS
+    // TV BROADCAST SCHEDULE / QUEUE (ADMIN & MODERATOR ONLY)
+    // =====================================================================
+    function renderTvQueue() {
+      const listEl = $("tv-queue-list");
+      const badgeEl = $("queue-count-badge");
+      if (badgeEl) badgeEl.textContent = String(state.tvQueue.length);
+      if (!listEl) return;
+
+      const t = TRANSLATIONS[state.lang] || TRANSLATIONS.en;
+      if (state.tvQueue.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 py-3 text-center">${t.queueEmpty}</p>`;
+        return;
+      }
+
+      listEl.innerHTML = "";
+      state.tvQueue.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "p-2.5 rounded-xl bg-black/45 border border-white/10 flex items-center justify-between gap-2";
+        row.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-5 h-5 rounded-lg bg-amber-500/20 text-amber-300 font-mono text-[11px] font-bold flex items-center justify-center shrink-0">
+              ${idx + 1}
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-white truncate">${escapeHtml(item.title)}</div>
+              <div class="text-[10px] text-slate-400 uppercase font-mono">${item.kind === "local" ? "DEVICE FILE" : "LINK / PLATFORM"}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-qaction="play" data-idx="${idx}" class="q-action-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-rose-600/30 hover:bg-rose-600/60 text-rose-100" title="Play Now">▶</button>
+            <button type="button" data-qaction="up" data-idx="${idx}" class="q-action-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-white/10 hover:bg-white/20 text-slate-200" title="Move Up">↑</button>
+            <button type="button" data-qaction="down" data-idx="${idx}" class="q-action-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-white/10 hover:bg-white/20 text-slate-200" title="Move Down">↓</button>
+            <button type="button" data-qaction="edit" data-idx="${idx}" class="q-action-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-amber-500/20 hover:bg-amber-500/40 text-amber-200" title="Edit Title">✎</button>
+            <button type="button" data-qaction="del" data-idx="${idx}" class="q-action-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-rose-950/70 hover:bg-rose-700 text-rose-200" title="Remove">✕</button>
+          </div>
+        `;
+        listEl.appendChild(row);
+      });
+    }
+
+    function addUrlToTvQueue() {
+      if (!state.user || !canBroadcast(state.user.role)) return;
+      const rawUrl = $("stream-url-input").value.trim();
+      if (!rawUrl) {
+        notify("Enter a video URL to add to the TV queue.", "warn");
+        return;
+      }
+      const title = $("stream-title-input").value.trim() || rawUrl;
+      state.tvQueue.push({
+        id: `q_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        kind: "url",
+        title,
+        url: rawUrl,
+      });
+      $("stream-url-input").value = "";
+      $("stream-title-input").value = "";
+      renderTvQueue();
+      syncRoomStateToFirestore();
+      notify(`Added to TV Queue: ${title}`, "success");
+    }
+
+    function addLocalFileToTvQueue() {
+      if (!state.user || !canBroadcast(state.user.role)) return;
+      const fileInput = $("local-file-input");
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) {
+        notify("Choose a video file from your device first.", "warn");
+        return;
+      }
+      const id = `q_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const title = $("stream-title-input").value.trim() || file.name;
+      state.localFileRegistry.set(id, file);
+      state.tvQueue.push({
+        id,
+        kind: "local",
+        title,
+        url: "",
+      });
+      renderTvQueue();
+      syncRoomStateToFirestore();
+      notify(`Added file to TV Queue: ${title}`, "success");
+    }
+
+    function playQueueItemAt(index) {
+      if (index < 0 || index >= state.tvQueue.length) return;
+      const [item] = state.tvQueue.splice(index, 1);
+      renderTvQueue();
+      syncRoomStateToFirestore();
+
+      if (item.kind === "local") {
+        const file = state.localFileRegistry.get(item.id);
+        if (file) {
+          playLocalFileObject(file, item.title);
+        } else {
+          notify(`Local file "${item.title}" is only on the uploader's device. Advancing...`, "warn");
+          advanceTvQueueAuto();
+        }
+      } else {
+        startUrlBroadcast(item.url, item.title);
+      }
+    }
+
+    function advanceTvQueueAuto() {
+      if (!state.user || !canBroadcast(state.user.role)) return;
+      if (state.tvQueue.length > 0) {
+        playQueueItemAt(0);
+      }
+    }
+
+    function handleQueueAction(action, idx) {
+      if (!state.user || !canBroadcast(state.user.role)) return;
+      if (idx < 0 || idx >= state.tvQueue.length) return;
+
+      if (action === "play") {
+        playQueueItemAt(idx);
+        return;
+      }
+      if (action === "up" && idx > 0) {
+        const tmp = state.tvQueue[idx - 1];
+        state.tvQueue[idx - 1] = state.tvQueue[idx];
+        state.tvQueue[idx] = tmp;
+      } else if (action === "down" && idx < state.tvQueue.length - 1) {
+        const tmp = state.tvQueue[idx + 1];
+        state.tvQueue[idx + 1] = state.tvQueue[idx];
+        state.tvQueue[idx] = tmp;
+      } else if (action === "edit") {
+        const nextTitle = $("stream-title-input").value.trim();
+        if (!nextTitle) {
+          notify("Type the new title in the Title input box above, then click Edit (✎).", "info");
+          $("stream-title-input").value = state.tvQueue[idx].title;
+          $("stream-title-input").focus();
+          return;
+        }
+        state.tvQueue[idx].title = nextTitle;
+        $("stream-title-input").value = "";
+        notify("Queue item title updated.", "success");
+      } else if (action === "del") {
+        const removed = state.tvQueue.splice(idx, 1)[0];
+        if (removed) state.localFileRegistry.delete(removed.id);
+      }
+
+      renderTvQueue();
+      syncRoomStateToFirestore();
+    }
+
+    // =====================================================================
+    // AUTO-HIDING STAGE HUD & FULLSCREEN TOGGLE
     // =====================================================================
     function bumpStageHud() {
       const stage = $("player-stage");
@@ -2087,8 +2650,11 @@
       clearTimeout(state.hudTimer);
       state.hudTimer = setTimeout(() => {
         stage.classList.remove("hud-visible");
-        $("volume-popover").classList.add("hidden");
-        $("volume-popover").classList.remove("flex");
+        const pop = $("volume-popover");
+        if (pop) {
+          pop.classList.add("hidden");
+          pop.classList.remove("flex");
+        }
       }, 2800);
     }
 
@@ -2096,25 +2662,30 @@
       const stage = $("player-stage");
       if (!document.fullscreenElement) {
         if (stage.requestFullscreen) {
-          stage.requestFullscreen().catch(() => notify("Fullscreen not permitted here.", "warn"));
+          stage.requestFullscreen().catch(() => {});
+        } else if (stage.webkitRequestFullscreen) {
+          stage.webkitRequestFullscreen();
         }
-      } else if (document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
       }
     }
 
     // =====================================================================
-    // VIEWERS LIST, ROLE PROMOTION/REVOCATION, BAN, KICK & CHAT
+    // LIVE VIEWERS LIST & MODERATION CONTROLS
     // =====================================================================
     function upsertSelfViewer() {
       if (!state.user) return;
+      const effectiveRole = state.roleOverrides.get(state.user.uid) || state.user.role;
+      state.user.role = effectiveRole;
       state.viewers.set(state.user.uid, {
         uid: state.user.uid,
         name: state.user.name,
-        role: state.user.role,
+        role: effectiveRole,
         isGuest: state.user.isGuest,
         avatar: state.user.avatar,
-        bio: state.user.bio || "",
         lastSeen: Date.now(),
       });
       renderViewers();
@@ -2131,6 +2702,7 @@
       );
       if (badgeEl) badgeEl.textContent = String(activeViewers.length);
 
+      const t = TRANSLATIONS[state.lang] || TRANSLATIONS.en;
       const myRole = state.user ? state.user.role : "guest";
       const iAmAdmin = isAdmin(myRole);
       const iAmMod = canModerateRoom(myRole);
@@ -2153,13 +2725,16 @@
           guest: "bg-slate-700/40 text-slate-300 border-slate-500/30",
         };
 
+        const accountTypeTag = v.isGuest
+          ? `<span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-300 border border-slate-600/40 font-medium">${t.accountGuestTag}</span>`
+          : `<span class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-500/40 font-semibold">${t.accountMemberTag}</span>`;
+
         let actionsHtml = "";
         const isTargetAdmin = effectiveRole === "admin";
         const isTargetMod = effectiveRole === "moderator";
         const isSelf = state.user && v.uid === state.user.uid;
 
         if (!isSelf && !isTargetAdmin) {
-          // Admin can promote registered members to VIP or Moderator, and revoke Moderator
           if (iAmAdmin && !v.isGuest) {
             if (effectiveRole !== "vip") {
               actionsHtml += `<button type="button" data-action="vip" data-uid="${v.uid}" class="mod-action-btn px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 border border-amber-400/30">+VIP</button>`;
@@ -2167,12 +2742,10 @@
             if (!isTargetMod) {
               actionsHtml += `<button type="button" data-action="mod" data-uid="${v.uid}" class="mod-action-btn px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-500/20 hover:bg-blue-500/40 text-blue-300 border border-blue-400/30">+MOD</button>`;
             } else {
-              // ONLY Admin can revoke Moderator authority
               actionsHtml += `<button type="button" data-action="demod" data-uid="${v.uid}" class="mod-action-btn px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-500/20 hover:bg-orange-500/40 text-orange-200 border border-orange-400/30">-MOD</button>`;
             }
           }
 
-          // Admin or Moderator can kick or ban non-admin users (moderators cannot revoke/ban admin)
           if (iAmMod && !isTargetAdmin) {
             actionsHtml += `<button type="button" data-action="kick" data-uid="${v.uid}" class="mod-action-btn px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-600/30 hover:bg-slate-600/60 text-slate-200 border border-slate-400/30">Kick</button>`;
             actionsHtml += `<button type="button" data-action="ban" data-uid="${v.uid}" class="mod-action-btn px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-600/25 hover:bg-rose-600/50 text-rose-200 border border-rose-500/40">Ban</button>`;
@@ -2187,9 +2760,12 @@
               onerror="this.src='https://placehold.co/48x48/1e293b/f8fafc?text=U'"
               class="w-7 h-7 rounded-full object-cover border border-white/15 shrink-0"
             />
-            <div class="truncate">
-              <div class="text-xs font-semibold text-white truncate">${escapeHtml(v.name)}</div>
-              <span class="inline-block text-[9px] uppercase font-extrabold px-1.5 py-0.2 rounded border ${roleBadgeColors[effectiveRole] || roleBadgeColors.guest}">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-semibold text-white truncate max-w-[125px]">${escapeHtml(v.name)}</span>
+                ${accountTypeTag}
+              </div>
+              <span class="inline-block mt-0.5 text-[9px] uppercase font-extrabold px-1.5 py-0.2 rounded border ${roleBadgeColors[effectiveRole] || roleBadgeColors.guest}">
                 ${getRoleLabel(effectiveRole)}
               </span>
             </div>
@@ -2204,72 +2780,70 @@
 
     function handleViewerAction(action, targetUid) {
       if (!state.user) return;
-      const myRole = state.user.role;
-      const targetViewer = state.viewers.get(targetUid);
-      const targetRole = state.roleOverrides.get(targetUid) || (targetViewer && targetViewer.role) || "guest";
+      const target = state.viewers.get(targetUid);
+      if (!target) return;
 
-      if (targetRole === "admin") {
-        notify("Admin authority cannot be modified.", "warn");
-        return;
-      }
-
-      if (action === "vip" || action === "mod") {
-        if (!isAdmin(myRole)) {
-          notify("Only Admin can assign VIP or Moderator roles.", "error");
-          return;
-        }
-        if (targetViewer && targetViewer.isGuest) {
-          notify("Only registered members can be promoted to VIP or Moderator.", "warn");
-          return;
-        }
-        state.roleOverrides.set(targetUid, action === "vip" ? "vip" : "moderator");
-        notify(`Updated ${targetViewer ? targetViewer.name : "member"} to ${action.toUpperCase()}.`, "success");
-      } else if (action === "demod") {
-        if (!isAdmin(myRole)) {
-          notify("Moderators cannot revoke another Moderator's role. Only Admin can.", "error");
-          return;
-        }
+      if (action === "vip" && isAdmin(state.user.role) && !target.isGuest) {
+        state.roleOverrides.set(targetUid, "vip");
+        target.role = "vip";
+        notify(`${target.name} promoted to VIP.`, "success");
+      } else if (action === "mod" && isAdmin(state.user.role) && !target.isGuest) {
+        state.roleOverrides.set(targetUid, "moderator");
+        target.role = "moderator";
+        notify(`${target.name} promoted to Moderator.`, "success");
+      } else if (action === "demod" && isAdmin(state.user.role)) {
         state.roleOverrides.set(targetUid, "member");
-        notify(`Revoked Moderator role from ${targetViewer ? targetViewer.name : "member"}.`, "info");
-      } else if (action === "kick") {
-        if (!canModerateRoom(myRole)) return;
+        target.role = "member";
+        notify(`Moderator privileges removed from ${target.name}.`, "info");
+      } else if (action === "kick" && canModerateRoom(state.user.role) && target.role !== "admin") {
         state.kickedIds.add(targetUid);
-        notify(`Removed ${targetViewer ? targetViewer.name : "user"} from the room.`, "warn");
-      } else if (action === "ban") {
-        if (!canModerateRoom(myRole)) return;
+        state.viewers.delete(targetUid);
+        notify(`${target.name} was kicked from the room.`, "warn");
+      } else if (action === "ban" && canModerateRoom(state.user.role) && target.role !== "admin") {
         state.bannedIds.add(targetUid);
-        notify(`Banned ${targetViewer ? targetViewer.name : "user"} from the room.`, "error");
+        state.viewers.delete(targetUid);
+        notify(`${target.name} was permanently banned.`, "error");
       }
 
       renderViewers();
       syncRoomStateToFirestore();
     }
 
+    // =====================================================================
+    // GROUP CHAT & MESSAGE MODERATION
+    // =====================================================================
     function renderMessages() {
-      const box = $("chat-messages");
-      if (!box) return;
+      const feed = $("chat-messages");
+      if (!feed) return;
       const canDelete = state.user && canModerateRoom(state.user.role);
 
-      box.innerHTML = "";
-      state.messages.forEach((msg) => {
-        const div = document.createElement("div");
-        div.className = "p-2.5 rounded-xl bg-black/45 border border-white/10 text-xs space-y-1";
-        const timeStr = new Date(msg.ts || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      feed.innerHTML = state.messages
+        .map((m) => {
+          const timeStr = new Date(m.ts || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          const roleTag = getRoleLabel(m.senderRole || "guest");
+          const delBtn = canDelete
+            ? `<button type="button" data-msg-id="${m.id}" class="delete-msg-btn text-[10px] text-rose-400 hover:text-rose-200 px-1.5 py-0.5 rounded bg-rose-950/60" title="Delete message">✕</button>`
+            : "";
 
-        div.innerHTML = `
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span class="font-bold text-amber-300 truncate">${escapeHtml(msg.senderName)}</span>
-              <span class="text-[9px] uppercase font-extrabold px-1.5 py-0.5 rounded bg-white/10 text-slate-300">${getRoleLabel(msg.senderRole)}</span>
-              <span class="text-[10px] text-slate-500">${timeStr}</span>
+          return `
+            <div class="p-2.5 rounded-xl bg-black/40 border border-white/10 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-xs font-bold text-white truncate">${escapeHtml(m.senderName)}</span>
+                  <span class="text-[9px] uppercase font-extrabold px-1.5 py-0.2 rounded bg-white/10 text-amber-300">${roleTag}</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="text-[10px] text-slate-500 font-mono">${timeStr}</span>
+                  ${delBtn}
+                </div>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-200 break-words leading-snug">${escapeHtml(m.text)}</p>
             </div>
-            ${canDelete ? `<button type="button" data-msg-id="${msg.id}" class="delete-msg-btn text-[11px] text-rose-400 hover:text-rose-200 font-bold px-1.5" title="Delete message">✕</button>` : ""}
-          </div>
-          <p class="text-slate-100 break-words leading-relaxed">${escapeHtml(msg.text)}</p>
-        `;
-        box.appendChild(div);
-      });
-      box.scrollTop = box.scrollHeight;
+          `;
+        })
+        .join("");
+
+      feed.scrollTop = feed.scrollHeight;
     }
 
     function sendChatMessage(text) {
@@ -2309,22 +2883,73 @@
     }
 
     // =====================================================================
-    // PERSONAL PROFILE & WATCH STATISTICS RENDERING
+    // PERSONAL MEMBER PROFILE & WATCH STATISTICS VIEW
     // =====================================================================
+    function formatDuration(totalSec) {
+      const sec = Math.max(0, Math.floor(totalSec || 0));
+      const hrs = Math.floor(sec / 3600);
+      const mins = Math.floor((sec % 3600) / 60);
+      if (hrs > 0) return `${hrs}h ${mins}m`;
+      return `${mins}m ${sec % 60}s`;
+    }
+
+    function renderWatchStats() {
+      const t = TRANSLATIONS[state.lang] || TRANSLATIONS.en;
+      const list = $("watch-history-list");
+      if (!list) return;
+
+      $("stat-total-titles").textContent = String(state.watchHistory.length);
+      const totalSeconds = state.watchHistory.reduce((acc, item) => acc + (item.watchedSeconds || 0), 0);
+      $("stat-total-time").textContent = formatDuration(totalSeconds);
+      $("stat-last-watched").textContent = state.watchHistory[0] ? state.watchHistory[0].title : "—";
+
+      if (state.watchHistory.length === 0) {
+        list.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">${t.noHistory}</p>`;
+        return;
+      }
+
+      list.innerHTML = state.watchHistory
+        .map((item) => {
+          const dateLabel = item.lastWatchedAt ? new Date(item.lastWatchedAt).toLocaleString() : "";
+          return `
+            <div class="p-3 rounded-xl bg-black/40 border border-white/10 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-bold text-white truncate">${escapeHtml(item.title)}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${dateLabel}</div>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-400/30">
+                  ${formatDuration(item.watchedSeconds)}
+                </span>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
     function openProfilePage() {
+      if (!state.user) return;
+      recordCurrentWatchProgress();
+
       $("cinema-view").classList.add("hidden");
       $("profile-view").classList.remove("hidden");
+      $("nav-profile-btn").classList.replace("bg-white/10", "bg-rose-600");
+      $("nav-profile-btn").classList.replace("text-slate-200", "text-white");
+      $("nav-cinema-btn").classList.replace("bg-rose-600", "bg-white/10");
+      $("nav-cinema-btn").classList.replace("text-white", "text-slate-200");
 
-      const isGuest = !state.user || state.user.isGuest;
-      $("profile-guest-banner").classList.toggle("hidden", !isGuest);
-      $("profile-member-content").classList.toggle("hidden", isGuest);
-
-      if (!isGuest && state.user) {
-        $("profile-preview-avatar").src = state.user.avatar || "https://placehold.co/96x96/1e293b/f8fafc?text=KM";
+      if (state.user.isGuest) {
+        $("profile-guest-banner").classList.remove("hidden");
+        $("profile-member-content").classList.add("hidden");
+      } else {
+        $("profile-guest-banner").classList.add("hidden");
+        $("profile-member-content").classList.remove("hidden");
         $("profile-display-name").textContent = state.user.name;
         $("profile-display-role").textContent = getRoleLabel(state.user.role);
-        $("profile-display-id").textContent = `ID: ${state.user.uid}`;
-        $("profile-avatar-input").value = state.user.avatar || "";
+        $("profile-display-id").textContent = `UID: ${state.user.uid}`;
+        $("profile-preview-avatar").src = state.user.avatar;
+        $("profile-avatar-input").value = state.user.avatar;
         $("profile-bio-input").value = state.user.bio || "";
         renderWatchStats();
       }
@@ -2333,56 +2958,24 @@
     function openCinemaPage() {
       $("profile-view").classList.add("hidden");
       $("cinema-view").classList.remove("hidden");
-    }
-
-    function renderWatchStats() {
-      const list = $("watch-history-list");
-      const totalTitles = state.watchHistory.length;
-      const totalSeconds = state.watchHistory.reduce((acc, item) => acc + (item.watchedSeconds || 0), 0);
-      const mins = Math.max(0, Math.round(totalSeconds / 60));
-
-      $("stat-total-titles").textContent = String(totalTitles);
-      $("stat-total-time").textContent = mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
-      $("stat-last-watched").textContent = totalTitles > 0 ? state.watchHistory[0].title : "—";
-
-      if (!list) return;
-      const t = TRANSLATIONS[state.lang] || TRANSLATIONS.en;
-      if (totalTitles === 0) {
-        list.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">${t.noHistory}</p>`;
-        return;
-      }
-
-      list.innerHTML = "";
-      state.watchHistory.forEach((item) => {
-        const itemMin = Math.max(1, Math.round((item.watchedSeconds || 0) / 60));
-        const dateLabel = item.lastWatchedAt ? new Date(item.lastWatchedAt).toLocaleString() : "";
-        const row = document.createElement("div");
-        row.className = "p-3 rounded-xl bg-black/45 border border-white/10 flex flex-wrap items-center justify-between gap-2";
-        row.innerHTML = `
-          <div class="min-w-0">
-            <div class="text-xs sm:text-sm font-bold text-white truncate">${escapeHtml(item.title)}</div>
-            <div class="text-[11px] text-slate-400">${dateLabel}</div>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <span class="px-2 py-0.5 rounded text-[10px] uppercase font-bold bg-white/10 text-slate-300">${escapeHtml(item.sourceType || "stream")}</span>
-            <span class="text-xs font-mono font-bold text-amber-400">${itemMin}m</span>
-          </div>
-        `;
-        list.appendChild(row);
-      });
+      $("nav-cinema-btn").classList.replace("bg-white/10", "bg-rose-600");
+      $("nav-cinema-btn").classList.replace("text-slate-200", "text-white");
+      $("nav-profile-btn").classList.replace("bg-rose-600", "bg-white/10");
+      $("nav-profile-btn").classList.replace("text-white", "text-slate-200");
     }
 
     // =====================================================================
-    // FIRESTORE REAL-TIME SYNC (WITH GRACEFUL FALLBACK)
+    // FIRESTORE REAL-TIME SYNC (ROOM STATE, CHAT, VIEWERS, WEBRTC SIGNALING)
     // =====================================================================
     let unsubRoom = null;
     let unsubChat = null;
     let unsubViewers = null;
+    let unsubRtc = null;
 
     function attachFirestoreListeners() {
       detachFirestoreListeners();
       try {
-        const roomRef = doc(db, "artifacts", "k-moon", "public", "data", ROOM_ID);
+        const roomRef = doc(db, "artifacts", "k-moon", "public", "data", state.roomId);
         unsubRoom = onSnapshot(
           roomRef,
           (snap) => {
@@ -2420,9 +3013,18 @@
               renderViewers();
             }
 
-            // Sync remote stream updates (skip overwriting local screen/file capture)
+            if (Array.isArray(data.tvQueue) && state.user && !state.activeBroadcastMediaStream) {
+              state.tvQueue = data.tvQueue;
+              renderTvQueue();
+            }
+
             if (data.stream && data.stream.updatedAt && data.stream.updatedAt !== state.stream.updatedAt) {
-              if (data.stream.type === "local" || data.stream.type === "screen") {
+              const isOwnLiveLocalOrScreen =
+                (data.stream.type === "local" || data.stream.type === "screen") &&
+                state.user &&
+                data.stream.broadcasterUid === state.user.uid;
+
+              if (isOwnLiveLocalOrScreen) {
                 state.stream = { ...data.stream };
               } else {
                 stopActiveMedia(false);
@@ -2439,7 +3041,7 @@
           }
         );
 
-        const chatCol = collection(db, "artifacts", "k-moon", "public", "data", `${ROOM_ID}_chat`);
+        const chatCol = collection(db, "artifacts", "k-moon", "public", "data", `${state.roomId}_chat`);
         unsubChat = onSnapshot(
           chatCol,
           (snap) => {
@@ -2454,10 +3056,11 @@
           () => {}
         );
 
-        const viewersCol = collection(db, "artifacts", "k-moon", "public", "data", `${ROOM_ID}_viewers`);
+        const viewersCol = collection(db, "artifacts", "k-moon", "public", "data", `${state.roomId}_viewers`);
         unsubViewers = onSnapshot(
           viewersCol,
           (snap) => {
+            const prevCount = state.viewers.size;
             snap.forEach((d) => {
               const v = d.data();
               if (v && v.uid) {
@@ -2465,6 +3068,22 @@
               }
             });
             renderViewers();
+            if (state.activeBroadcastMediaStream && state.viewers.size > prevCount) {
+              broadcastLiveStreamToAllViewers();
+            }
+          },
+          () => {}
+        );
+
+        const rtcCol = collection(db, "artifacts", "k-moon", "public", "data", `${state.roomId}_rtc`);
+        unsubRtc = onSnapshot(
+          rtcCol,
+          (snap) => {
+            snap.docChanges().forEach((change) => {
+              if (change.type === "added") {
+                handleIncomingWebRtcSignal(change.doc.id, change.doc.data());
+              }
+            });
           },
           () => {}
         );
@@ -2477,15 +3096,17 @@
       if (unsubRoom) { try { unsubRoom(); } catch (_) {} unsubRoom = null; }
       if (unsubChat) { try { unsubChat(); } catch (_) {} unsubChat = null; }
       if (unsubViewers) { try { unsubViewers(); } catch (_) {} unsubViewers = null; }
+      if (unsubRtc) { try { unsubRtc(); } catch (_) {} unsubRtc = null; }
     }
 
     async function syncRoomStateToFirestore() {
       try {
-        const roomRef = doc(db, "artifacts", "k-moon", "public", "data", ROOM_ID);
+        const roomRef = doc(db, "artifacts", "k-moon", "public", "data", state.roomId);
         await setDoc(
           roomRef,
           {
             stream: state.stream,
+            tvQueue: state.tvQueue.map(({ id, kind, title, url }) => ({ id, kind, title, url })),
             chatRestricted: state.chatRestricted,
             bannedIds: Array.from(state.bannedIds),
             kickedIds: Array.from(state.kickedIds),
@@ -2500,7 +3121,7 @@
     async function syncViewerPresenceToFirestore() {
       if (!state.user) return;
       try {
-        const vRef = doc(db, "artifacts", "k-moon", "public", "data", `${ROOM_ID}_viewers`, state.user.uid);
+        const vRef = doc(db, "artifacts", "k-moon", "public", "data", `${state.roomId}_viewers`, state.user.uid);
         await setDoc(
           vRef,
           {
@@ -2518,14 +3139,14 @@
 
     async function syncMessageToFirestore(msg) {
       try {
-        const mRef = doc(db, "artifacts", "k-moon", "public", "data", `${ROOM_ID}_chat`, msg.id);
+        const mRef = doc(db, "artifacts", "k-moon", "public", "data", `${state.roomId}_chat`, msg.id);
         await setDoc(mRef, msg);
       } catch (_) {}
     }
 
     async function deleteMessageFromFirestore(msgId) {
       try {
-        const mRef = doc(db, "artifacts", "k-moon", "public", "data", `${ROOM_ID}_chat`, msgId);
+        const mRef = doc(db, "artifacts", "k-moon", "public", "data", `${state.roomId}_chat`, msgId);
         await deleteDoc(mRef);
       } catch (_) {}
     }
@@ -2563,19 +3184,49 @@
     }
 
     // =====================================================================
-    // AUTHENTICATION HANDLERS (LOGIN, REGISTER, GUEST, LOGOUT)
+    // AUTHENTICATION & 3-OPTION HALL LOBBY HANDLERS
     // =====================================================================
-    async function enterHallWithUser(profile) {
+    let pendingAuthProfile = null;
+
+    function showRoomChoiceModal(profile) {
+      pendingAuthProfile = profile;
+      const modal = $("room-choice-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function hideRoomChoiceModal() {
+      const modal = $("room-choice-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    async function enterHallWithUser(profile, chosenRoomId = FIXED_ADMIN_ROOM_ID, isRoomCreator = false) {
+      hideRoomChoiceModal();
+      state.roomId = (chosenRoomId || FIXED_ADMIN_ROOM_ID).trim().toUpperCase();
+      state.viewers.clear();
+      state.messages = [];
+      state.tvQueue = [];
+
       if (state.bannedIds.has(profile.uid)) {
         notify("Access denied: this account is banned from K-MOON.", "error");
         return;
       }
 
+      const assignedRole =
+        profile.role === "admin"
+          ? "admin"
+          : isRoomCreator
+          ? "admin"
+          : profile.isGuest
+          ? "guest"
+          : "member";
+
       state.user = {
         uid: profile.uid,
         name: profile.name || "Viewer",
         email: profile.email || "",
-        role: profile.role || (profile.isGuest ? "guest" : "member"),
+        role: assignedRole,
         isGuest: Boolean(profile.isGuest),
         avatar: profile.avatar || "https://placehold.co/96x96/1e293b/f8fafc?text=KM",
         bio: profile.bio || "",
@@ -2594,13 +3245,14 @@
       upsertSelfViewer();
       attachFirestoreListeners();
       openCinemaPage();
-      notify(`Welcome to K-MOON, ${state.user.name}!`, "success");
+      notify(`Connected to ${state.roomId} as ${state.user.name}!`, "success");
     }
 
     async function logoutUser() {
       stopActiveMedia(false);
       detachFirestoreListeners();
       state.user = null;
+      pendingAuthProfile = null;
       try { await signOut(auth); } catch (_) {}
       $("main-app").classList.add("hidden");
       $("auth-view").classList.remove("hidden");
@@ -2617,21 +3269,23 @@
     // =====================================================================
     // EVENT LISTENERS WIRING
     // =====================================================================
+    function onEl(id, evt, handler, opts) {
+      const el = $(id);
+      if (el) el.addEventListener(evt, handler, opts);
+    }
+
     function bindEvents() {
-      // Curtain open & skip button
-      $("skip-curtain-btn").addEventListener("click", openCurtain);
+      onEl("skip-curtain-btn", "click", openCurtain);
       setTimeout(openCurtain, 1800);
 
-      // Language buttons (EN, TR, RU, KA)
       document.querySelectorAll(".lang-btn").forEach((btn) => {
         btn.addEventListener("click", () => applyLanguage(btn.dataset.lang));
       });
 
-      // Auth Tabs
       const switchAuthTab = (mode) => {
-        $("form-login").classList.toggle("hidden", mode !== "login");
-        $("form-register").classList.toggle("hidden", mode !== "register");
-        $("form-guest").classList.toggle("hidden", mode !== "guest");
+        $("form-login")?.classList.toggle("hidden", mode !== "login");
+        $("form-register")?.classList.toggle("hidden", mode !== "register");
+        $("form-guest")?.classList.toggle("hidden", mode !== "guest");
 
         const activeCls = ["bg-rose-600", "text-white", "shadow"];
         const inactiveCls = ["text-slate-300", "hover:text-white"];
@@ -2641,26 +3295,25 @@
           ["tab-guest", mode === "guest"],
         ].forEach(([id, active]) => {
           const el = $(id);
+          if (!el) return;
           activeCls.forEach((c) => el.classList.toggle(c, active));
           inactiveCls.forEach((c) => el.classList.toggle(c, !active));
         });
       };
 
-      $("tab-login").addEventListener("click", () => switchAuthTab("login"));
-      $("tab-register").addEventListener("click", () => switchAuthTab("register"));
-      $("tab-guest").addEventListener("click", () => switchAuthTab("guest"));
+      onEl("tab-login", "click", () => switchAuthTab("login"));
+      onEl("tab-register", "click", () => switchAuthTab("register"));
+      onEl("tab-guest", "click", () => switchAuthTab("guest"));
 
-      // Host / Admin Demo Fill
-      $("fill-host-btn").addEventListener("click", () => {
-        $("login-email").value = "admin@k-moon.local";
-        $("login-password").value = "kmoon-admin-2026";
+      onEl("fill-host-btn", "click", () => {
+        if ($("login-email")) $("login-email").value = "admin@k-moon.local";
+        if ($("login-password")) $("login-password").value = "kmoon-admin-2026";
       });
 
-      // Login Submit
-      $("form-login").addEventListener("submit", async (e) => {
+      onEl("form-login", "submit", async (e) => {
         e.preventDefault();
-        const identifier = $("login-email").value.trim();
-        const password = $("login-password").value;
+        const identifier = ($("login-email")?.value || "").trim();
+        const password = $("login-password")?.value || "";
 
         const isHostLogin =
           identifier.toLowerCase() === "admin@k-moon.local" ||
@@ -2668,15 +3321,19 @@
           identifier.toLowerCase() === "host";
 
         if (isHostLogin) {
-          await enterHallWithUser({
-            uid: "kmoon-admin-host",
-            name: "K-MOON Host",
-            email: "admin@k-moon.local",
-            role: "admin",
-            isGuest: false,
-            avatar: "https://placehold.co/96x96/e11d48/ffffff?text=ADM",
-            bio: "K-MOON Cinema Hall Administrator",
-          });
+          await enterHallWithUser(
+            {
+              uid: "kmoon-admin-host",
+              name: "K-MOON Host",
+              email: "admin@k-moon.local",
+              role: "admin",
+              isGuest: false,
+              avatar: "https://placehold.co/96x96/e11d48/ffffff?text=ADM",
+              bio: "K-MOON Cinema Hall Administrator",
+            },
+            FIXED_ADMIN_ROOM_ID,
+            true
+          );
           return;
         }
 
@@ -2684,7 +3341,7 @@
           if (identifier.includes("@")) {
             const cred = await signInWithEmailAndPassword(auth, identifier, password);
             const displayName = identifier.split("@")[0];
-            await enterHallWithUser({
+            showRoomChoiceModal({
               uid: cred.user.uid,
               name: displayName,
               email: identifier,
@@ -2693,12 +3350,10 @@
             });
             return;
           }
-        } catch (_) {
-          // Seamless fallback to member session if Firebase email provider is not pre-seeded
-        }
+        } catch (_) {}
 
         const safeUid = "member_" + btoa(unescape(encodeURIComponent(identifier || "user"))).replace(/[^a-zA-Z0-9]/g, "").slice(0, 16);
-        await enterHallWithUser({
+        showRoomChoiceModal({
           uid: safeUid || `member_${Date.now()}`,
           name: identifier || "Member",
           email: identifier.includes("@") ? identifier : "",
@@ -2707,22 +3362,19 @@
         });
       });
 
-      // Register Submit
-      $("form-register").addEventListener("submit", async (e) => {
+      onEl("form-register", "submit", async (e) => {
         e.preventDefault();
-        const username = $("reg-username").value.trim();
-        const email = $("reg-email").value.trim();
-        const password = $("reg-password").value;
+        const username = ($("reg-username")?.value || "").trim();
+        const email = ($("reg-email")?.value || "").trim();
+        const password = $("reg-password")?.value || "";
 
         let uid = `member_${Date.now()}`;
         try {
           const cred = await createUserWithEmailAndPassword(auth, email, password);
           uid = cred.user.uid;
-        } catch (_) {
-          // Continue smoothly if account already exists or email auth is disabled
-        }
+        } catch (_) {}
 
-        await enterHallWithUser({
+        showRoomChoiceModal({
           uid,
           name: username || email.split("@")[0] || "Member",
           email,
@@ -2732,17 +3384,16 @@
         });
       });
 
-      // Guest Submit
-      $("form-guest").addEventListener("submit", async (e) => {
+      onEl("form-guest", "submit", async (e) => {
         e.preventDefault();
-        const nick = $("guest-nickname").value.trim();
+        const nick = ($("guest-nickname")?.value || "").trim();
         let uid = `guest_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
         try {
           const anon = await signInAnonymously(auth);
           if (anon && anon.user) uid = anon.user.uid;
         } catch (_) {}
 
-        await enterHallWithUser({
+        showRoomChoiceModal({
           uid,
           name: nick || `Guest_${uid.slice(-4)}`,
           email: "",
@@ -2751,62 +3402,94 @@
         });
       });
 
-      // Logout
-      $("logout-btn").addEventListener("click", logoutUser);
-
-      // Navigation between Cinema Hall and Profile & Stats
-      $("nav-cinema-btn").addEventListener("click", () => {
-        $("nav-cinema-btn").classList.add("bg-rose-600", "text-white");
-        $("nav-cinema-btn").classList.remove("bg-white/10", "text-slate-200");
-        $("nav-profile-btn").classList.remove("bg-rose-600", "text-white");
-        $("nav-profile-btn").classList.add("bg-white/10", "text-slate-200");
-        openCinemaPage();
+      onEl("join-admin-hall-btn", "click", () => {
+        if (!pendingAuthProfile) return;
+        enterHallWithUser(pendingAuthProfile, FIXED_ADMIN_ROOM_ID, false);
       });
 
-      $("nav-profile-btn").addEventListener("click", () => {
-        $("nav-profile-btn").classList.add("bg-rose-600", "text-white");
-        $("nav-profile-btn").classList.remove("bg-white/10", "text-slate-200");
-        $("nav-cinema-btn").classList.remove("bg-rose-600", "text-white");
-        $("nav-cinema-btn").classList.add("bg-white/10", "text-slate-200");
-        openProfilePage();
+      onEl("join-code-hall-btn", "click", () => {
+        if (!pendingAuthProfile) return;
+        const code = ($("custom-room-code-input")?.value || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+        if (!code) {
+          notify("Please enter a valid room code.", "warn");
+          return;
+        }
+        enterHallWithUser(pendingAuthProfile, code, false);
       });
 
-      $("brand-home-btn").addEventListener("click", openCinemaPage);
-      $("back-to-cinema-btn").addEventListener("click", openCinemaPage);
-      $("guest-upgrade-btn").addEventListener("click", () => {
+      onEl("create-new-hall-btn", "click", () => {
+        if (!pendingAuthProfile) return;
+        const generatedCode = `KMOON-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+        enterHallWithUser(pendingAuthProfile, generatedCode, true);
+      });
+
+      onEl("logout-btn", "click", logoutUser);
+
+      // Header Page Navigation
+      onEl("nav-cinema-btn", "click", openCinemaPage);
+      onEl("brand-home-btn", "click", openCinemaPage);
+      onEl("nav-profile-btn", "click", openProfilePage);
+      onEl("back-to-cinema-btn", "click", openCinemaPage);
+      onEl("guest-upgrade-btn", "click", () => {
         logoutUser();
         switchAuthTab("register");
       });
 
-      // Profile Form Save & Avatar Presets
+      // Profile Form Save, Device Photo Upload & Avatar Presets
+      onEl("profile-avatar-file", "change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file || !state.user || state.user.isGuest) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            canvas.width = 160;
+            canvas.height = 160;
+            const ctx = canvas.getContext("2d");
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2;
+            const sy = (img.height - minSide) / 2;
+            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, 160, 160);
+            const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.82);
+
+            if ($("profile-avatar-input")) $("profile-avatar-input").value = compressedDataUrl;
+            if ($("profile-preview-avatar")) $("profile-preview-avatar").src = compressedDataUrl;
+            notify("Photo loaded from device. Click Save Profile Changes to apply.", "info");
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
       document.querySelectorAll(".avatar-preset").forEach((btn) => {
         btn.addEventListener("click", () => {
-          $("profile-avatar-input").value = btn.dataset.avatar;
-          $("profile-preview-avatar").src = btn.dataset.avatar;
+          if ($("profile-avatar-input")) $("profile-avatar-input").value = btn.dataset.avatar;
+          if ($("profile-preview-avatar")) $("profile-preview-avatar").src = btn.dataset.avatar;
         });
       });
 
-      $("profile-save-form").addEventListener("submit", async (e) => {
+      onEl("profile-save-form", "submit", (e) => {
         e.preventDefault();
         if (!state.user || state.user.isGuest) return;
-        const av = $("profile-avatar-input").value.trim() || state.user.avatar;
-        const bio = $("profile-bio-input").value.trim();
+        const nextAvatar = ($("profile-avatar-input")?.value || "").trim() || state.user.avatar;
+        const nextBio = ($("profile-bio-input")?.value || "").trim();
 
-        state.user.avatar = av;
-        state.user.bio = bio;
-        $("profile-preview-avatar").src = av;
-        $("header-user-avatar").src = av;
+        state.user.avatar = nextAvatar;
+        state.user.bio = nextBio;
+        if ($("header-user-avatar")) $("header-user-avatar").src = nextAvatar;
+        if ($("profile-preview-avatar")) $("profile-preview-avatar").src = nextAvatar;
 
         upsertSelfViewer();
-        await syncUserProfileToFirestore();
-        notify("Profile saved!", "success");
+        syncUserProfileToFirestore();
+        notify("Profile updated!", "success");
       });
 
       // Broadcast Studio Source Tabs
       const setSourceMode = (mode) => {
-        $("panel-source-url").classList.toggle("hidden", mode !== "url");
-        $("panel-source-local").classList.toggle("hidden", mode !== "local");
-        $("panel-source-screen").classList.toggle("hidden", mode !== "screen");
+        $("panel-source-url")?.classList.toggle("hidden", mode !== "url");
+        $("panel-source-local")?.classList.toggle("hidden", mode !== "local");
+        $("panel-source-screen")?.classList.toggle("hidden", mode !== "screen");
 
         [
           ["mode-url-btn", mode === "url"],
@@ -2814,6 +3497,7 @@
           ["mode-screen-btn", mode === "screen"],
         ].forEach(([id, active]) => {
           const el = $(id);
+          if (!el) return;
           el.classList.toggle("bg-rose-600", active);
           el.classList.toggle("text-white", active);
           el.classList.toggle("shadow", active);
@@ -2822,111 +3506,151 @@
         });
       };
 
-      $("mode-url-btn").addEventListener("click", () => setSourceMode("url"));
-      $("mode-local-btn").addEventListener("click", () => setSourceMode("local"));
-      $("mode-screen-btn").addEventListener("click", () => setSourceMode("screen"));
+      onEl("mode-url-btn", "click", () => setSourceMode("url"));
+      onEl("mode-local-btn", "click", () => setSourceMode("local"));
+      onEl("mode-screen-btn", "click", () => setSourceMode("screen"));
 
-      // Broadcast Triggers
-      $("start-url-stream-btn").addEventListener("click", startUrlBroadcast);
-      $("local-file-input").addEventListener("change", (e) => {
+      // Broadcast Triggers & TV Queue Triggers
+      onEl("start-url-stream-btn", "click", () => startUrlBroadcast());
+      onEl("queue-url-btn", "click", addUrlToTvQueue);
+
+      onEl("local-file-input", "change", (e) => {
         const file = e.target.files && e.target.files[0];
-        $("selected-local-file-name").textContent = file
-          ? `${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} MB)`
-          : "";
+        if ($("selected-local-file-name")) {
+          $("selected-local-file-name").textContent = file
+            ? `${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} MB)`
+            : "";
+        }
       });
-      $("start-local-stream-btn").addEventListener("click", startLocalFileBroadcast);
-      $("start-screen-share-btn").addEventListener("click", startScreenAndAudioShare);
-      $("reset-broadcast-btn").addEventListener("click", resetBroadcastKeepViewers);
+      onEl("start-local-stream-btn", "click", startLocalFileBroadcast);
+      onEl("queue-local-btn", "click", addLocalFileToTvQueue);
+      onEl("start-screen-share-btn", "click", startScreenAndAudioShare);
+      onEl("reset-broadcast-btn", "click", resetBroadcastKeepViewers);
 
-      // Screen Audio Gain Slider
-      $("screen-audio-gain").addEventListener("input", (e) => {
+      onEl("main-video", "ended", () => {
+        if (state.user && canBroadcast(state.user.role)) {
+          advanceTvQueueAuto();
+        }
+      });
+
+      onEl("play-next-queue-btn", "click", advanceTvQueueAuto);
+      onEl("clear-queue-btn", "click", () => {
+        if (!state.user || !canBroadcast(state.user.role)) return;
+        state.tvQueue = [];
+        state.localFileRegistry.clear();
+        renderTvQueue();
+        syncRoomStateToFirestore();
+      });
+
+      onEl("tv-queue-list", "click", (e) => {
+        const btn = e.target.closest(".q-action-btn");
+        if (!btn) return;
+        handleQueueAction(btn.dataset.qaction, Number(btn.dataset.idx));
+      });
+
+      onEl("viewer-unmute-sync-btn", "click", () => {
+        const videoEl = $("main-video");
+        if (!videoEl) return;
+        videoEl.muted = false;
+        videoEl.play().catch(() => {});
+        $("viewer-unmute-sync-btn")?.classList.add("hidden");
+      });
+
+      onEl("screen-audio-gain", "input", (e) => {
         const val = Number(e.target.value || 100);
-        $("screen-audio-gain-val").textContent = `${val}%`;
+        if ($("screen-audio-gain-val")) $("screen-audio-gain-val").textContent = `${val}%`;
         if (state.audioGainNode) {
           state.audioGainNode.gain.value = val / 100;
         }
       });
 
-      // Auto-Hiding HUD & Collapsible Volume Controls
-      $("player-stage").addEventListener("mousemove", bumpStageHud);
-      $("player-stage").addEventListener("touchstart", bumpStageHud, { passive: true });
-      $("player-stage").addEventListener("click", bumpStageHud);
+      onEl("player-stage", "mousemove", bumpStageHud);
+      onEl("player-stage", "touchstart", bumpStageHud, { passive: true });
+      onEl("player-stage", "click", bumpStageHud);
 
-      $("volume-drawer-btn").addEventListener("click", (e) => {
+      onEl("volume-drawer-btn", "click", (e) => {
         e.stopPropagation();
         const pop = $("volume-popover");
-        pop.classList.toggle("hidden");
-        pop.classList.toggle("flex");
+        if (pop) {
+          pop.classList.toggle("hidden");
+          pop.classList.toggle("flex");
+        }
         bumpStageHud();
       });
 
-      $("volume-slider").addEventListener("input", (e) => {
+      onEl("volume-slider", "input", (e) => {
         const vol = Number(e.target.value);
-        $("volume-label").textContent = `${vol}%`;
+        if ($("volume-label")) $("volume-label").textContent = `${vol}%`;
         const videoEl = $("main-video");
-        videoEl.volume = Math.max(0, Math.min(1, vol / 100));
-        videoEl.muted = vol === 0;
+        if (videoEl) {
+          videoEl.volume = Math.max(0, Math.min(1, vol / 100));
+          videoEl.muted = vol === 0;
+        }
+        if (state.ytPlayer && typeof state.ytPlayer.setVolume === "function") {
+          try { state.ytPlayer.setVolume(vol); } catch (_) {}
+        }
         if (state.audioGainNode) {
           state.audioGainNode.gain.value = vol / 100;
         }
       });
 
-      $("mute-toggle-btn").addEventListener("click", () => {
+      onEl("mute-toggle-btn", "click", () => {
         const videoEl = $("main-video");
+        if (!videoEl) return;
         videoEl.muted = !videoEl.muted;
-        $("mute-toggle-btn").textContent = videoEl.muted ? "🔇" : "🔊";
+        if ($("mute-toggle-btn")) $("mute-toggle-btn").textContent = videoEl.muted ? "🔇" : "🔊";
       });
 
-      $("fullscreen-btn").addEventListener("click", toggleFullscreenStage);
+      onEl("fullscreen-btn", "click", toggleFullscreenStage);
 
-      // Viewers Moderation Click Delegation
-      $("viewers-list").addEventListener("click", (e) => {
+      onEl("viewers-list", "click", (e) => {
         const btn = e.target.closest(".mod-action-btn");
         if (!btn) return;
         handleViewerAction(btn.dataset.action, btn.dataset.uid);
       });
 
-      // Chat Restriction Toggle
-      $("toggle-chat-lock-btn").addEventListener("click", () => {
+      onEl("toggle-chat-lock-btn", "click", () => {
         if (!state.user || !canModerateRoom(state.user.role)) return;
         state.chatRestricted = !state.chatRestricted;
         const t = TRANSLATIONS[state.lang] || TRANSLATIONS.en;
-        $("chat-status-text").textContent = state.chatRestricted ? t.chatLockedStatus : t.chatOpenStatus;
-        $("toggle-chat-lock-btn").textContent = state.chatRestricted ? t.btnUnrestrictChat : t.btnRestrictChat;
+        if ($("chat-status-text")) {
+          $("chat-status-text").textContent = state.chatRestricted ? t.chatLockedStatus : t.chatOpenStatus;
+        }
+        if ($("toggle-chat-lock-btn")) {
+          $("toggle-chat-lock-btn").textContent = state.chatRestricted ? t.btnUnrestrictChat : t.btnRestrictChat;
+        }
         syncRoomStateToFirestore();
       });
 
-      // Emoji Buttons
       document.querySelectorAll(".emoji-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           const inp = $("chat-input");
+          if (!inp) return;
           inp.value = (inp.value || "") + btn.dataset.emoji;
           inp.focus();
         });
       });
 
-      // Chat Submit & Delete
-      $("chat-form").addEventListener("submit", (e) => {
+      onEl("chat-form", "submit", (e) => {
         e.preventDefault();
         const inp = $("chat-input");
+        if (!inp) return;
         sendChatMessage(inp.value);
         inp.value = "";
       });
 
-      $("chat-messages").addEventListener("click", (e) => {
+      onEl("chat-messages", "click", (e) => {
         const delBtn = e.target.closest(".delete-msg-btn");
         if (!delBtn) return;
         deleteChatMessage(delBtn.dataset.msgId);
       });
 
-      // Periodically record watch time for signed-in members
       setInterval(() => {
         if (state.watchSessionStart) {
           recordCurrentWatchProgress();
         }
       }, 15000);
 
-      // Keep Firebase auth listener wired safely
       onAuthStateChanged(auth, () => {});
     }
 
