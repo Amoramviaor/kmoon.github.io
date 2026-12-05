@@ -632,13 +632,13 @@
               <span id="active-room-code" class="font-mono text-[11px] px-2 py-0.5 rounded-md bg-white/10 text-zinc-300 shrink-0">KMOON-ADMIN-MAIN</span>
             </div>
             <div class="flex items-center gap-2 text-[11px] text-zinc-400">
-              <span class="inline-flex items-center gap-1.5 text-emerald-400 font-semibold">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
-                <span id="sync-status-label" data-i18n="liveConnected">Bağlı</span>
-              </span>
-              <span>•</span>
-              <span id="current-user-summary" class="truncate"></span>
-            </div>
+            <span class="inline-flex items-center gap-1.5 text-emerald-400 font-semibold">
+              <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+              <span id="sync-status-label" data-i18n="liveConnected">Bağlı</span>
+            </span>
+            <span>•</span>
+            <span id="current-user-summary" class="truncate"></span>
+          </div>
           </div>
         </div>
 
@@ -1133,7 +1133,6 @@
       doc,
       setDoc,
       getDoc,
-      updateDoc,
       deleteDoc,
       onSnapshot,
       collection,
@@ -1142,10 +1141,22 @@
       limit,
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    import {
+      getDatabase,
+      ref as rtdbRef,
+      set as rtdbSet,
+      update as rtdbUpdate,
+      remove as rtdbRemove,
+      onValue as rtdbOnValue,
+      onChildAdded as rtdbOnChildAdded,
+      onChildRemoved as rtdbOnChildRemoved,
+      onDisconnect as rtdbOnDisconnect
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBj5F26iRiXpoFj7B647pvM4wpCfc18Bh4",
       authDomain: "k-moon.firebaseapp.com",
+      databaseURL: "https://k-moon-default-rtdb.firebaseio.com",
       projectId: "k-moon",
       storageBucket: "k-moon.firebasestorage.app",
       messagingSenderId: "461760747689",
@@ -1157,13 +1168,30 @@
     let fbAnalytics = null;
     let fbAuth = null;
     let fbDb = null;
+    let fbRtdb = null;
     let fbUser = null;
     let fbOnline = false;
+
+    function notifySyncEngine() {
+      window.dispatchEvent(new CustomEvent("kmoon-fb-ready", {
+        detail: {
+          online: fbOnline,
+          uid: fbUser?.uid || null,
+          rtdbReady: Boolean(fbRtdb),
+          fsReady: Boolean(fbDb)
+        }
+      }));
+    }
 
     try {
       fbApp = initializeApp(firebaseConfig);
       fbDb = getFirestore(fbApp);
       fbAuth = getAuth(fbApp);
+      try {
+        fbRtdb = getDatabase(fbApp);
+      } catch (rtdbInitErr) {
+        console.warn("RTDB init fallback:", rtdbInitErr);
+      }
       try {
         if (typeof window !== "undefined") {
           fbAnalytics = getAnalytics(fbApp);
@@ -1174,200 +1202,297 @@
 
       signInAnonymously(fbAuth).catch((err) => {
         console.warn("Anonymous auth fallback:", err.message);
+        notifySyncEngine();
       });
 
       onAuthStateChanged(fbAuth, (user) => {
         fbUser = user;
         fbOnline = Boolean(user);
-        window.dispatchEvent(new CustomEvent("kmoon-fb-ready", { detail: { online: fbOnline, uid: user?.uid || null } }));
+        notifySyncEngine();
       });
     } catch (initErr) {
       console.warn("Firebase init fallback mode:", initErr);
+      notifySyncEngine();
     }
 
-    // Expose a clean sync helper for room state, chat, queue, and signaling
+    function sanitizeRoomKey(code) {
+      return String(code || "KMOON-ADMIN-MAIN").replace(/[.#$[\]/]/g, "_");
+    }
+
+    // Unified Firebase Realtime Database + Firestore bridge
     window.KMoonFirebase = {
-      isReady: () => Boolean(fbDb && fbUser),
-      getUid: () => fbUser?.uid || null,
+      isReady: () => Boolean((fbDb || fbRtdb) && fbUser),
+      getUid: () => fbUser?.uid || "local_anon_" + (window.__kmoonClientId || "client"),
 
       async publishRoomState(roomCode, payload) {
-        if (!fbDb || !fbUser) return false;
-        try {
-          const ref = doc(fbDb, "kmoon_rooms", roomCode);
-          await setDoc(ref, {
-            ...payload,
-            senderUid: fbUser.uid,
-            updatedAt: Date.now(),
-            serverTime: serverTimestamp()
-          }, { merge: true });
-          return true;
-        } catch (e) {
-          console.warn("Firestore publishRoomState warning:", e.message);
-          return false;
+        const key = sanitizeRoomKey(roomCode);
+        const uid = this.getUid();
+        const cleanPayload = {
+          code: roomCode,
+          name: payload.name || roomCode,
+          chatRestricted: Boolean(payload.chatRestricted),
+          stream: payload.stream || null,
+          queue: Array.isArray(payload.queue) ? payload.queue : [],
+          bannedIds: Array.isArray(payload.bannedIds) ? payload.bannedIds : [],
+          senderUid: uid,
+          updatedAt: Date.now()
+        };
+
+        const tasks = [];
+        if (fbRtdb) {
+          tasks.push(
+            rtdbUpdate(rtdbRef(fbRtdb, `kmoon_rooms/${key}/state`), cleanPayload).catch(() => {})
+          );
         }
+        if (fbDb && fbUser) {
+          tasks.push(
+            setDoc(doc(fbDb, "kmoon_rooms", key), {
+              ...cleanPayload,
+              serverTime: serverTimestamp()
+            }, { merge: true }).catch(() => {})
+          );
+        }
+        await Promise.all(tasks);
+        return true;
       },
 
       subscribeRoomState(roomCode, callback) {
-        if (!fbDb) return () => {};
-        try {
-          const ref = doc(fbDb, "kmoon_rooms", roomCode);
-          return onSnapshot(ref, (snap) => {
+        const key = sanitizeRoomKey(roomCode);
+        const unsubs = [];
+
+        if (fbRtdb) {
+          const r = rtdbRef(fbRtdb, `kmoon_rooms/${key}/state`);
+          const offRtdb = rtdbOnValue(r, (snap) => {
             if (snap.exists()) {
-              callback(snap.data());
+              callback(snap.val());
             }
-          }, (err) => {
-            console.warn("Firestore room listener warning:", err.message);
-          });
-        } catch (e) {
-          return () => {};
+          }, () => {});
+          unsubs.push(offRtdb);
         }
+
+        if (fbDb) {
+          try {
+            const unsubFs = onSnapshot(doc(fbDb, "kmoon_rooms", key), (snap) => {
+              if (snap.exists()) {
+                callback(snap.data());
+              }
+            }, () => {});
+            unsubs.push(unsubFs);
+          } catch (e) {}
+        }
+
+        return () => unsubs.forEach((fn) => { try { fn(); } catch (e) {} });
       },
 
       async postChatMessage(roomCode, msg) {
-        if (!fbDb || !fbUser) return false;
-        try {
-          const msgRef = doc(fbDb, "kmoon_rooms", roomCode, "messages", msg.id);
-          await setDoc(msgRef, {
-            ...msg,
-            senderUid: fbUser.uid,
-            createdAtMs: Date.now()
-          });
-          return true;
-        } catch (e) {
-          console.warn("Firestore chat write warning:", e.message);
-          return false;
+        const key = sanitizeRoomKey(roomCode);
+        const uid = this.getUid();
+        const record = {
+          ...msg,
+          senderUid: uid,
+          createdAtMs: msg.createdAtMs || Date.now()
+        };
+
+        const tasks = [];
+        if (fbRtdb) {
+          tasks.push(
+            rtdbSet(rtdbRef(fbRtdb, `kmoon_rooms/${key}/messages/${msg.id}`), record).catch(() => {})
+          );
         }
+        if (fbDb && fbUser) {
+          tasks.push(
+            setDoc(doc(fbDb, "kmoon_rooms", key, "messages", msg.id), record).catch(() => {})
+          );
+        }
+        await Promise.all(tasks);
+        return true;
       },
 
       async deleteChatMessage(roomCode, msgId) {
-        if (!fbDb || !fbUser) return false;
-        try {
-          await deleteDoc(doc(fbDb, "kmoon_rooms", roomCode, "messages", msgId));
-          return true;
-        } catch (e) {
-          return false;
+        const key = sanitizeRoomKey(roomCode);
+        const tasks = [];
+        if (fbRtdb) {
+          tasks.push(rtdbRemove(rtdbRef(fbRtdb, `kmoon_rooms/${key}/messages/${msgId}`)).catch(() => {}));
         }
+        if (fbDb && fbUser) {
+          tasks.push(deleteDoc(doc(fbDb, "kmoon_rooms", key, "messages", msgId)).catch(() => {}));
+        }
+        await Promise.all(tasks);
+        return true;
       },
 
       subscribeChatMessages(roomCode, onAddOrUpdate, onRemove) {
-        if (!fbDb) return () => {};
-        try {
-          const q = query(
-            collection(fbDb, "kmoon_rooms", roomCode, "messages"),
-            orderBy("createdAtMs", "asc"),
-            limit(120)
-          );
-          return onSnapshot(q, (snapshot) => {
-            snapshot.docChanges().forEach((change) => {
-              const data = change.doc.data();
-              if (change.type === "added" || change.type === "modified") {
-                onAddOrUpdate(data);
-              } else if (change.type === "removed") {
-                onRemove(data.id || change.doc.id);
-              }
-            });
-          }, (err) => {
-            console.warn("Firestore chat listener warning:", err.message);
-          });
-        } catch (e) {
-          return () => {};
+        const key = sanitizeRoomKey(roomCode);
+        const unsubs = [];
+
+        if (fbRtdb) {
+          const msgsRef = rtdbRef(fbRtdb, `kmoon_rooms/${key}/messages`);
+          const offAdd = rtdbOnChildAdded(msgsRef, (snap) => {
+            if (snap.exists()) onAddOrUpdate(snap.val());
+          }, () => {});
+          const offRem = rtdbOnChildRemoved(msgsRef, (snap) => {
+            if (snap.exists()) onRemove(snap.val()?.id || snap.key);
+          }, () => {});
+          unsubs.push(offAdd, offRem);
         }
+
+        if (fbDb) {
+          try {
+            const q = query(
+              collection(fbDb, "kmoon_rooms", key, "messages"),
+              orderBy("createdAtMs", "asc"),
+              limit(150)
+            );
+            const offFs = onSnapshot(q, (snapshot) => {
+              snapshot.docChanges().forEach((change) => {
+                const data = change.doc.data();
+                if (change.type === "added" || change.type === "modified") {
+                  onAddOrUpdate(data);
+                } else if (change.type === "removed") {
+                  onRemove(data.id || change.doc.id);
+                }
+              });
+            }, () => {});
+            unsubs.push(offFs);
+          } catch (e) {}
+        }
+
+        return () => unsubs.forEach((fn) => { try { fn(); } catch (e) {} });
       },
 
       async upsertPresence(roomCode, viewer) {
-        if (!fbDb || !fbUser) return false;
-        try {
-          const vRef = doc(fbDb, "kmoon_rooms", roomCode, "viewers", viewer.id);
-          await setDoc(vRef, {
-            ...viewer,
-            lastSeen: Date.now()
-          }, { merge: true });
-          return true;
-        } catch (e) {
-          return false;
+        const key = sanitizeRoomKey(roomCode);
+        const record = {
+          ...viewer,
+          lastSeen: Date.now()
+        };
+
+        const tasks = [];
+        if (fbRtdb) {
+          const vRef = rtdbRef(fbRtdb, `kmoon_rooms/${key}/viewers/${viewer.id}`);
+          try {
+            rtdbOnDisconnect(vRef).remove().catch(() => {});
+          } catch (e) {}
+          tasks.push(rtdbSet(vRef, record).catch(() => {}));
         }
+        if (fbDb && fbUser) {
+          tasks.push(
+            setDoc(doc(fbDb, "kmoon_rooms", key, "viewers", viewer.id), record, { merge: true }).catch(() => {})
+          );
+        }
+        await Promise.all(tasks);
+        return true;
       },
 
       async removePresence(roomCode, viewerId) {
-        if (!fbDb || !fbUser) return false;
-        try {
-          await deleteDoc(doc(fbDb, "kmoon_rooms", roomCode, "viewers", viewerId));
-          return true;
-        } catch (e) {
-          return false;
+        const key = sanitizeRoomKey(roomCode);
+        const tasks = [];
+        if (fbRtdb) {
+          tasks.push(rtdbRemove(rtdbRef(fbRtdb, `kmoon_rooms/${key}/viewers/${viewerId}`)).catch(() => {}));
         }
+        if (fbDb && fbUser) {
+          tasks.push(deleteDoc(doc(fbDb, "kmoon_rooms", key, "viewers", viewerId)).catch(() => {}));
+        }
+        await Promise.all(tasks);
+        return true;
       },
 
       subscribePresence(roomCode, callback) {
-        if (!fbDb) return () => {};
-        try {
-          const colRef = collection(fbDb, "kmoon_rooms", roomCode, "viewers");
-          return onSnapshot(colRef, (snap) => {
-            const list = [];
-            snap.forEach((d) => list.push(d.data()));
-            callback(list);
-          }, (err) => {
-            console.warn("Firestore viewers listener warning:", err.message);
-          });
-        } catch (e) {
-          return () => {};
+        const key = sanitizeRoomKey(roomCode);
+        const unsubs = [];
+
+        if (fbRtdb) {
+          const vColRef = rtdbRef(fbRtdb, `kmoon_rooms/${key}/viewers`);
+          const offRtdb = rtdbOnValue(vColRef, (snap) => {
+            if (!snap.exists()) {
+              callback([]);
+              return;
+            }
+            const val = snap.val() || {};
+            callback(Object.values(val));
+          }, () => {});
+          unsubs.push(offRtdb);
         }
+
+        if (fbDb) {
+          try {
+            const colRef = collection(fbDb, "kmoon_rooms", key, "viewers");
+            const offFs = onSnapshot(colRef, (snap) => {
+              const list = [];
+              snap.forEach((d) => list.push(d.data()));
+              callback(list);
+            }, () => {});
+            unsubs.push(offFs);
+          } catch (e) {}
+        }
+
+        return () => unsubs.forEach((fn) => { try { fn(); } catch (e) {} });
       },
 
       async sendSignal(roomCode, signalDoc) {
-        if (!fbDb || !fbUser) return false;
-        try {
-          const sRef = doc(fbDb, "kmoon_rooms", roomCode, "signals", signalDoc.id);
-          await setDoc(sRef, {
-            ...signalDoc,
-            fromUid: fbUser.uid,
-            ts: Date.now()
-          });
-          return true;
-        } catch (e) {
-          return false;
+        const key = sanitizeRoomKey(roomCode);
+        const record = {
+          ...signalDoc,
+          fromUid: this.getUid(),
+          ts: Date.now()
+        };
+        if (fbRtdb) {
+          await rtdbSet(rtdbRef(fbRtdb, `kmoon_rooms/${key}/signals/${signalDoc.id}`), record).catch(() => {});
         }
+        if (fbDb && fbUser) {
+          await setDoc(doc(fbDb, "kmoon_rooms", key, "signals", signalDoc.id), record).catch(() => {});
+        }
+        return true;
       },
 
       subscribeSignals(roomCode, callback) {
-        if (!fbDb) return () => {};
-        try {
-          const sCol = collection(fbDb, "kmoon_rooms", roomCode, "signals");
-          return onSnapshot(sCol, (snap) => {
-            snap.docChanges().forEach((ch) => {
-              if (ch.type === "added") {
-                callback(ch.doc.data());
-              }
-            });
-          }, (err) => {
-            console.warn("Firestore signal listener warning:", err.message);
-          });
-        } catch (e) {
-          return () => {};
+        const key = sanitizeRoomKey(roomCode);
+        const unsubs = [];
+        if (fbRtdb) {
+          const sRef = rtdbRef(fbRtdb, `kmoon_rooms/${key}/signals`);
+          const offRtdb = rtdbOnChildAdded(sRef, (snap) => {
+            if (snap.exists()) callback(snap.val());
+          }, () => {});
+          unsubs.push(offRtdb);
         }
+        if (fbDb) {
+          try {
+            const sCol = collection(fbDb, "kmoon_rooms", key, "signals");
+            const offFs = onSnapshot(sCol, (snap) => {
+              snap.docChanges().forEach((ch) => {
+                if (ch.type === "added") callback(ch.doc.data());
+              });
+            }, () => {});
+            unsubs.push(offFs);
+          } catch (e) {}
+        }
+        return () => unsubs.forEach((fn) => { try { fn(); } catch (e) {} });
       },
 
       async saveMemberProfile(memberId, profileData) {
-        if (!fbDb || !fbUser) return false;
-        try {
+        if (fbRtdb) {
+          await rtdbSet(rtdbRef(fbRtdb, `kmoon_members/${memberId}`), {
+            ...profileData,
+            updatedAt: Date.now()
+          }).catch(() => {});
+        }
+        if (fbDb && fbUser) {
           await setDoc(doc(fbDb, "kmoon_members", memberId), {
             ...profileData,
             updatedAt: Date.now()
-          }, { merge: true });
-          return true;
-        } catch (e) {
-          return false;
+          }, { merge: true }).catch(() => {});
         }
+        return true;
       },
 
       async fetchMemberProfile(memberId) {
-        if (!fbDb || !fbUser) return null;
-        try {
-          const snap = await getDoc(doc(fbDb, "kmoon_members", memberId));
-          return snap.exists() ? snap.data() : null;
-        } catch (e) {
-          return null;
+        if (fbDb && fbUser) {
+          try {
+            const snap = await getDoc(doc(fbDb, "kmoon_members", memberId));
+            if (snap.exists()) return snap.data();
+          } catch (e) {}
         }
+        return null;
       }
     };
   </script>
@@ -1379,6 +1504,8 @@
     (function () {
       "use strict";
 
+      window.__kmoonClientId = "client_" + Math.random().toString(36).slice(2, 10);
+
       // -------------------------------------------------------------------
       // CONSTANTS & CREDENTIALS
       // -------------------------------------------------------------------
@@ -1386,32 +1513,14 @@
       const FIXED_ADMIN_PASS = "Z@pevo58";
       const FIXED_ADMIN_ROOM_CODE = "KMOON-ADMIN-MAIN";
       const BROADCAST_CHANNEL_NAME = "kmoon_broadcast_bus_v1";
-
-      const EMOJIS = [
-        "😂", "🔥", "❤️", "👏", "😮", "🎬", "🍿", "🎉",
-        "👍", "😍", "🤣", "😢", "💯", "🚀", "👑", "🛡️",
-        "🎧", "✨", "🙌", "😎", "🤩", "😴", "💬", "⚡"
-      ];
-
-      const POSTER_ITEMS = [
-        { title: "NEBULA ODYSSEY", year: "2026", grad: "from-rose-900 via-red-950 to-black" },
-        { title: "MIDNIGHT SIGNAL", year: "2025", grad: "from-indigo-900 via-slate-900 to-black" },
-        { title: "CRIMSON TIDE", year: "2026", grad: "from-amber-900 via-stone-900 to-black" },
-        { title: "ECHOES OF TBILISI", year: "2025", grad: "from-emerald-900 via-zinc-900 to-black" },
-        { title: "DARK HORIZON", year: "2026", grad: "from-purple-900 via-fuchsia-950 to-black" },
-        { title: "THE LAST FRAME", year: "2024", grad: "from-cyan-900 via-sky-950 to-black" },
-        { title: "SILENT ORBIT", year: "2026", grad: "from-orange-900 via-red-950 to-black" },
-        { title: "VELVET NIGHTS", year: "2025", grad: "from-violet-900 via-slate-950 to-black" },
-        { title: "SOLAR FLARE", year: "2026", grad: "from-yellow-900 via-amber-950 to-black" },
-        { title: "GHOST PROTOCOL", year: "2025", grad: "from-teal-900 via-neutral-950 to-black" },
-        { title: "RED CURTAIN", year: "2026", grad: "from-red-800 via-rose-950 to-black" },
-        { title: "STARLIGHT CLUB", year: "2024", grad: "from-blue-900 via-indigo-950 to-black" }
-      ];
+      const STORAGE_PREFIX = "kmoon_room_sync_v1_";
+      const HEARTBEAT_MS = 4000;
+      const STALE_VIEWER_MS = 20000;
 
       // -------------------------------------------------------------------
-      // MULTI-LANGUAGE DICTIONARY (TR, EN, RU, KA)
+      // MULTI-LANGUAGE TRANSLATIONS (TR / EN / RU / KA)
       // -------------------------------------------------------------------
-      const I18N = {
+      const TRANSLATIONS = {
         tr: {
           tagline: "Sinema & Canlı İzleme Partisi",
           language: "Dil",
@@ -1434,6 +1543,7 @@
           adminSecurityNotice: "Yönetici girişi yalnızca yetkili hesaba açıktır.",
           adminUsernameLabel: "Kullanıcı Adı",
           adminSignInBtn: "Admin Girişi Yap",
+          invalidAdminCreds: "Geçersiz yönetici bilgileri. Admin girişi yalnızca yetkili kullanıcıya aittir.",
           myProfile: "Profilim",
           logout: "Çıkış",
           chooseRoomTitle: "Bir Oda Seçin veya Oluşturun",
@@ -1469,17 +1579,17 @@
           fullscreen: "Tam Ekran",
           studioTitle: "Yayın Stüdyosu (Admin & Moderatör)",
           studioSubtitle: "Yeni yayın başlatıldığında önceki yayın otomatik durur. Bilgisayar/telefon dosyaları ve ekran paylaşımı anlık aktarılır.",
-          shareScreenAudio: "🖥️ Ekran + Ses Paylaş",
+          shareScreenAudio: "Ekran + Ses Paylaş",
           stopShare: "Paylaşımı Durdur",
           urlSourceLabel: "Video Bağlantısı (YouTube, Vimeo, Twitch, Dailymotion, Odysee, Rumble, PeerTube, Rutube, VK, OK.ru, Yandex, Pornhub, xHamster, NoodleMagazine, ePorner vb.)",
           playNow: "Şimdi Yayında Oynat",
           addToQueue: "+ Kuyruğa Ekle",
           localFileLabel: "Bilgisayar veya Telefondan Video Dosyası (Büyük Boyut Destekli)",
-          localFileHint: "Dosya doğrudan tarayıcı akışı (Blob/Stream) ile donmadan oynatılır ve odadaki yayın senkronizasyonuyla izleyicilere aktarılır.",
+          localFileHint: "Dosya doğrudan tarayıcı akışı (Blob/Stream) ile donmadan oynatılır ve odadaki WebRTC/yayın senkronizasyonuyla izleyicilere aktarılır.",
           playLocalNow: "Dosyayı Yayına Ver",
           queueTitle: "TV Yayın Kuyruğu (Otomatik Akış)",
           queueSubtitle: "Bir video bittiğinde sıradaki otomatik başlar. Sıralama, düzenleme ve silme yalnızca Admin ve Moderatöre açıktır.",
-          playNextInQueue: "Sıradakini Başlat ⏭",
+          playNextInQueue: "Sıradakini Başlat",
           liveChat: "Canlı Sohbet",
           chatRestrictedBadge: "Sohbet Kısıtlı",
           restrictChatBtn: "Sohbeti Kısıtla",
@@ -1498,26 +1608,24 @@
           titleLabel: "Başlık",
           cancel: "İptal",
           save: "Kaydet",
-          roleAdmin: "Admin",
-          roleMod: "Moderatör",
-          roleVip: "VIP",
           typeMember: "Üye",
           typeGuest: "Misafir",
-          curtainOpening: "Perdeler açılıyor...",
-          curtainReady: "K-MOON hazır!",
-          bannedMsg: "Bu odadan engellendiniz.",
+          roleAdmin: "Admin",
+          roleMod: "Moderatör",
+          roleVip: "VIP İzleyici",
+          chatMutedMsg: "Sohbet şu anda Admin tarafından kısıtlandı.",
           kickedMsg: "Odadan çıkarıldınız.",
-          chatMutedMsg: "Şu anda sohbet yalnızca Admin ve Moderatörlere açık.",
-          broadcastResetDone: "Yayın sıfırlandı, izleyiciler odada kalmaya devam ediyor.",
-          copiedMsg: "Kod kopyalandı!",
-          invalidAdminCreds: "Hatalı Admin kullanıcı adı veya şifre!",
-          profileSavedMsg: "Profil bilgileri kaydedildi."
+          bannedMsg: "Bu odadan engellendiniz.",
+          broadcastResetDone: "Tüm yayınlar sıfırlandı. İzleyiciler odada kalmaya devam ediyor.",
+          copiedMsg: "Kopyalandı",
+          profileSavedMsg: "Profil bilgileri kaydedildi.",
+          curtainReady: "Perdeler açılıyor..."
         },
         en: {
           tagline: "Cinema & Live Watch Party",
           language: "Language",
           welcomeTitle: "Welcome to K-MOON",
-          welcomeSubtitle: "Watch movies with friends, share screen or local videos, and join live chat.",
+          welcomeSubtitle: "Watch movies together, share screens or local videos, and join live chat.",
           memberLogin: "Member Login",
           memberRegister: "Sign Up",
           guestEntry: "Guest Entry",
@@ -1527,25 +1635,26 @@
           signInBtn: "Sign In as Member",
           username: "Username",
           email: "Email",
-          bioLabel: "About Me (Optional)",
+          bioLabel: "Bio (Optional)",
           registerBtn: "Create Account & Continue",
-          guestNickname: "Guest Name",
-          guestNote: "As a guest you can join rooms, chat, and watch streams. Personal profile & watch stats are for members.",
+          guestNickname: "Guest Nickname",
+          guestNote: "As a guest you can join rooms, chat, and watch streams. Personal profiles and watch stats are for members.",
           continueAsGuest: "Continue as Guest",
-          adminSecurityNotice: "Admin login is restricted strictly to the authorized administrator account.",
+          adminSecurityNotice: "Admin sign-in is restricted to authorized credentials only.",
           adminUsernameLabel: "Username",
-          adminSignInBtn: "Sign In as Admin",
+          adminSignInBtn: "Admin Sign In",
+          invalidAdminCreds: "Invalid admin credentials. Admin access belongs strictly to the administrator.",
           myProfile: "My Profile",
-          logout: "Log Out",
+          logout: "Logout",
           chooseRoomTitle: "Choose or Create a Room",
-          chooseRoomSubtitle: "Create a new room, enter a room code, or connect directly to the permanent Admin room.",
+          chooseRoomSubtitle: "Create a new room, join with a room code, or connect directly to the fixed Admin room.",
           optCreateTitle: "1. Create New Room",
-          optCreateDesc: "Generate a custom room code and share it with your friends.",
+          optCreateDesc: "Generate a room code and share it with friends.",
           roomNameLabel: "Room Name",
           customRoomCodeLabel: "Room Code (Optional)",
           createAndEnterBtn: "Create & Enter Room",
           optJoinTitle: "2. Join by Room Code",
-          optJoinDesc: "Enter an invited room code to jump straight into the live session.",
+          optJoinDesc: "Enter an existing room code to join the broadcast immediately.",
           enterRoomCodeLabel: "Room Code",
           quickRooms: "Quick Rooms:",
           joinRoomBtn: "Join Room",
@@ -1564,99 +1673,98 @@
           liveLabel: "LIVE",
           noActiveStream: "No active stream",
           idleTitle: "Waiting for Broadcast",
-          idleDesc: "When the Admin or Moderator starts a video, queue, or screen share, it will appear here.",
-          screenAudioTip: "Tip: Make sure to share tab/window/system audio when sharing your screen.",
+          idleDesc: "When the Admin or a Moderator starts a video, queue, or screen share, it will appear here.",
+          screenAudioTip: "Tip: When sharing your screen, select a tab/window/system source with audio enabled ('Share tab/system audio').",
           playPause: "Play / Pause",
           fullscreen: "Fullscreen",
           studioTitle: "Broadcast Studio (Admin & Moderator)",
-          studioSubtitle: "Starting a new stream automatically stops the previous one. Local files & screen share stream live.",
-          shareScreenAudio: "🖥️ Share Screen + Audio",
+          studioSubtitle: "Starting a new stream automatically stops the previous one. Local files and screen shares stream live.",
+          shareScreenAudio: "Share Screen + Audio",
           stopShare: "Stop Sharing",
           urlSourceLabel: "Video URL (YouTube, Vimeo, Twitch, Dailymotion, Odysee, Rumble, PeerTube, Rutube, VK, OK.ru, Yandex, Pornhub, xHamster, NoodleMagazine, ePorner, etc.)",
           playNow: "Play Live Now",
           addToQueue: "+ Add to Queue",
           localFileLabel: "Video File from Computer or Phone (Large Files Supported)",
-          localFileHint: "Played smoothly via browser media stream with live room synchronization.",
+          localFileHint: "Played smoothly via browser media stream and synced with viewers in the room.",
           playLocalNow: "Stream Local File",
-          queueTitle: "TV Broadcast Queue (Auto-Play)",
-          queueSubtitle: "Next item starts automatically when current ends. Only Admin & Moderator can view or edit the queue.",
-          playNextInQueue: "Play Next ⏭",
+          queueTitle: "TV Broadcast Queue (Auto-Advance)",
+          queueSubtitle: "Next item starts automatically when one finishes. Reordering, editing, and deleting are for Admin & Moderators only.",
+          playNextInQueue: "Play Next",
           liveChat: "Live Chat",
           chatRestrictedBadge: "Chat Restricted",
           restrictChatBtn: "Restrict Chat",
-          unrestrictChatBtn: "Unrestrict Chat",
+          unrestrictChatBtn: "Allow Chat",
           send: "Send",
           viewersTitle: "Room Viewers",
           profileModalTitle: "Member Profile & Watch Statistics",
           uploadAvatar: "Upload Photo",
           aboutMe: "About Me",
           saveProfile: "Save Profile",
-          statVideosWatched: "Items Watched",
-          statTotalTime: "Total Time",
+          statVideosWatched: "Watched Items",
+          statTotalTime: "Total Watch Time",
           statLastWatched: "Last Watched",
           watchHistoryTitle: "Watch History & Tracking",
           editQueueItemTitle: "Edit Queue Item",
           titleLabel: "Title",
           cancel: "Cancel",
           save: "Save",
-          roleAdmin: "Admin",
-          roleMod: "Moderator",
-          roleVip: "VIP",
           typeMember: "Member",
           typeGuest: "Guest",
-          curtainOpening: "Opening curtains...",
-          curtainReady: "K-MOON is ready!",
-          bannedMsg: "You have been banned from this room.",
-          kickedMsg: "You have been kicked from the room.",
-          chatMutedMsg: "Chat is currently restricted to Admin and Moderators.",
-          broadcastResetDone: "Broadcast reset; viewers remain in the room.",
-          copiedMsg: "Code copied!",
-          invalidAdminCreds: "Invalid Admin username or password!",
-          profileSavedMsg: "Profile saved."
+          roleAdmin: "Admin",
+          roleMod: "Moderator",
+          roleVip: "VIP Viewer",
+          chatMutedMsg: "Chat is currently restricted by the Admin.",
+          kickedMsg: "You were removed from the room.",
+          bannedMsg: "You are banned from this room.",
+          broadcastResetDone: "All broadcasts reset. Viewers remain connected.",
+          copiedMsg: "Copied",
+          profileSavedMsg: "Profile saved.",
+          curtainReady: "Opening curtains..."
         },
         ru: {
-          tagline: "Кинотеатр и совместный просмотр",
+          tagline: "Кинотеатр и Прямой Эфир",
           language: "Язык",
           welcomeTitle: "Добро пожаловать в K-MOON",
           welcomeSubtitle: "Смотрите фильмы вместе, делитесь экраном или видеофайлами и общайтесь в чате.",
           memberLogin: "Вход для участников",
           memberRegister: "Регистрация",
-          guestEntry: "Вход как гость",
+          guestEntry: "Гостевой вход",
           adminLogin: "Вход Админа",
           emailOrUsername: "Email или имя пользователя",
           password: "Пароль",
           signInBtn: "Войти как участник",
           username: "Имя пользователя",
-          email: "Электронная почта",
+          email: "Email",
           bioLabel: "О себе (необязательно)",
           registerBtn: "Создать аккаунт и продолжить",
           guestNickname: "Имя гостя",
-          guestNote: "Гости могут входить в комнаты, писать в чат и смотреть эфир. Личный профиль и статистика доступны участникам.",
+          guestNote: "Гости могут входить в комнаты, писать в чат и смотреть трансляцию. Личный профиль и статистика доступны участникам.",
           continueAsGuest: "Продолжить как гость",
-          adminSecurityNotice: "Вход администратора доступен только владельцу.",
+          adminSecurityNotice: "Вход администратора доступен только по официальным учётным данным.",
           adminUsernameLabel: "Имя пользователя",
           adminSignInBtn: "Войти как Админ",
+          invalidAdminCreds: "Неверные данные администратора.",
           myProfile: "Мой профиль",
           logout: "Выйти",
           chooseRoomTitle: "Выберите или создайте комнату",
-          chooseRoomSubtitle: "Создайте новую комнату, введите код комнаты или подключитесь напрямую к комнате Админа.",
+          chooseRoomSubtitle: "Создайте комнату, войдите по коду или подключитесь напрямую к постоянной комнате Админа.",
           optCreateTitle: "1. Создать комнату",
           optCreateDesc: "Создайте код комнаты и отправьте его друзьям.",
           roomNameLabel: "Название комнаты",
           customRoomCodeLabel: "Код комнаты (необязательно)",
           createAndEnterBtn: "Создать и войти",
           optJoinTitle: "2. Войти по коду",
-          optJoinDesc: "Введите код приглашения, чтобы присоединиться к трансляции.",
+          optJoinDesc: "Введите код комнаты для мгновенного подключения.",
           enterRoomCodeLabel: "Код комнаты",
           quickRooms: "Быстрые комнаты:",
           joinRoomBtn: "Войти в комнату",
           permanentRoomBadge: "ПОСТОЯННАЯ КОМНАТА",
-          optAdminRoomTitle: "3. Комната Админа",
-          optAdminRoomDesc: "Подключитесь в один клик к постоянной главной комнате K-MOON. Код комнаты:",
-          fixedRoomCode: "Постоянный код",
+          optAdminRoomTitle: "3. Подключиться к комнате Админа",
+          optAdminRoomDesc: "Подключитесь в один клик к основной комнате K-MOON. Постоянный код:",
+          fixedRoomCode: "Постоянный код комнаты",
           copy: "Копировать",
           connectDirectBtn: "Войти в комнату Админа",
-          liveConnected: "В сети",
+          liveConnected: "Подключено",
           resetBroadcast: "Сбросить эфир",
           changeRoom: "Комнаты",
           tabBroadcast: "Эфир",
@@ -1665,27 +1773,27 @@
           liveLabel: "ЭФИР",
           noActiveStream: "Нет активного эфира",
           idleTitle: "Ожидание трансляции",
-          idleDesc: "Когда Админ или Модератор запустит видео, очередь или демонстрацию экрана, эфир появится здесь.",
-          screenAudioTip: "Совет: при демонстрации экрана обязательно включите передачу звука вкладки/окна/системы.",
+          idleDesc: "Когда Админ или Модератор запустит видео, очередь или экран, трансляция появится здесь.",
+          screenAudioTip: "Совет: при демонстрации экрана включите передачу звука вкладки/окна/системы.",
           playPause: "Пуск / Пауза",
           fullscreen: "Полный экран",
           studioTitle: "Студия вещания (Админ и Модератор)",
-          studioSubtitle: "При запуске нового эфира предыдущий останавливается автоматически. Файлы и экран транслируются сразу.",
-          shareScreenAudio: "🖥️ Экран + Звук",
-          stopShare: "Остановить показ",
+          studioSubtitle: "При запуске нового эфира предыдущий останавливается автоматически.",
+          shareScreenAudio: "Экран + Звук",
+          stopShare: "Остановить",
           urlSourceLabel: "Ссылка на видео (YouTube, Vimeo, Twitch, Dailymotion, Odysee, Rumble, PeerTube, Rutube, VK, OK.ru, Yandex, Pornhub, xHamster, NoodleMagazine, ePorner и др.)",
-          playNow: "Запустить сейчас",
+          playNow: "Запустить в эфир",
           addToQueue: "+ В очередь",
-          localFileLabel: "Видеофайл с ПК или телефона (поддержка больших файлов)",
-          localFileHint: "Плавное воспроизведение в браузере с синхронизацией в комнате.",
+          localFileLabel: "Видеофайл с ПК или телефона (большие файлы)",
+          localFileHint: "Воспроизводится плавно через поток браузера и синхронизируется с комнатой.",
           playLocalNow: "В эфир файл",
-          queueTitle: "ТВ-очередь трансляции (Автозапуск)",
-          queueSubtitle: "Следующее видео запускается автоматически. Очередь видят и правят только Админ и Модератор.",
-          playNextInQueue: "Следующее ⏭",
+          queueTitle: "ТВ-очередь вещания (Автовоспроизведение)",
+          queueSubtitle: "Следующее видео запускается автоматически. Управление доступно только Админу и Модератору.",
+          playNextInQueue: "Следующее",
           liveChat: "Живой чат",
           chatRestrictedBadge: "Чат ограничен",
           restrictChatBtn: "Ограничить чат",
-          unrestrictChatBtn: "Снять ограничение",
+          unrestrictChatBtn: "Открыть чат",
           send: "Отправить",
           viewersTitle: "Зрители в комнате",
           profileModalTitle: "Профиль участника и статистика",
@@ -1693,107 +1801,106 @@
           aboutMe: "О себе",
           saveProfile: "Сохранить профиль",
           statVideosWatched: "Просмотрено",
-          statTotalTime: "Всего времени",
+          statTotalTime: "Общее время",
           statLastWatched: "Последний просмотр",
           watchHistoryTitle: "История просмотров",
-          editQueueItemTitle: "Изменить элемент очереди",
+          editQueueItemTitle: "Редактировать элемент очереди",
           titleLabel: "Название",
           cancel: "Отмена",
           save: "Сохранить",
-          roleAdmin: "Админ",
-          roleMod: "Модератор",
-          roleVip: "VIP",
           typeMember: "Участник",
           typeGuest: "Гость",
-          curtainOpening: "Открываем занавес...",
-          curtainReady: "K-MOON готов!",
-          bannedMsg: "Вы заблокированы в этой комнате.",
+          roleAdmin: "Админ",
+          roleMod: "Модератор",
+          roleVip: "VIP Зритель",
+          chatMutedMsg: "Чат временно ограничен Администратором.",
           kickedMsg: "Вы были удалены из комнаты.",
-          chatMutedMsg: "Сейчас чат доступен только Админу и Модераторам.",
-          broadcastResetDone: "Эфир сброшен, зрители остались в комнате.",
-          copiedMsg: "Код скопирован!",
-          invalidAdminCreds: "Неверный логин или пароль Админа!",
-          profileSavedMsg: "Профиль сохранён."
+          bannedMsg: "Вы заблокированы в этой комнате.",
+          broadcastResetDone: "Трансляции сброшены. Зрители остаются в комнате.",
+          copiedMsg: "Скопировано",
+          profileSavedMsg: "Профиль сохранён.",
+          curtainReady: "Открываем занавес..."
         },
         ka: {
-          tagline: "კინოთეატრი და პირდაპირი ყურება",
+          tagline: "კინოთეატრი და პირდაპირი ჩვენება",
           language: "ენა",
           welcomeTitle: "კეთილი იყოს თქვენი მობრძანება K-MOON-ში",
-          welcomeSubtitle: "უყურეთ ფილმებს მეგობრებთან ერთად, გააზიარეთ ეკრანი ან ვიდეო და ისაუბრეთ ჩატში.",
+          welcomeSubtitle: "უყურეთ ფილმებს ერთად, გააზიარეთ ეკრანი ან ვიდეო და ისაუბრეთ ჩატში.",
           memberLogin: "წევრის შესვლა",
           memberRegister: "რეგისტრაცია",
           guestEntry: "სტუმრად შესვლა",
           adminLogin: "ადმინის შესვლა",
-          emailOrUsername: "ელ-ფოსტა ან მომხმარებლის სახელი",
+          emailOrUsername: "ელფოსტა ან მომხმარებელი",
           password: "პაროლი",
           signInBtn: "შესვლა როგორც წევრი",
           username: "მომხმარებლის სახელი",
-          email: "ელ-ფოსტა",
+          email: "ელფოსტა",
           bioLabel: "ჩემ შესახებ (არასავალდებულო)",
           registerBtn: "ანგარიშის შექმნა",
           guestNickname: "სტუმრის სახელი",
-          guestNote: "სტუმრად შეგიძლიათ ოთახში შესვლა, ჩატში წერა და ყურება. პირადი პროფილი და სტატისტიკა წევრებისთვისაა.",
+          guestNote: "სტუმარს შეუძლია ოთახში შესვლა, ჩატში წერა და ყურება. პროფილი და სტატისტიკა წევრებისთვისაა.",
           continueAsGuest: "გაგრძელება სტუმრად",
-          adminSecurityNotice: "ადმინის შესვლა მხოლოდ ავტორიზებული ადმინისტრატორისთვისაა.",
+          adminSecurityNotice: "ადმინისტრატორის შესვლა მხოლოდ ავტორიზებული მონაცემებითაა შესაძლებელი.",
           adminUsernameLabel: "მომხმარებლის სახელი",
           adminSignInBtn: "ადმინით შესვლა",
+          invalidAdminCreds: "ადმინის არასწორი მონაცემები.",
           myProfile: "ჩემი პროფილი",
           logout: "გასვლა",
           chooseRoomTitle: "აირჩიეთ ან შექმენით ოთახი",
-          chooseRoomSubtitle: "შექმენით ახალი ოთახი, შეიყვანეთ კოდი ან შედით პირდაპირ ადმინის მუდმივ ოთახში.",
+          chooseRoomSubtitle: "შექმენით ახალი ოთახი, შედით კოდით ან დაუკავშირდით ადმინის მუდმივ ოთახს.",
           optCreateTitle: "1. ახალი ოთახის შექმნა",
           optCreateDesc: "შექმენით ოთახის კოდი და გაუზიარეთ მეგობრებს.",
           roomNameLabel: "ოთახის სახელი",
           customRoomCodeLabel: "ოთახის კოდი (არასავალდებულო)",
           createAndEnterBtn: "შექმნა და შესვლა",
           optJoinTitle: "2. კოდით შესვლა",
-          optJoinDesc: "შეიყვანეთ მოწვევის კოდი და შეუერთდით ეთერს.",
+          optJoinDesc: "შეიყვანეთ ოთახის კოდი და შეუერთდით ჩვენებას.",
           enterRoomCodeLabel: "ოთახის კოდი",
           quickRooms: "სწრაფი ოთახები:",
           joinRoomBtn: "ოთახში შესვლა",
           permanentRoomBadge: "მუდმივი ოთახი",
-          optAdminRoomTitle: "3. ადმინის ოთახში შესვლა",
-          optAdminRoomDesc: "ერთი დაწკაპუნებით შედით K-MOON-ის მუდმივ ოთახში. მუდმივი კოდი:",
+          optAdminRoomTitle: "3. ადმინის ოთახთან კავშირი",
+          optAdminRoomDesc: "დაუკავშირდით K-MOON-ის მთავარ ოთახს. მუდმივი კოდი:",
           fixedRoomCode: "მუდმივი ოთახის კოდი",
           copy: "კოპირება",
           connectDirectBtn: "პირდაპირ ადმინის ოთახში",
           liveConnected: "დაკავშირებულია",
-          resetBroadcast: "ეთერის განულება",
+          resetBroadcast: "ჩვენების განულება",
           changeRoom: "ოთახები",
-          tabBroadcast: "ეთერი",
+          tabBroadcast: "ჩვენება",
           tabChat: "ჩატი",
           tabViewers: "მაყურებლები",
           liveLabel: "პირდაპირი",
-          noActiveStream: "აქტიური ეთერი არ არის",
-          idleTitle: "მოლოდინის რეჟიმი",
+          noActiveStream: "აქტიური ჩვენება არ არის",
+          idleTitle: "ჩვენების მოლოდინში",
           idleDesc: "როდესაც ადმინი ან მოდერატორი ჩართავს ვიდეოს, რიგს ან ეკრანს, აქ გამოჩნდება.",
-          screenAudioTip: "რჩევა: ეკრანის გაზიარებისას აუცილებლად მონიშნეთ ხმის გაზიარებაც.",
+          screenAudioTip: "რჩევა: ეკრანის გაზიარებისას ჩართეთ ხმის გაზიარებაც.",
           playPause: "დაკვრა / პაუზა",
           fullscreen: "სრული ეკრანი",
           studioTitle: "სამაუწყებლო სტუდია (ადმინი და მოდერატორი)",
-          studioSubtitle: "ახალი ეთერის ჩართვისას წინა ავტომატურად ჩერდება. ფაილები და ეკრანი გადაიცემა მყისიერად.",
-          shareScreenAudio: "🖥️ ეკრანი + ხმა",
+          studioSubtitle: "ახალი ჩვენების დაწყებისას წინა ავტომატურად ჩერდება.",
+          shareScreenAudio: "ეკრანი + ხმა გაზიარება",
           stopShare: "გაზიარების შეწყვეტა",
           urlSourceLabel: "ვიდეოს ბმული (YouTube, Vimeo, Twitch, Dailymotion, Odysee, Rumble, PeerTube, Rutube, VK, OK.ru, Yandex, Pornhub, xHamster, NoodleMagazine, ePorner და სხვა)",
           playNow: "ახლავე ჩართვა",
           addToQueue: "+ რიგში დამატება",
           localFileLabel: "ვიდეოფაილი კომპიუტერიდან ან ტელეფონიდან",
-          localFileHint: "უფერხოდ ირთვება ბრაუზერში და სინქრონდება ოთახში.",
-          playLocalNow: "ფაილის ეთერში გაშვება",
-          queueTitle: "ტელე-რიგი (ავტომატური ჩართვა)",
-          queueSubtitle: "ერთი ვიდეოს დასრულებისას შემდეგი ავტომატურად იწყება. რიგს ხედავს და მართავს მხოლოდ ადმინი და მოდერატორი.",
-          playNextInQueue: "შემდეგი ⏭",
+          localFileHint: "იკვრება შეუფერხებლად და სინქრონდება ოთახში.",
+          playLocalNow: "ფაილის ჩართვა",
+          queueTitle: "ტელე-რიგი (ავტომატური გადასვლა)",
+          queueSubtitle: "ერთის დასრულებისას მომდევნო ავტომატურად იწყება. მართვა მხოლოდ ადმინს და მოდერატორს შეუძლია.",
+          playNextInQueue: "შემდეგი",
           liveChat: "ცოცხალი ჩატი",
           chatRestrictedBadge: "ჩატი შეზღუდულია",
           restrictChatBtn: "ჩატის შეზღუდვა",
           unrestrictChatBtn: "შეზღუდვის მოხსნა",
           send: "გაგზავნა",
-          viewersTitle: "მაყურებლები ოთახში",
+          viewersTitle: "ოთახის მაყურებლები",
           profileModalTitle: "წევრის პროფილი და სტატისტიკა",
           uploadAvatar: "ფოტოს ატვირთვა",
           aboutMe: "ჩემ შესახებ",
           saveProfile: "პროფილის შენახვა",
-          statVideosWatched: "ნანახი მასალა",
+          statVideosWatched: "ნანახი ვიდეოები",
           statTotalTime: "ჯამური დრო",
           statLastWatched: "ბოლო ნახვა",
           watchHistoryTitle: "ნახვის ისტორია",
@@ -1801,29 +1908,44 @@
           titleLabel: "სათაური",
           cancel: "გაუქმება",
           save: "შენახვა",
-          roleAdmin: "ადმინი",
-          roleMod: "მოდერატორი",
-          roleVip: "VIP",
           typeMember: "წევრი",
           typeGuest: "სტუმარი",
-          curtainOpening: "ფარდები იხსნება...",
-          curtainReady: "K-MOON მზადაა!",
-          bannedMsg: "თქვენ დაბლოკილი ხართ ამ ოთახიდან.",
+          roleAdmin: "ადმინი",
+          roleMod: "მოდერატორი",
+          roleVip: "VIP მაყურებელი",
+          chatMutedMsg: "ჩატი დროებით შეზღუდულია ადმინის მიერ.",
           kickedMsg: "თქვენ გაგაძევეს ოთახიდან.",
-          chatMutedMsg: "ამჟამად ჩატი მხოლოდ ადმინისა და მოდერატორებისთვისაა.",
-          broadcastResetDone: "ეთერი განულდა, მაყურებლები ოთახში დარჩნენ.",
-          copiedMsg: "კოდი დაკოპირდა!",
-          invalidAdminCreds: "ადმინის არასწორი სახელი ან პაროლი!",
-          profileSavedMsg: "პროფილი შენახულია."
+          bannedMsg: "თქვენ დაბლოკილი ხართ ამ ოთახში.",
+          broadcastResetDone: "ჩვენებები განულდა. მაყურებლები ოთახში რჩებიან.",
+          copiedMsg: "დაკოპირდა",
+          profileSavedMsg: "პროფილი შეინახა.",
+          curtainReady: "ფარდები იხსნება..."
         }
       };
 
+      const EMOJIS = ["😀", "😂", "😍", "🔥", "👏", "🎬", "🍿", "❤️", "😮", "👍", "🎉", "😎", "🤩", "🙌", "💯", "🌙"];
+
+      const POSTER_ITEMS = [
+        { title: "ORION PROTOCOL", year: "2026", grad: "from-rose-900 via-red-950 to-zinc-950" },
+        { title: "MIDNIGHT IN TBILISI", year: "2025", grad: "from-amber-800 via-stone-900 to-black" },
+        { title: "DARK HORIZON", year: "2026", grad: "from-indigo-900 via-slate-900 to-black" },
+        { title: "CRIMSON TIDE RUN", year: "2024", grad: "from-red-800 via-rose-950 to-black" },
+        { title: "SILENT ECHOES", year: "2025", grad: "from-emerald-900 via-teal-950 to-black" },
+        { title: "NEBULA DRIFT", year: "2026", grad: "from-purple-900 via-fuchsia-950 to-black" },
+        { title: "LAST TRAIN NORTH", year: "2024", grad: "from-cyan-900 via-sky-950 to-black" },
+        { title: "SHADOW PROTOCOL", year: "2025", grad: "from-zinc-800 via-neutral-900 to-black" },
+        { title: "GOLDEN ECLIPSE", year: "2026", grad: "from-yellow-800 via-amber-950 to-black" },
+        { title: "VELOCITY ZERO", year: "2025", grad: "from-orange-900 via-red-950 to-black" },
+        { title: "DEEP CHRONICLE", year: "2024", grad: "from-blue-900 via-indigo-950 to-black" },
+        { title: "STARLIGHT VOW", year: "2026", grad: "from-pink-900 via-rose-950 to-black" }
+      ];
+
       // -------------------------------------------------------------------
-      // APPLICATION STATE (IN-MEMORY + BROADCAST CHANNEL + FIREBASE)
+      // APPLICATION STATE (RTDB + FIRESTORE + BROADCAST + LOCALSTORAGE)
       // -------------------------------------------------------------------
       const state = {
         lang: "tr",
-        currentUser: null, // { id, name, accountType: 'member'|'guest'|'admin', role: 'admin'|'mod'|'vip'|'none', avatar, bio, watchHistory }
+        currentUser: null,
         membersRegistry: {
           "member_demo_ali": {
             id: "member_demo_ali",
@@ -1850,10 +1972,10 @@
           code: FIXED_ADMIN_ROOM_CODE,
           name: "K-MOON Admin Ana Salon",
           chatRestricted: false,
-          stream: null, // { id, title, url, embedUrl, kind: 'embed'|'video'|'screen', startedAt, playing }
-          queue: [],    // [{ id, title, url, kind, sourceLabel }]
-          viewers: [],  // [{ id, name, accountType: 'member'|'guest'|'admin', role: 'admin'|'mod'|'vip'|'none', banned: false }]
-          messages: [], // [{ id, senderId, senderName, senderAccountType, senderRole, text, time }]
+          stream: null,
+          queue: [],
+          viewers: [],
+          messages: [],
           bannedIds: []
         },
         localFileUrl: null,
@@ -1861,6 +1983,7 @@
         screenStream: null,
         peerConnections: {},
         watchSessionTimer: null,
+        heartbeatTimer: null,
         activeWatchItem: null,
         broadcastChannel: null,
         unsubRoom: null,
@@ -1869,7 +1992,7 @@
         unsubSignals: null
       };
 
-      // Initialize same-browser cross-tab BroadcastChannel for instant multi-tab testing
+      // Cross-tab & cross-window real-time storage/channel bus
       try {
         if ("BroadcastChannel" in window) {
           state.broadcastChannel = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
@@ -1881,21 +2004,123 @@
         console.warn("BroadcastChannel unavailable:", e);
       }
 
-      // -------------------------------------------------------------------
-      // DOM REFERENCES
-      // -------------------------------------------------------------------
-      const $ = (id) => document.getElementById(id);
+      window.addEventListener("storage", (event) => {
+        if (!event.key || !event.newValue) return;
+        if (event.key.startsWith(STORAGE_PREFIX)) {
+          try {
+            const parsed = JSON.parse(event.newValue);
+            if (parsed && parsed.event) {
+              handleBusMessage(parsed.event);
+            }
+          } catch (e) {}
+        }
+      });
 
-      // -------------------------------------------------------------------
-      // HELPER FUNCTIONS & TRANSLATION ENGINE
-      // -------------------------------------------------------------------
+      function writeRoomSnapshotToLocalStorage(roomCode) {
+        try {
+          const snapshot = {
+            code: roomCode,
+            name: state.room.name,
+            chatRestricted: state.room.chatRestricted,
+            stream: sanitizeStreamForSync(state.room.stream),
+            queue: sanitizeQueueForSync(state.room.queue),
+            viewers: state.room.viewers,
+            messages: state.room.messages.slice(-120),
+            bannedIds: state.room.bannedIds,
+            updatedAt: Date.now()
+          };
+          localStorage.setItem(STORAGE_PREFIX + roomCode, JSON.stringify({
+            snapshot,
+            event: {
+              type: "room_snapshot",
+              roomCode,
+              fromId: state.currentUser?.id,
+              snapshot,
+              ts: Date.now()
+            }
+          }));
+        } catch (e) {}
+      }
+
+      function readRoomSnapshotFromLocalStorage(roomCode) {
+        try {
+          const raw = localStorage.getItem(STORAGE_PREFIX + roomCode);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          return parsed?.snapshot || null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function sanitizeStreamForSync(stream) {
+        if (!stream) return null;
+        // Strip unshareable tab-local blob URLs while keeping metadata & playable URLs
+        const isBlob = typeof stream.url === "string" && stream.url.startsWith("blob:");
+        return {
+          id: stream.id,
+          title: stream.title,
+          url: isBlob ? (stream.directUrl || "") : (stream.url || ""),
+          embedUrl: stream.embedUrl || "",
+          directUrl: isBlob ? "" : (stream.directUrl || ""),
+          kind: stream.kind || "embed",
+          sourceLabel: stream.sourceLabel || "Live",
+          startedAt: stream.startedAt || Date.now(),
+          playing: stream.playing !== false
+        };
+      }
+
+      function sanitizeQueueForSync(queue) {
+        if (!Array.isArray(queue)) return [];
+        return queue.map((item) => {
+          const isBlob = typeof item.url === "string" && item.url.startsWith("blob:");
+          return {
+            id: item.id,
+            title: item.title,
+            url: isBlob ? (item.directUrl || "") : (item.url || ""),
+            embedUrl: item.embedUrl || "",
+            directUrl: isBlob ? "" : (item.directUrl || ""),
+            kind: item.kind || "embed",
+            sourceLabel: item.sourceLabel || "Queue"
+          };
+        });
+      }
+
+      function updateSyncStatusIndicator() {
+        const labelEl = $("sync-status-label");
+        const dotEl = $("sync-status-dot");
+        const fbActive = Boolean(window.KMoonFirebase?.isReady());
+        if (labelEl) {
+          labelEl.textContent = fbActive ? `${t("liveConnected")} (Firebase)` : `${t("liveConnected")} (Sync)`;
+        }
+        if (dotEl) {
+          dotEl.className = "w-2 h-2 rounded-full inline-block " + (fbActive ? "bg-emerald-400" : "bg-sky-400");
+        }
+      }
+
+      window.addEventListener("kmoon-fb-ready", () => {
+        updateSyncStatusIndicator();
+        if (state.currentUser && !$("watch-screen")?.classList.contains("hidden")) {
+          const meViewer = buildCurrentViewerObject();
+          if (meViewer) {
+            window.KMoonFirebase?.upsertPresence(state.room.code, meViewer);
+          }
+        }
+      });
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
       function t(key) {
-        return (I18N[state.lang] && I18N[state.lang][key]) || I18N.tr[key] || key;
+        const dict = TRANSLATIONS[state.lang] || TRANSLATIONS.tr;
+        return dict[key] || TRANSLATIONS.tr[key] || key;
       }
 
       function applyLanguage(lang) {
-        state.lang = I18N[lang] ? lang : "tr";
-        document.documentElement.lang = state.lang;
+        if (!TRANSLATIONS[lang]) lang = "tr";
+        state.lang = lang;
+        document.documentElement.lang = lang;
 
         document.querySelectorAll("[data-i18n]").forEach((el) => {
           const key = el.getAttribute("data-i18n");
@@ -2314,6 +2539,10 @@
       }
 
       function leaveCurrentRoomSubscriptions() {
+        if (state.heartbeatTimer) {
+          clearInterval(state.heartbeatTimer);
+          state.heartbeatTimer = null;
+        }
         if (typeof state.unsubRoom === "function") state.unsubRoom();
         if (typeof state.unsubChat === "function") state.unsubChat();
         if (typeof state.unsubViewers === "function") state.unsubViewers();
@@ -2323,10 +2552,60 @@
         if (state.currentUser && window.KMoonFirebase?.isReady()) {
           window.KMoonFirebase.removePresence(state.room.code, state.currentUser.id);
         }
+        if (state.currentUser) {
+          broadcastToPeers({ type: "viewer_leave", roomCode: state.room.code, viewerId: state.currentUser.id });
+        }
+      }
+
+      function buildCurrentViewerObject() {
+        if (!state.currentUser) return null;
+        const existingInRoom = state.room.viewers.find((v) => v.id === state.currentUser.id);
+        const effectiveRole = (existingInRoom && existingInRoom.role && existingInRoom.role !== "none")
+          ? existingInRoom.role
+          : state.currentUser.role;
+        state.currentUser.role = effectiveRole;
+        return {
+          id: state.currentUser.id,
+          name: state.currentUser.name,
+          accountType: state.currentUser.accountType,
+          role: effectiveRole,
+          banned: false,
+          lastSeen: Date.now()
+        };
       }
 
       function enterRoom(roomCode, roomTitle) {
         if (!state.currentUser) return;
+
+        // Hydrate any prior snapshot for this room from localStorage first
+        const savedSnap = readRoomSnapshotFromLocalStorage(roomCode);
+        if (savedSnap) {
+          state.room.code = roomCode;
+          state.room.name = roomTitle || savedSnap.name || roomCode;
+          state.room.chatRestricted = Boolean(savedSnap.chatRestricted);
+          state.room.bannedIds = Array.isArray(savedSnap.bannedIds) ? savedSnap.bannedIds : [];
+          if (!state.room.stream && savedSnap.stream) {
+            state.room.stream = savedSnap.stream;
+          }
+          if (state.room.queue.length === 0 && Array.isArray(savedSnap.queue)) {
+            state.room.queue = savedSnap.queue;
+          }
+          if (Array.isArray(savedSnap.viewers)) {
+            savedSnap.viewers.forEach((sv) => {
+              if (!state.room.viewers.some((v) => v.id === sv.id)) {
+                state.room.viewers.push(sv);
+              }
+            });
+          }
+          if (Array.isArray(savedSnap.messages)) {
+            savedSnap.messages.forEach((sm) => {
+              if (!state.room.messages.some((m) => m.id === sm.id)) {
+                state.room.messages.push(sm);
+              }
+            });
+            state.room.messages.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+          }
+        }
 
         // Check if banned
         if (state.room.code === roomCode && state.room.bannedIds.includes(state.currentUser.id)) {
@@ -2345,15 +2624,7 @@
         $("room-screen").classList.add("hidden");
         $("watch-screen").classList.remove("hidden");
 
-        // Ensure current user is in viewers list
-        const meViewer = {
-          id: state.currentUser.id,
-          name: state.currentUser.name,
-          accountType: state.currentUser.accountType,
-          role: state.currentUser.role,
-          banned: false
-        };
-
+        const meViewer = buildCurrentViewerObject();
         const idx = state.room.viewers.findIndex((v) => v.id === meViewer.id);
         if (idx >= 0) {
           state.room.viewers[idx] = { ...state.room.viewers[idx], ...meViewer };
@@ -2362,61 +2633,107 @@
         }
 
         updateUserBadges();
+        updateSyncStatusIndicator();
         renderViewersList();
         renderChatMessages();
         renderQueueList();
         applyStreamToPlayer(state.room.stream);
+        writeRoomSnapshotToLocalStorage(roomCode);
 
-        // Subscribe to Firebase Firestore if active
+        // Subscribe to Firebase RTDB + Firestore
         if (window.KMoonFirebase?.isReady()) {
           window.KMoonFirebase.upsertPresence(roomCode, meViewer);
-          window.KMoonFirebase.publishRoomState(roomCode, {
-            code: roomCode,
-            name: state.room.name,
-            chatRestricted: state.room.chatRestricted,
-            stream: state.room.stream,
-            queue: state.room.queue,
-            bannedIds: state.room.bannedIds
-          });
+          if (canManageBroadcastAndQueue()) {
+            window.KMoonFirebase.publishRoomState(roomCode, {
+              code: roomCode,
+              name: state.room.name,
+              chatRestricted: state.room.chatRestricted,
+              stream: sanitizeStreamForSync(state.room.stream),
+              queue: sanitizeQueueForSync(state.room.queue),
+              bannedIds: state.room.bannedIds
+            });
+          }
+        }
 
+        if (window.KMoonFirebase) {
           state.unsubRoom = window.KMoonFirebase.subscribeRoomState(roomCode, (remote) => {
-            if (!remote || remote.senderUid === window.KMoonFirebase.getUid()) return;
+            if (!remote) return;
             syncRemoteRoomPatch(remote);
           });
 
           state.unsubChat = window.KMoonFirebase.subscribeChatMessages(
             roomCode,
             (msg) => {
-              if (!state.room.messages.some((m) => m.id === msg.id)) {
+              if (!msg || !msg.id) return;
+              const existingIdx = state.room.messages.findIndex((m) => m.id === msg.id);
+              if (existingIdx < 0) {
                 state.room.messages.push(msg);
+                state.room.messages.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
                 renderChatMessages();
+                writeRoomSnapshotToLocalStorage(roomCode);
               }
             },
             (removedId) => {
               state.room.messages = state.room.messages.filter((m) => m.id !== removedId);
               renderChatMessages();
+              writeRoomSnapshotToLocalStorage(roomCode);
             }
           );
 
           state.unsubViewers = window.KMoonFirebase.subscribePresence(roomCode, (list) => {
-            if (Array.isArray(list) && list.length > 0) {
-              // Merge remote presence while keeping local role overrides
-              const merged = [...state.room.viewers];
-              list.forEach((rv) => {
-                const i = merged.findIndex((x) => x.id === rv.id);
-                if (i >= 0) merged[i] = { ...merged[i], ...rv };
-                else merged.push(rv);
+            if (!Array.isArray(list)) return;
+            const now = Date.now();
+            const mapById = new Map();
+
+            // Keep local self & recent peers
+            state.room.viewers.forEach((v) => {
+              if (v.id === state.currentUser?.id || (now - (v.lastSeen || now)) < STALE_VIEWER_MS) {
+                mapById.set(v.id, v);
+              }
+            });
+
+            list.forEach((rv) => {
+              if (!rv || !rv.id) return;
+              const prev = mapById.get(rv.id) || {};
+              mapById.set(rv.id, { ...prev, ...rv, lastSeen: rv.lastSeen || now });
+            });
+
+            if (meViewer) {
+              const selfEntry = mapById.get(meViewer.id) || meViewer;
+              mapById.set(meViewer.id, {
+                ...selfEntry,
+                ...meViewer,
+                role: (selfEntry.role && selfEntry.role !== "none") ? selfEntry.role : meViewer.role,
+                lastSeen: now
               });
-              state.room.viewers = merged;
-              syncCurrentUserRoleFromViewers();
-              renderViewersList();
             }
+
+            state.room.viewers = Array.from(mapById.values());
+            syncCurrentUserRoleFromViewers();
+            renderViewersList();
+            writeRoomSnapshotToLocalStorage(roomCode);
           });
 
           state.unsubSignals = window.KMoonFirebase.subscribeSignals(roomCode, (sig) => {
             handleWebRtcSignal(sig);
           });
         }
+
+        // Periodic presence heartbeat so viewers stay visible on Admin & peers
+        state.heartbeatTimer = setInterval(() => {
+          if (!state.currentUser) return;
+          const activeMe = buildCurrentViewerObject();
+          if (!activeMe) return;
+          const myIdx = state.room.viewers.findIndex((v) => v.id === activeMe.id);
+          if (myIdx >= 0) state.room.viewers[myIdx] = { ...state.room.viewers[myIdx], ...activeMe };
+          else state.room.viewers.push(activeMe);
+
+          if (window.KMoonFirebase?.isReady()) {
+            window.KMoonFirebase.upsertPresence(roomCode, activeMe);
+          }
+          broadcastToPeers({ type: "viewer_heartbeat", roomCode, viewer: activeMe });
+          writeRoomSnapshotToLocalStorage(roomCode);
+        }, HEARTBEAT_MS);
 
         broadcastToPeers({ type: "viewer_join", roomCode, viewer: meViewer });
       }
@@ -2430,13 +2747,15 @@
             $("change-room-btn")?.click();
             return;
           }
-          state.currentUser.role = found.role;
-          updateUserBadges();
+          if (found.role && found.role !== state.currentUser.role) {
+            state.currentUser.role = found.role;
+            updateUserBadges();
+          }
         }
       }
 
       function syncRemoteRoomPatch(remote) {
-        if (typeof remote.chatRestricted === "boolean") {
+        if (typeof remote.chatRestricted === "boolean" && remote.chatRestricted !== state.room.chatRestricted) {
           state.room.chatRestricted = remote.chatRestricted;
           applyLanguage(state.lang);
         }
@@ -2455,27 +2774,35 @@
         if ("stream" in remote) {
           const prevId = state.room.stream?.id || null;
           const nextId = remote.stream?.id || null;
-          state.room.stream = remote.stream || null;
-          if (prevId !== nextId || remote.stream?.playing !== undefined) {
+          const playingChanged = state.room.stream?.playing !== remote.stream?.playing;
+          if (prevId !== nextId || playingChanged) {
+            // Preserve local blob stream if broadcaster is this tab
+            if (prevId === nextId && state.room.stream?.localBlobUrl && remote.stream) {
+              state.room.stream = { ...remote.stream, localBlobUrl: state.room.stream.localBlobUrl };
+            } else {
+              state.room.stream = remote.stream || null;
+            }
             applyStreamToPlayer(state.room.stream);
           }
         }
       }
 
       function broadcastToPeers(payload) {
-        const msg = { ...payload, roomCode: state.room.code, fromId: state.currentUser?.id };
+        const msg = { ...payload, roomCode: state.room.code, fromId: state.currentUser?.id, ts: Date.now() };
         if (state.broadcastChannel) {
           try {
             state.broadcastChannel.postMessage(msg);
           } catch (e) {}
         }
-        if (window.KMoonFirebase?.isReady()) {
+        writeRoomSnapshotToLocalStorage(state.room.code);
+
+        if (window.KMoonFirebase?.isReady() && (payload.type === "stream_update" || payload.type === "queue_update" || payload.type === "chat_lock" || payload.type === "broadcast_reset" || payload.type === "ban_user")) {
           window.KMoonFirebase.publishRoomState(state.room.code, {
             code: state.room.code,
             name: state.room.name,
             chatRestricted: state.room.chatRestricted,
-            stream: state.room.stream,
-            queue: state.room.queue,
+            stream: sanitizeStreamForSync(state.room.stream),
+            queue: sanitizeQueueForSync(state.room.queue),
             bannedIds: state.room.bannedIds
           });
         }
@@ -2486,9 +2813,45 @@
         if (data.fromId === state.currentUser?.id) return;
 
         switch (data.type) {
-          case "viewer_join": {
-            if (data.viewer && !state.room.viewers.some((v) => v.id === data.viewer.id)) {
-              state.room.viewers.push(data.viewer);
+          case "room_snapshot": {
+            if (data.snapshot) {
+              syncRemoteRoomPatch(data.snapshot);
+              if (Array.isArray(data.snapshot.viewers)) {
+                data.snapshot.viewers.forEach((rv) => {
+                  const idx = state.room.viewers.findIndex((x) => x.id === rv.id);
+                  if (idx >= 0) state.room.viewers[idx] = { ...state.room.viewers[idx], ...rv };
+                  else state.room.viewers.push(rv);
+                });
+                syncCurrentUserRoleFromViewers();
+                renderViewersList();
+              }
+              if (Array.isArray(data.snapshot.messages)) {
+                data.snapshot.messages.forEach((rm) => {
+                  if (!state.room.messages.some((m) => m.id === rm.id)) {
+                    state.room.messages.push(rm);
+                  }
+                });
+                renderChatMessages();
+              }
+            }
+            break;
+          }
+          case "viewer_join":
+          case "viewer_heartbeat": {
+            if (data.viewer) {
+              const idx = state.room.viewers.findIndex((v) => v.id === data.viewer.id);
+              if (idx >= 0) {
+                state.room.viewers[idx] = { ...state.room.viewers[idx], ...data.viewer, lastSeen: Date.now() };
+              } else {
+                state.room.viewers.push({ ...data.viewer, lastSeen: Date.now() });
+              }
+              renderViewersList();
+            }
+            break;
+          }
+          case "viewer_leave": {
+            if (data.viewerId) {
+              state.room.viewers = state.room.viewers.filter((v) => v.id !== data.viewerId);
               renderViewersList();
             }
             break;
@@ -2514,9 +2877,17 @@
             const idx = state.room.viewers.findIndex((v) => v.id === data.targetId);
             if (idx >= 0) {
               state.room.viewers[idx].role = data.role;
-              syncCurrentUserRoleFromViewers();
-              renderViewersList();
+            } else {
+              state.room.viewers.push({
+                id: data.targetId,
+                name: data.targetName || data.targetId,
+                accountType: data.targetAccountType || "member",
+                role: data.role,
+                lastSeen: Date.now()
+              });
             }
+            syncCurrentUserRoleFromViewers();
+            renderViewersList();
             break;
           }
           case "kick_user": {
@@ -2737,7 +3108,6 @@
         if (sourcePill) sourcePill.textContent = `${stream.sourceLabel || "Live"} • ${stream.title}`;
         if (hudNowPlaying) hudNowPlaying.textContent = stream.title;
 
-        // Start watch tracking for members
         startWatchTracking(stream);
 
         if (stream.kind === "screen") {
@@ -2749,8 +3119,10 @@
             videoEl.classList.remove("hidden");
             if (state.screenStream) {
               videoEl.srcObject = state.screenStream;
-              videoEl.muted = true; // Avoid local feedback loop for broadcaster
+              videoEl.muted = true;
               videoEl.play().catch(() => {});
+            } else {
+              videoEl.srcObject = null;
             }
           }
         } else if (stream.kind === "video") {
@@ -2758,11 +3130,13 @@
             iframeEl.src = "about:blank";
             iframeEl.classList.add("hidden");
           }
-          if (videoEl) {
+          const srcToPlay = stream.localBlobUrl || stream.directUrl || stream.url;
+          const isUnshareableCrossTabBlob = typeof srcToPlay === "string" && srcToPlay.startsWith("blob:") && !stream.localBlobUrl;
+
+          if (videoEl && srcToPlay && !isUnshareableCrossTabBlob) {
             videoEl.srcObject = null;
             videoEl.classList.remove("hidden");
-            const srcToPlay = stream.localBlobUrl || stream.directUrl || stream.url;
-            if (srcToPlay && videoEl.src !== srcToPlay) {
+            if (videoEl.src !== srcToPlay) {
               videoEl.src = srcToPlay;
             }
             if (stream.playing !== false) {
@@ -2770,9 +3144,17 @@
             } else {
               videoEl.pause();
             }
+          } else {
+            // Fallback stage for remote peers when a local file has no public URL
+            if (videoEl) videoEl.classList.add("hidden");
+            idleEl?.classList.remove("hidden");
+            if ($("idle-title")) $("idle-title").textContent = `🎬 ${stream.title}`;
+            if ($("idle-desc")) {
+              $("idle-desc").textContent = `${stream.sourceLabel || "Local File"} — ${t("liveConnected")}`;
+            }
           }
         } else {
-          // Embed player
+          // Embed player (YouTube, Vimeo, Twitch, Dailymotion, Odysee, Rumble, Rutube, VK, OK.ru, Yandex, Pornhub, xHamster, NoodleMagazine, ePorner, etc.)
           if (videoEl) {
             videoEl.pause();
             videoEl.srcObject = null;
@@ -2781,7 +3163,7 @@
           if (iframeEl) {
             iframeEl.classList.remove("hidden");
             const targetSrc = stream.embedUrl || stream.url;
-            if (iframeEl.src !== targetSrc) {
+            if (targetSrc && iframeEl.src !== targetSrc) {
               iframeEl.src = targetSrc;
             }
           }
@@ -3040,7 +3422,7 @@
         const countBadge = $("viewers-count-badge");
         if (!listEl) return;
 
-        const visibleViewers = state.room.viewers.filter((v) => !v.banned && !state.room.bannedIds.includes(v.id));
+        const visibleViewers = state.room.viewers.filter((v) => v && !v.banned && !state.room.bannedIds.includes(v.id));
         if (countBadge) countBadge.textContent = String(visibleViewers.length);
 
         const amAdmin = isAdminUser();
@@ -3054,7 +3436,6 @@
 
           let actionButtonsHtml = "";
 
-          // Admin controls: promote/demote VIP or Moderator (only Admin can remove Moderator)
           if (amAdmin && !isTargetAdmin && !isSelf) {
             if (isTargetMember) {
               const nextVipRole = v.role === "vip" ? "none" : "vip";
@@ -3069,7 +3450,6 @@
               <button type="button" data-ban-id="${v.id}" class="ban-act-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-red-500/20 hover:bg-red-500/30 text-red-300 cursor-pointer">Ban</button>
             `;
           } else if (amMod && !amAdmin && !isTargetAdmin && !isTargetMod && !isSelf) {
-            // Moderator can kick non-admin/non-mod users, cannot remove mod or admin
             actionButtonsHtml += `
               <button type="button" data-kick-id="${v.id}" class="kick-act-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 cursor-pointer">Kick</button>
             `;
@@ -3100,7 +3480,14 @@
               state.room.viewers[idx].role = newRole;
               renderViewersList();
               renderChatMessages();
-              broadcastToPeers({ type: "role_update", targetId, role: newRole });
+              broadcastToPeers({
+                type: "role_update",
+                targetId,
+                targetName: state.room.viewers[idx].name,
+                targetAccountType: state.room.viewers[idx].accountType,
+                role: newRole
+              });
+              writeRoomSnapshotToLocalStorage(state.room.code);
               if (window.KMoonFirebase?.isReady()) {
                 window.KMoonFirebase.upsertPresence(state.room.code, state.room.viewers[idx]);
               }
@@ -3185,7 +3572,6 @@
       }
 
       function bindChatControls() {
-        // Emoji bar setup
         const emojiBar = $("emoji-picker-bar");
         if (emojiBar) {
           emojiBar.innerHTML = EMOJIS.map((em) =>
@@ -3229,23 +3615,27 @@
 
           const now = new Date();
           const timeStr = now.toTimeString().slice(0, 5);
+          const createdAtMs = Date.now();
 
           const msg = {
-            id: "msg_" + Date.now() + "_" + Math.floor(Math.random() * 10000),
+            id: "msg_" + createdAtMs + "_" + Math.floor(Math.random() * 10000),
             senderId: state.currentUser.id,
             senderName: state.currentUser.name,
             senderAccountType: state.currentUser.accountType,
             senderRole: state.currentUser.role,
             text,
-            time: timeStr
+            time: timeStr,
+            createdAtMs
           };
 
-          state.room.messages.push(msg);
+          if (!state.room.messages.some((m) => m.id === msg.id)) {
+            state.room.messages.push(msg);
+          }
           input.value = "";
           renderChatMessages();
           broadcastToPeers({ type: "chat_message", message: msg });
 
-          if (window.KMoonFirebase?.isReady()) {
+          if (window.KMoonFirebase) {
             await window.KMoonFirebase.postChatMessage(state.room.code, msg);
           }
         });
