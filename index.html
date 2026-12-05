@@ -40,7 +40,7 @@ aside,section.mid{min-height:0;overflow:auto;padding:10px}
 <div id="spin"></div><div id="toasts" aria-live="polite"></div>
 <header class="glass"><button id="burger" class="ghost" aria-label="Menu">☰</button><h1>📺 SyncRoom TV</h1>
 <select id="lang" aria-label="Language"><option value="0">🌐 EN</option><option value="1">TR</option><option value="2">RU</option><option value="3">KA</option></select>
-<button id="theme" class="ghost" aria-label="Theme">🌙</button><span id="who"></span><button id="roomset" class="ghost" style="display:none">⚙️</button></header>
+<button id="theme" class="ghost" aria-label="Theme">🌙</button><span class="badge" id="lmode">💾 Local</span><span id="who"></span><button id="roomset" class="ghost" style="display:none">⚙️</button></header>
 <main>
 <aside class="glass" id="left"><h3><span data-i18n="viewers_title"></span> (<span id="vcount">0</span>)</h3><div id="viewers"></div>
 <button id="invite" style="margin-top:10px;width:100%" data-i18n="invite_friend"></button></aside>
@@ -128,6 +128,64 @@ let viewers={},adminOnline=false,playlist=[],mode="guest",unsubs=[];
 const now=()=>Date.now()+offset;
 const vid=$("vid");
 const rref=p=>db.ref("rooms/"+room+(p?"/"+p:""));
+// ---------- Local (localStorage) backend: implements the Firebase compat subset this app uses ----------
+let LOCAL=false;const LS_KEY="syncroom_local_v1";
+const gen=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const fsTs=()=>LOCAL?Date.now():firebase.firestore.FieldValue.serverTimestamp();
+const dbTs=()=>LOCAL?Date.now():firebase.database.ServerValue.TIMESTAMP;
+function makeLocal(){
+ let tree={};try{tree=JSON.parse(localStorage.getItem(LS_KEY))||{}}catch(e){}
+ const ls=[],od=[],seg=p=>p.split("/").filter(Boolean),clone=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
+ const get=p=>{let n=tree;for(const k of seg(p)){if(n==null||typeof n!=="object")return;n=n[k]}return n};
+ const check=l=>{const v=l.g(),j=JSON.stringify(v);if(j!==l.last){l.last=j;l.d(v)}};
+ const notify=()=>ls.slice().forEach(check);
+ const save=()=>{try{localStorage.setItem(LS_KEY,JSON.stringify(tree))}catch(e){}notify()};
+ const put=(p,v)=>{const k=seg(p);if(!k.length)return;let n=tree;
+  for(let i=0;i<k.length-1;i++){if(n[k[i]]==null||typeof n[k[i]]!=="object")n[k[i]]={};n=n[k[i]]}
+  if(v==null)delete n[k[k.length-1]];else n[k[k.length-1]]=clone(v);save()};
+ const listen=(g,d)=>{const l={g,d,last:undefined};ls.push(l);setTimeout(()=>check(l),0)};
+ window.addEventListener("storage",e=>{if(e.key===LS_KEY){try{tree=JSON.parse(e.newValue)||{}}catch(x){}notify()}});
+ window.addEventListener("pagehide",()=>od.forEach(([p,v])=>put(p,v))); // emulates onDisconnect
+ const snap=(v,key)=>({key,val:()=>clone(v)===undefined?null:clone(v),exists:()=>v!=null});
+ const ref=(p,q)=>({
+  set:async v=>put(p,v),update:async o=>{for(const k in o)put(p+"/"+k,o[k])},push:o=>{put(p+"/"+gen(),o)},
+  once:async()=>snap(get(p)),off(){},
+  on(ev,cb){
+   if(p===".info/serverTimeOffset"){setTimeout(()=>cb(snap(0)),0);return}
+   if(ev==="value")listen(()=>get(p),v=>cb(snap(v)));
+   else{const seen={};listen(()=>get(p),v=>{for(const k in(v||{})){if(seen[k])continue;const c=v[k];
+    if(q&&q.s!=null&&!(c&&c[q.f]>=q.s))continue;seen[k]=1;cb(snap(c,k))}})}},
+  orderByChild:f=>ref(p,{f}),startAt:x=>ref(p,{f:q.f,s:x}),
+  transaction:async fn=>{const cur=get(p),nv=fn(cur===undefined?null:clone(cur));if(nv!==undefined)put(p,nv);return{committed:nv!==undefined,snapshot:snap(get(p))}},
+  onDisconnect:()=>({remove:()=>od.push([p,null]),set:v=>od.push([p,v])})});
+ // Firestore-like layer: doc fields live under "<path>/_", sub-collections beside it
+ const fdoc=p=>{const P="__fs/"+p;
+  const sn=()=>{const d=get(P+"/_");return{id:p.split("/").pop(),exists:d!==undefined,data:()=>clone(d),ref:o}};
+  const o={get:async()=>sn(),set:async d=>put(P+"/_",d),update:async d=>put(P+"/_",Object.assign({},get(P+"/_")||{},d)),
+   onSnapshot:cb=>listen(()=>get(P+"/_"),()=>cb(sn())),collection:n=>fcol(p+"/"+n)};return o};
+ const fcol=(p,q={})=>{const P="__fs/"+p;
+  const docs=()=>{const c=get(P)||{};let a=Object.keys(c).filter(k=>c[k]&&c[k]._).map(k=>({id:k,data:()=>clone(c[k]._),ref:fdoc(p+"/"+k)}));
+   if(q.o){const[f,dir]=q.o;a.sort((x,y)=>(x.data()[f]||0)-(y.data()[f]||0));if(dir==="desc")a.reverse()}
+   return q.l?a.slice(0,q.l):a};
+  return{doc:id=>fdoc(p+"/"+id),add:async d=>{const id=gen();put(P+"/"+id+"/_",d);return fdoc(p+"/"+id)},
+   get:async()=>{const a=docs();return{docs:a,forEach:f=>a.forEach(f)}},
+   orderBy:(f,dir)=>fcol(p,Object.assign({},q,{o:[f,dir]})),limit:n=>fcol(p,Object.assign({},q,{l:n})),
+   onSnapshot:cb=>listen(()=>docs().map(d=>[d.id,d.data()]),()=>cb({docs:docs()}))}};
+ const fsx={collection:n=>fcol(n),runTransaction:async fn=>fn({get:async r=>r.get(),set:(r,d)=>{r.set(d)},update:(r,d)=>{r.update(d)}})};
+ // Auth: accounts kept in localStorage (demo only, not secure)
+ const ak=e=>"__auth/"+encodeURIComponent(e.toLowerCase()),usr=u=>({user:{uid:u}});
+ const sess=()=>{let u=sessionStorage.getItem("sr_uid");if(!u){u=gen();sessionStorage.setItem("sr_uid",u)}return u};
+ const A={signInAnonymously:async()=>usr(sess()),signOut:async()=>{},
+  createUserWithEmailAndPassword:async(e,pw)=>{if(get(ak(e)))throw{code:"auth/email-already-in-use",message:"Email already in use"};const uid=gen();put(ak(e),{p:pw,uid});return usr(uid)},
+  signInWithEmailAndPassword:async(e,pw)=>{const a=get(ak(e));if(!a||a.p!==pw)throw{code:"auth/invalid-credential",message:t("error_wrong_password")};return usr(a.uid)}};
+ return{auth:A,fs:fsx,db:{ref:p=>ref(p)}};
+}
+function switchLocal(why){const l=makeLocal();auth=l.auth;fs=l.fs;db=l.db;LOCAL=true;console.warn("Switched to local mode:",why);
+ $("lmode").style.display="inline-block";toast("💾 Local mode: Firebase unavailable, data stays in this browser")}
+// Errors that mean "Firebase is not usable" (not set up, offline, rules, wrong URL) -> fall back to local mode
+const FB_FAIL=["auth/configuration-not-found","auth/operation-not-allowed","auth/network-request-failed","auth/invalid-api-key","auth/unauthorized-domain","auth/internal-error","auth/app-not-authorized","permission-denied","unavailable","failed-precondition","not-found","PERMISSION_DENIED","rtdb-unreachable"];
+const shouldFallback=e=>!LOCAL&&(!auth||FB_FAIL.includes(e&&e.code)||/PERMISSION_DENIED/.test((e&&e.message)||""));
+function realReady(){return new Promise(r=>{const rf=db.ref(".info/connected");const h=rf.on("value",x=>{if(x.val()){rf.off("value",h);r(true)}});setTimeout(()=>{rf.off("value",h);r(false)},6000)})}
 // ---------- login ----------
 $("tg").onclick=()=>{mode="guest";$("memb").style.display="none";$("l-reg").style.display="none"};
 $("tm").onclick=()=>{mode="member";$("memb").style.display="block";$("l-mail").style.display="block";$("l-reg").style.display="inline-block"};
@@ -141,10 +199,14 @@ async function adminKey(pw){const enc=new TextEncoder();const k=await crypto.sub
  return hex(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:enc.encode(ADMIN_SALT),iterations:200000},k,256))}
 const sha256=async s=>hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)));
 async function login(reg){
- if(!auth)return toast("Firebase is not configured: fill in firebaseConfig at the top of the script (Firebase Console > Project settings).",true);
  const user=$("l-user").value.trim(),mail=$("l-mail").value.trim(),pw=$("l-pass").value;room=$("l-room").value.trim().toUpperCase();
  if(!room||(mode==="guest"&&!user)||(mode==="member"&&(!mail||!pw))||(mode==="admin"&&(!user||!pw)))return toast(t("error_fill_fields"),true);
  await guard(async()=>{
+  try{await doLogin(user,mail,pw,reg)}
+  catch(e){if(!shouldFallback(e))throw e;switchLocal(e);await doLogin(user,mail,pw,reg)}
+ });
+}
+async function doLogin(user,mail,pw,reg){
   let cred;
   if(mode==="admin"){
    if(!ADMIN_NAMES.includes(user.toLowerCase()))throw new Error(t("error_wrong_password"));
@@ -157,16 +219,16 @@ async function login(reg){
   }else if(mode==="guest")cred=await auth.signInAnonymously();
   else cred=reg?await auth.createUserWithEmailAndPassword(mail,pw):await auth.signInWithEmailAndPassword(mail,pw);
   me=cred.user;
+  if(!LOCAL&&!(await realReady()))throw{code:"rtdb-unreachable"};
   const uref=fs.collection("users").doc(me.uid);
   await fs.runTransaction(async tx=>{const s=await tx.get(uref);
    const adm=mode==="admin";
-   if(!s.exists)tx.set(uref,{username:adm?"KissBdsm":(user||mail.split("@")[0]),email:adm?ADMIN_EMAIL:(mail||""),role:adm?"admin":"viewer",isPermanent:adm,createdAt:firebase.firestore.FieldValue.serverTimestamp(),banned:false});
+   if(!s.exists)tx.set(uref,{username:adm?"KissBdsm":(user||mail.split("@")[0]),email:adm?ADMIN_EMAIL:(mail||""),role:adm?"admin":"viewer",isPermanent:adm,createdAt:fsTs(),banned:false});
    else if(adm)tx.update(uref,{role:"admin",username:"KissBdsm",isPermanent:true,banned:false});
    else if(user&&mode==="guest")tx.update(uref,{username:user});});
   const prof=(await uref.get()).data();
   if(prof.banned){await auth.signOut();throw new Error("Banned")}
   me.profile=prof;pset("room",room);await joinRoom();
- });
 }
 $("l-go").onclick=()=>login(false);$("l-reg").onclick=()=>login(true);
 // ---------- join room ----------
@@ -185,7 +247,7 @@ async function joinRoom(){
  vid.controls=isAdmin;
  // presence
  const vr=rref("viewers/"+me.uid);vr.onDisconnect().remove();
- vr.set({username:me.profile.username,role:myRole,joinedAt:firebase.database.ServerValue.TIMESTAMP,isTyping:false});
+ vr.set({username:me.profile.username,role:myRole,joinedAt:dbTs(),isTyping:false});
  if(isAdmin){rref("adminOnline").onDisconnect().set(false);rref("adminOnline").set(true)}
  db.ref(".info/serverTimeOffset").on("value",s=>offset=s.val()||0);
  rref("viewers").on("value",s=>{viewers=s.val()||{};renderViewers()});
@@ -193,7 +255,7 @@ async function joinRoom(){
  rref("videoState").on("value",s=>{vstate=s.val();applyState()});
  rref("playlist").on("value",s=>{playlist=s.val()||[];renderPlaylist()});
  rref("screenShare").on("value",s=>{const v=s.val();$("shareb").style.display=v&&v.active?"inline-block":"none"});
- rref("kicked/"+me.uid).on("value",s=>{if(s.val()){toast("Kicked",true);setTimeout(()=>location.reload(),800)}});
+ const jt=Date.now();rref("kicked/"+me.uid).on("value",s=>{if(s.val()&&s.val()>jt-2000){toast("Kicked",true);setTimeout(()=>location.reload(),800)}});
  const start=Date.now();
  rref("reactions").orderByChild("t").startAt(start).on("child_added",s=>fly(s.val().e));
  fs.collection("users").doc(me.uid).onSnapshot(d=>{const p=d.data();if(!p)return;me.profile=p;if(p.banned){toast("Banned",true);auth.signOut().then(()=>location.reload())}
@@ -228,7 +290,7 @@ function applyState(){
 function pushState(extra){
  if(!isAdmin||!curUrl)return;
  const dur=vid.duration;
- rref("videoState").update(Object.assign({currentUrl:curUrl,currentTime:vid.currentTime,isPlaying:!vid.paused,lastUpdated:firebase.database.ServerValue.TIMESTAMP,updatedBy:me.uid,
+ rref("videoState").update(Object.assign({currentUrl:curUrl,currentTime:vid.currentTime,isPlaying:!vid.paused,lastUpdated:dbTs(),updatedBy:me.uid,
   nextVideoAt:isFinite(dur)?now()+(dur-vid.currentTime)*1000:null},extra||{}));
 }
 ["play","pause","seeked"].forEach(ev=>vid.addEventListener(ev,()=>{if(isAdmin&&!applying)pushState()}));
@@ -236,14 +298,14 @@ function heartbeat(){if(isAdmin&&!vid.paused&&!applying)pushState()}
 vid.addEventListener("ended",()=>{if(isAdmin)advance(vstate&&vstate.playlistIndex)});
 vid.addEventListener("loadedmetadata",()=>{if(isAdmin&&!applying)pushState()});
 function playIndex(i){if(!isAdmin||!playlist[i])return;
- curUrl=playlist[i].url;rref("videoState").set({currentUrl:curUrl,currentTime:0,isPlaying:true,lastUpdated:firebase.database.ServerValue.TIMESTAMP,updatedBy:me.uid,nextVideoAt:null,playlistIndex:i});loadSource(curUrl);firstApply=false;
+ curUrl=playlist[i].url;rref("videoState").set({currentUrl:curUrl,currentTime:0,isPlaying:true,lastUpdated:dbTs(),updatedBy:me.uid,nextVideoAt:null,playlistIndex:i});loadSource(curUrl);firstApply=false;
  setTimeout(()=>vid.play().catch(()=>{}),200)}
 // Advance to the next playlist item; transaction prevents several clients advancing twice.
 function advance(fromIdx){
  const idx=fromIdx==null?-1:fromIdx;if(!playlist.length)return;
  rref("videoState").transaction(c=>{if(!c||(c.playlistIndex!=null&&c.playlistIndex!==idx))return;
   const n=idx+1>=playlist.length?0:idx+1;
-  return{currentUrl:playlist[n].url,currentTime:0,isPlaying:true,lastUpdated:firebase.database.ServerValue.TIMESTAMP,updatedBy:me.uid,nextVideoAt:null,playlistIndex:n}});
+  return{currentUrl:playlist[n].url,currentTime:0,isPlaying:true,lastUpdated:dbTs(),updatedBy:me.uid,nextVideoAt:null,playlistIndex:n}});
 }
 // Admin-offline fallback: the earliest-joined viewer advances the queue when nextVideoAt passes.
 function tick(){
@@ -287,7 +349,7 @@ $("pclr").onclick=()=>rref("playlist").set([]);
 $("ploc").onclick=()=>$("pfile").click();
 $("pfile").onchange=e=>{const f=e.target.files[0];if(!f)return;curUrl=URL.createObjectURL(f);vid.srcObject=null;loadSource(curUrl);firstApply=false;toast("Local: "+f.name+" (share your screen to broadcast it)")};
 $("psave").onclick=()=>guard(async()=>{const n=prompt("Name")||"Playlist";
- await fs.collection("users").doc(me.uid).collection("playlists").add({name:n,videos:playlist,createdAt:firebase.firestore.FieldValue.serverTimestamp()});loadSaved()});
+ await fs.collection("users").doc(me.uid).collection("playlists").add({name:n,videos:playlist,createdAt:fsTs()});loadSaved()});
 async function loadSaved(){const s=await fs.collection("users").doc(me.uid).collection("playlists").get();const box=$("saved");box.replaceChildren();
  s.forEach(d=>{const b=el("button","ghost",d.data().name);b.onclick=()=>{if(!isAdmin)return;playlist=d.data().videos||[];rref("playlist").set(playlist);playIndex(0)};box.append(b)})}
 // ---------- viewers & roles ----------
@@ -317,14 +379,14 @@ function listenChat(){
 }
 function sendMsg(){const txt=$("cin").value.trim();if(!txt)return;
  if((me.profile.mutedUntil||0)>Date.now())return toast("🔇 Muted",true);
- $("cin").value="";fs.collection("rooms").doc(room).collection("messages").add({uid:me.uid,username:me.profile.username,role:isAdmin?"admin":myRole,text:txt.slice(0,500),timestamp:firebase.firestore.FieldValue.serverTimestamp(),edited:false,deleted:false}).catch(e=>toast(e.message,true))}
+ $("cin").value="";fs.collection("rooms").doc(room).collection("messages").add({uid:me.uid,username:me.profile.username,role:isAdmin?"admin":myRole,text:txt.slice(0,500),timestamp:fsTs(),edited:false,deleted:false}).catch(e=>toast(e.message,true))}
 $("send").onclick=sendMsg;$("cin").onkeydown=e=>{if(e.key==="Enter")sendMsg()};
 // emoji picker + reactions
 const EM="😀😂😍😎😢😮😡👍👏🙏🔥❤️🎉💯🤔😴🥳🤩".match(/\p{Extended_Pictographic}\uFE0F?/gu);
 EM.forEach(e=>{const b=el("button","",e);b.onclick=()=>{$("cin").value+=e;$("cin").focus()};$("emo").append(b)});
 $("emob").onclick=()=>{const e=$("emo");e.style.display=e.style.display==="flex"?"none":"flex"};
 ["❤️","👏","😂","😮","😢","🔥"].forEach(e=>{const b=el("button","ghost",e);b.setAttribute("aria-label",e);
- b.onclick=debounce(()=>{rref("reactions").push({e,t:firebase.database.ServerValue.TIMESTAMP})},100);$("reacts").append(b)});
+ b.onclick=debounce(()=>{rref("reactions").push({e,t:dbTs()})},100);$("reacts").append(b)});
 function fly(e){const d=el("div","fly",e);d.style.left=(20+Math.random()*60)+"vw";document.body.append(d);setTimeout(()=>d.remove(),3000)}
 // ---------- invite / settings / UI ----------
 $("invite").onclick=()=>{const l=location.origin+location.pathname+"?room="+room;$("i-link").value=l;$("i-code").value=room;
@@ -343,7 +405,7 @@ $("lang").onchange=e=>setLang(e.target.value);
  await openDb();setTheme((await pget("theme"))||"dark");setLang((await pget("lang"))||0);
  const q=new URLSearchParams(location.search).get("room");$("l-room").value=q||(await pget("room"))||"KISSROOM2026";
  if(await pget("muted")){vid.muted=true;$("bmute").textContent="🔇"}
- if(firebaseConfig.apiKey==="YOUR_API_KEY"){toast("Fill in firebaseConfig first",true);return}
+ if(firebaseConfig.apiKey==="YOUR_API_KEY")return;
  try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();fs=firebase.firestore();db=firebase.database()}catch(e){toast(e.message,true)}
 })();
 </script></body></html>
