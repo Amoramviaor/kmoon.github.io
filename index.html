@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
   <title>CINEPARTY</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
     :root {
       --bg: #07070b;
@@ -14,6 +16,7 @@
       --red-hover: #f40612;
       --gold: #f5c518;
       --vip: #a29bfe;
+      --mod: #00cec9;
       --text: #ffffff;
       --muted: #a3a3b5;
       --border: rgba(255, 255, 255, 0.1);
@@ -101,7 +104,7 @@
     .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--red), var(--gold)); border-radius: 99px; transition: width 0.25s ease; }
     #load-status { font-size: 12px; color: var(--muted); }
 
-    /* 2. GİRİŞ EKRANI */
+    /* 2. GİRİŞ & ÜYE OL EKRANI */
     #login-screen {
       position: fixed;
       inset: 0;
@@ -109,7 +112,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 14px;
       overflow-y: auto;
       background: #000;
     }
@@ -158,72 +161,75 @@
       position: relative;
       z-index: 10;
       width: 100%;
-      max-width: 450px;
-      max-height: 94dvh;
+      max-width: 470px;
+      max-height: 95dvh;
       overflow-y: auto;
-      background: rgba(15, 15, 22, 0.92);
+      background: rgba(15, 15, 22, 0.94);
       backdrop-filter: blur(18px);
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 18px;
-      padding: 24px 20px;
+      padding: 20px 18px;
       box-shadow: 0 25px 70px rgba(0, 0, 0, 0.95);
     }
 
-    .lang-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 18px; }
+    .lang-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
     .lang-btn {
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 255, 255, 0.12);
       color: var(--muted);
-      padding: 8px 4px;
+      padding: 7px 4px;
       border-radius: 8px;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       cursor: pointer;
-      transition: 0.2s;
       white-space: nowrap;
     }
-    .lang-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.12); }
     .lang-btn.active { background: rgba(245, 197, 24, 0.18); border-color: var(--gold); color: var(--gold); }
 
-    .login-header { text-align: center; margin-bottom: 18px; }
-    .login-header h1 { font-size: 26px; font-weight: 900; letter-spacing: 2px; color: var(--red); }
-    .login-header p { color: var(--muted); font-size: 13px; margin-top: 6px; }
+    .login-header { text-align: center; margin-bottom: 14px; }
+    .login-header h1 { font-size: 25px; font-weight: 900; letter-spacing: 2px; color: var(--red); }
+    .login-header p { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
 
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; background: rgba(255,255,255,0.06); padding: 4px; border-radius: 10px; margin-bottom: 18px; gap: 4px; }
-    .tab-btn { background: transparent; border: none; color: var(--muted); padding: 10px 6px; font-weight: 700; font-size: 12px; border-radius: 8px; cursor: pointer; transition: 0.2s; }
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); background: rgba(255,255,255,0.06); padding: 4px; border-radius: 10px; margin-bottom: 14px; gap: 4px; }
+    .tab-btn { background: transparent; border: none; color: var(--muted); padding: 9px 4px; font-weight: 700; font-size: 11px; border-radius: 8px; cursor: pointer; }
     .tab-btn.active { background: var(--red); color: #fff; box-shadow: 0 4px 15px rgba(229, 9, 20, 0.4); }
 
-    .form-group { margin-bottom: 14px; }
-    .form-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
 
     .styled-input {
       width: 100%;
-      padding: 12px 14px;
+      padding: 11px 13px;
       background: rgba(255, 255, 255, 0.07);
       border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 10px;
       color: #fff;
-      font-size: 14px;
+      font-size: 13.5px;
       outline: none;
-      transition: 0.2s;
     }
     .styled-input:focus { border-color: var(--red); background: rgba(255, 255, 255, 0.11); }
 
     .btn-primary {
       width: 100%;
-      padding: 13px;
+      padding: 12px;
       background: var(--red);
       color: #fff;
       border: none;
       border-radius: 10px;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 800;
-      letter-spacing: 0.5px;
       cursor: pointer;
-      transition: 0.2s;
       margin-top: 4px;
     }
     .btn-primary:hover { background: var(--red-hover); }
+
+    .status-note {
+      font-size: 11.5px;
+      color: var(--gold);
+      margin-top: 8px;
+      text-align: center;
+      min-height: 16px;
+    }
 
     /* 3. ANA SALON */
     #app-screen { display: none; height: 100dvh; width: 100%; flex-direction: column; overflow: hidden; }
@@ -254,7 +260,7 @@
       gap: 6px;
       max-width: 100%;
     }
-    #display-room-id { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 110px; }
+    #display-room-id { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 130px; }
 
     .header-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .mini-btn {
@@ -278,6 +284,7 @@
     .mini-btn.red { background: var(--red); border-color: var(--red); }
     .mini-btn.red:hover { background: var(--red-hover); }
     .mini-btn.gold { background: rgba(245, 197, 24, 0.16); border-color: var(--gold); color: var(--gold); }
+    .mini-btn.active-speed { background: rgba(0, 206, 201, 0.22); border-color: var(--mod); color: var(--mod); }
 
     main { flex: 1; display: flex; min-height: 0; overflow: hidden; }
     #stage { flex: 1; display: flex; flex-direction: column; background: #000; position: relative; min-height: 0; }
@@ -290,6 +297,7 @@
       justify-content: center;
       overflow: hidden;
       min-height: 150px;
+      background: #000;
     }
 
     #embed-frame, #local-video, #remote-video {
@@ -301,10 +309,29 @@
       background: #000;
     }
 
-    /* YETKİSİZ İZLEYİCİ MÜDAHALE KİLİDİ */
+    /* Normal izleyiciler için durdurma/sarma engeli; tam ekran ve ses serbest */
     body.locked-viewer #local-video,
     body.locked-viewer #remote-video {
       pointer-events: none;
+    }
+
+    #viewer-free-controls {
+      display: none;
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      z-index: 20;
+      background: rgba(14, 14, 22, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 6px 8px;
+      gap: 6px;
+      align-items: center;
+    }
+
+    body.locked-viewer #viewer-free-controls {
+      display: inline-flex;
     }
 
     #viewer-lock-badge {
@@ -329,7 +356,23 @@
       gap: 5px;
     }
 
-    /* YÖNETİCİ & VIP ANLIK KONTROL ÇUBUĞU */
+    /* ADULT UYARI & ADMİN ONAY KATMANI */
+    #adult-gate-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: rgba(12, 8, 12, 0.96);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 18px;
+      gap: 10px;
+    }
+    #adult-gate-overlay h3 { color: #ff7675; font-size: 16px; }
+    #adult-gate-overlay p { color: var(--muted); font-size: 12px; max-width: 440px; line-height: 1.45; }
+
     #controller-bar {
       display: none;
       background: #12121d;
@@ -338,6 +381,10 @@
       gap: 6px;
       flex-wrap: wrap;
       align-items: center;
+    }
+
+    #restart-local-btn {
+      display: none;
     }
 
     #empty-stage { text-align: center; color: var(--muted); padding: 16px; max-width: 480px; }
@@ -361,7 +408,7 @@
     #fallback-overlay h3 { color: #fff; font-size: 16px; }
     #fallback-overlay p { color: var(--muted); font-size: 12px; max-width: 460px; line-height: 1.45; }
 
-    /* TV YAYIN ALANI (SIRA / KUYRUK) */
+    /* TV KUYRUĞU SADECE ADMİNE GÖRÜNÜR */
     #tv-queue-panel {
       background: #0e0e15;
       border-top: 1px solid var(--border);
@@ -369,7 +416,7 @@
       display: none;
       flex-direction: column;
       gap: 6px;
-      max-height: 124px;
+      max-height: 120px;
       overflow-y: auto;
     }
 
@@ -383,12 +430,7 @@
       gap: 8px;
     }
 
-    .tv-queue-list {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding-bottom: 2px;
-    }
+    .tv-queue-list { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
 
     .tv-item {
       background: var(--card);
@@ -402,19 +444,8 @@
       flex-shrink: 0;
       max-width: 240px;
     }
-
-    .tv-item.active {
-      border-color: var(--red);
-      background: rgba(229, 9, 20, 0.16);
-    }
-
-    .tv-item-title {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      max-width: 140px;
-      color: #fff;
-    }
+    .tv-item.active { border-color: var(--red); background: rgba(229, 9, 20, 0.16); }
+    .tv-item-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px; color: #fff; }
 
     .tv-tiny-btn {
       background: rgba(255,255,255,0.08);
@@ -425,7 +456,6 @@
       font-size: 10px;
       cursor: pointer;
     }
-    .tv-tiny-btn:hover { background: rgba(255,255,255,0.18); }
 
     #host-bar {
       background: var(--panel);
@@ -438,23 +468,32 @@
     }
 
     #host-bar input[type="text"] {
-      flex: 1 1 200px;
+      flex: 1 1 180px;
       min-width: 0;
       padding: 8px 10px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--card);
       color: #fff;
-      font-size: 13px;
+      font-size: 12.5px;
       outline: none;
     }
 
-    /* SAĞ PANEL: İZLEYİCİLER & SOHBET */
-    aside { width: 335px; background: var(--panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; position: relative; }
+    .adult-toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      color: #ff7675;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    aside { width: 345px; background: var(--panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
 
     .aside-tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       border-bottom: 1px solid var(--border);
       background: #0d0d14;
       flex-shrink: 0;
@@ -465,19 +504,15 @@
       border: none;
       border-bottom: 2px solid transparent;
       color: var(--muted);
-      padding: 10px 8px;
-      font-size: 12px;
+      padding: 10px 4px;
+      font-size: 11.5px;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
     }
+    .aside-tab.active { color: #fff; border-bottom-color: var(--red); background: rgba(229, 9, 20, 0.08); }
 
-    .aside-tab.active {
-      color: #fff;
-      border-bottom-color: var(--red);
-      background: rgba(229, 9, 20, 0.08);
-    }
-
-    #viewers-panel {
+    #viewers-panel, #history-panel {
       display: none;
       flex: 1;
       padding: 10px 12px;
@@ -487,7 +522,7 @@
       min-height: 0;
     }
 
-    .viewer-card {
+    .viewer-card, .history-card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -495,16 +530,10 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
+      font-size: 12px;
     }
 
-    .viewer-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      font-size: 12.5px;
-      font-weight: 700;
-    }
+    .viewer-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: 700; }
 
     .viewer-badge {
       font-size: 10px;
@@ -513,12 +542,8 @@
       background: rgba(255,255,255,0.08);
       color: var(--muted);
     }
-
-    .viewer-badge.vip {
-      background: rgba(162, 155, 254, 0.2);
-      color: var(--vip);
-      border: 1px solid rgba(162, 155, 254, 0.4);
-    }
+    .viewer-badge.vip { background: rgba(162, 155, 254, 0.2); color: var(--vip); border: 1px solid rgba(162, 155, 254, 0.4); }
+    .viewer-badge.mod { background: rgba(0, 206, 201, 0.2); color: var(--mod); border: 1px solid rgba(0, 206, 201, 0.45); }
 
     .viewer-actions { display: flex; gap: 5px; flex-wrap: wrap; }
 
@@ -533,34 +558,21 @@
       cursor: pointer;
     }
     .v-btn:hover { background: rgba(255,255,255,0.14); }
-    .v-btn.vip-btn.active { background: rgba(162, 155, 254, 0.25); border-color: var(--vip); color: var(--vip); }
+    .v-btn.mod-btn.active { background: rgba(0, 206, 201, 0.22); border-color: var(--mod); color: var(--mod); }
+    .v-btn.vip-btn.active { background: rgba(162, 155, 254, 0.22); border-color: var(--vip); color: var(--vip); }
+    .v-btn.adult-btn.active { background: rgba(245, 197, 24, 0.22); border-color: var(--gold); color: var(--gold); }
     .v-btn.danger { background: rgba(229, 9, 20, 0.18); border-color: rgba(229, 9, 20, 0.5); color: #ff7675; }
 
-    #chat-panel {
-      display: flex;
-      flex: 1;
-      flex-direction: column;
-      min-height: 0;
-      position: relative;
-    }
-
+    #chat-panel { display: flex; flex: 1; flex-direction: column; min-height: 0; }
     #chat-box { flex: 1; padding: 10px 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; user-select: text; min-height: 0; }
     .msg { background: var(--card); padding: 8px 10px; border-radius: 9px; line-height: 1.35; word-break: break-word; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
     .msg.sys { background: transparent; color: var(--gold); font-size: 11.5px; text-align: center; padding: 2px; justify-content: center; }
     .msg strong { color: var(--red); }
     .msg.vip-msg strong { color: var(--vip); }
+    .msg.mod-msg strong { color: var(--mod); }
 
-    .del-msg-btn {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      font-size: 11px;
-      cursor: pointer;
-      padding: 0 2px;
-    }
-    .del-msg-btn:hover { color: #ff7675; }
+    .del-msg-btn { background: transparent; border: none; color: var(--muted); font-size: 11px; cursor: pointer; padding: 0 2px; }
 
-    /* EMOJİ PICKER */
     #emoji-picker {
       display: none;
       background: #171724;
@@ -581,7 +593,6 @@
       cursor: pointer;
       line-height: 1;
     }
-    .emoji-btn:hover { background: rgba(255,255,255,0.14); border-color: var(--gold); }
 
     .chat-input-row { padding: 8px 10px; border-top: 1px solid var(--border); display: flex; gap: 6px; flex-shrink: 0; align-items: center; }
     .chat-input-row input { flex: 1; min-width: 0; padding: 8px 10px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; color: #fff; font-size: 13px; outline: none; }
@@ -612,14 +623,7 @@
       gap: 14px;
     }
 
-    .support-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 10px;
-    }
-
+    .support-top { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
     .support-top h3 { font-size: 16px; color: var(--gold); }
 
     .support-info-box {
@@ -653,18 +657,16 @@
       color: #fff;
       border: 1px solid var(--border);
       background: var(--card);
-      transition: 0.15s;
     }
-    .social-btn:hover { background: #242436; border-color: var(--gold); }
 
     @media (max-width: 820px) {
       main { flex-direction: column; }
       #stage { flex: 1 1 auto; }
       aside {
         width: 100%;
-        height: 38dvh;
-        min-height: 185px;
-        max-height: 300px;
+        height: 39dvh;
+        min-height: 190px;
+        max-height: 305px;
         border-left: none;
         border-top: 1px solid var(--border);
       }
@@ -673,9 +675,8 @@
     }
 
     @media (max-width: 480px) {
-      .login-card { padding: 20px 14px; border-radius: 14px; }
-      .lang-btn { font-size: 11px; padding: 7px 2px; }
-      .tab-btn { font-size: 11px; padding: 9px 4px; }
+      .login-card { padding: 18px 12px; border-radius: 14px; }
+      .tab-btn { font-size: 10px; padding: 8px 2px; }
       #host-bar .mini-btn { flex: 1 1 calc(50% - 4px); }
       #display-room-id { max-width: 78px; }
     }
@@ -699,7 +700,7 @@
     </div>
   </div>
 
-  <!-- 2. GİRİŞ EKRANI -->
+  <!-- 2. GİRİŞ, ÜYE OL & ADMİN EKRANI -->
   <div id="login-screen">
     <div class="poster-wall" id="poster-wall"></div>
     <div class="login-vignette"></div>
@@ -718,29 +719,72 @@
       </div>
 
       <div class="tabs">
-        <button type="button" class="tab-btn active" id="tab-host" onclick="switchLoginTab('host')" data-i18n="tabHost">🎬 Oda Kur</button>
-        <button type="button" class="tab-btn" id="tab-viewer" onclick="switchLoginTab('viewer')" data-i18n="tabViewer">🎟️ Katıl</button>
+        <button type="button" class="tab-btn active" id="tab-member" onclick="switchLoginTab('member')" data-i18n="tabMember">👤 Üye Girişi</button>
+        <button type="button" class="tab-btn" id="tab-signup" onclick="switchLoginTab('signup')" data-i18n="tabSignup">✨ Üye Ol</button>
+        <button type="button" class="tab-btn" id="tab-viewer" onclick="switchLoginTab('viewer')" data-i18n="tabViewer">🎟️ Misafir</button>
+        <button type="button" class="tab-btn" id="tab-admin" onclick="switchLoginTab('admin')" data-i18n="tabAdmin">🛡️ Admin</button>
       </div>
 
-      <div class="form-group">
-        <label data-i18n="nicknameLabel">Görünecek Adın</label>
-        <input type="text" id="user-name" class="styled-input" data-i18n-placeholder="nicknamePlaceholder" placeholder="Örn: Kaan" value="Yönetici" />
-      </div>
-
-      <div id="form-host">
+      <!-- ÜYE GİRİŞİ & ÖZEL ÜYE ODASI -->
+      <div id="form-member">
         <div class="form-group">
-          <label data-i18n="customRoomLabel">Özel Oda Kodu (İsteğe Bağlı)</label>
-          <input type="text" id="custom-room-code" class="styled-input" data-i18n-placeholder="customRoomPlaceholder" placeholder="Boş bırakırsan otomatik oluşur..." />
+          <label data-i18n="memberUserLabel">Kullanıcı Adı</label>
+          <input type="text" id="member-login-user" class="styled-input" data-i18n-placeholder="memberUserPlaceholder" placeholder="Kayıtlı kullanıcı adın" />
         </div>
-        <button type="button" class="btn-primary" onclick="startAsHost()" data-i18n="openRoomBtn">Salonu Aç ve Giriş Yap</button>
+        <div class="form-group">
+          <label data-i18n="memberPassLabel">Şifre</label>
+          <input type="password" id="member-login-pass" class="styled-input" placeholder="••••••••" />
+        </div>
+        <div class="form-group">
+          <label data-i18n="memberRoomOptionLabel">Özel Oda Modu</label>
+          <select id="member-room-mode" class="styled-input">
+            <option value="private" data-i18n="privateRoomOption">Kendi Özel Odamı Aç / Gir</option>
+            <option value="admin" data-i18n="adminRoomOption">Sabit Admin Salonuna Katıl</option>
+          </select>
+        </div>
+        <button type="button" class="btn-primary" onclick="loginAsMember()" data-i18n="memberLoginBtn">Üye Olarak Giriş Yap</button>
+        <div class="status-note" id="member-auth-msg"></div>
       </div>
 
+      <!-- ÜYE OL -->
+      <div id="form-signup" style="display: none;">
+        <div class="form-group">
+          <label data-i18n="signupUserLabel">Yeni Kullanıcı Adı</label>
+          <input type="text" id="signup-user" class="styled-input" data-i18n-placeholder="signupUserPlaceholder" placeholder="Örn: Emirhan" />
+        </div>
+        <div class="form-group">
+          <label data-i18n="signupPassLabel">Şifre Belirle</label>
+          <input type="password" id="signup-pass" class="styled-input" placeholder="••••••••" />
+        </div>
+        <button type="button" class="btn-primary" onclick="registerMember()" data-i18n="signupBtn">Üye Ol ve Kaydet</button>
+        <div class="status-note" id="signup-auth-msg"></div>
+      </div>
+
+      <!-- MİSAFİR / ODA KODU İLE KATIL -->
       <div id="form-viewer" style="display: none;">
         <div class="form-group">
-          <label data-i18n="targetRoomLabel">Yöneticiden Aldığın Oda Kodu</label>
-          <input type="text" id="target-room-code" class="styled-input" data-i18n-placeholder="targetRoomPlaceholder" placeholder="Örn: cine-8492" />
+          <label data-i18n="nicknameLabel">Görünecek Adın</label>
+          <input type="text" id="user-name" class="styled-input" data-i18n-placeholder="nicknamePlaceholder" placeholder="Örn: Kaan" value="İzleyici" />
+        </div>
+        <div class="form-group">
+          <label data-i18n="targetRoomLabel">Oda Kodu</label>
+          <input type="text" id="target-room-code" class="styled-input" data-i18n-placeholder="targetRoomPlaceholder" placeholder="cine-admin-main" value="cine-admin-main" />
         </div>
         <button type="button" class="btn-primary" onclick="joinAsViewer()" data-i18n="joinRoomBtn">Salona Giriş Yap</button>
+      </div>
+
+      <!-- ÖZEL ADMİN GİRİŞİ -->
+      <div id="form-admin" style="display: none;">
+        <div class="form-group">
+          <label data-i18n="adminNickLabel">Admin Adı</label>
+          <input type="text" id="admin-name" class="styled-input" value="Admin" />
+        </div>
+        <div class="form-group">
+          <label data-i18n="adminPassLabel">Admin Şifresi</label>
+          <input type="password" id="admin-pass" class="styled-input" placeholder="••••••••" />
+        </div>
+        <button type="button" class="btn-primary" onclick="startAsAdmin()" data-i18n="adminLoginBtn">Sabit Admin Salonuna Gir</button>
+        <div class="status-note" id="admin-auth-msg"></div>
       </div>
     </div>
   </div>
@@ -751,7 +795,7 @@
       <div class="brand-bar">
         <span class="brand-title">CINEPARTY</span>
         <div class="room-pill">
-          <span id="role-label">Yönetici</span>
+          <span id="role-label">İzleyici</span>
           <span>•</span>
           <strong id="display-room-id" style="color: var(--gold);">---</strong>
         </div>
@@ -760,23 +804,40 @@
       <div class="header-actions">
         <button type="button" class="mini-btn" id="copy-link-btn" onclick="copyInviteLink()" data-i18n="copyInviteBtn">🔗 Davet Linki</button>
         <button type="button" class="mini-btn gold" onclick="openSupportModal()" data-i18n="supportBtn">💛 Destek ol</button>
-        <button type="button" class="mini-btn red" onclick="location.reload()" data-i18n="exitBtn">Çıkış</button>
+        <button type="button" class="mini-btn red" onclick="explicitUserLogout()" data-i18n="exitBtn">Çıkış</button>
       </div>
     </header>
 
     <main>
       <section id="stage">
         <div id="video-wrapper">
-          <div id="viewer-lock-badge">🔒 <span data-i18n="viewerLockBadge">Sadece Kurucu ve VIP Kontrol Eder</span></div>
+          <div id="viewer-lock-badge">🔒 <span data-i18n="viewerLockBadge">Durdurma/Sarma Kilitli • Ses & Tam Ekran Serbest</span></div>
 
           <div id="empty-stage">
             <h2 data-i18n="curtainOpenedTitle">Perde Açıldı!</h2>
-            <p id="stage-hint" data-i18n="hostHint">Video linki yapıştır veya TV yayın kuyruğuna sırayla birden fazla video ekle; bitince sıradaki otomatik başlasın.</p>
+            <p id="stage-hint" data-i18n="hostHint">Video linki yapıştır veya gizli TV ardışık kuyruğuna sırayla birden fazla video ekle; bitince sıradaki otomatik başlasın.</p>
           </div>
 
           <iframe id="embed-frame" allow="autoplay; fullscreen; encrypted-media; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
-          <video id="local-video" controls playsinline onended="handleMediaEnded()"></video>
-          <video id="remote-video" controls autoplay playsinline></video>
+          <video id="local-video" playsinline></video>
+          <video id="remote-video" autoplay playsinline></video>
+
+          <!-- İZLEYİCİ SERBEST SES & TAM EKRAN KONTROLÜ -->
+          <div id="viewer-free-controls">
+            <button type="button" class="mini-btn" onclick="toggleViewerMute()" id="viewer-mute-btn">🔊 Ses</button>
+            <input type="range" id="viewer-vol-slider" min="0" max="1" step="0.05" value="1" style="width:68px;" oninput="setViewerVolume(this.value)" title="Ses Seviyesi" />
+            <button type="button" class="mini-btn" onclick="toggleStageFullscreen()">⛶ Tam Ekran</button>
+          </div>
+
+          <!-- ÖZEL ADULT UYARI & ADMİN ONAY KATMANI -->
+          <div id="adult-gate-overlay">
+            <h3 data-i18n="adultWarningTitle">🔞 Özel Adult Yayın Uyarısı</h3>
+            <p id="adult-gate-desc" data-i18n="adultWarningDesc">Bu yayın özel yetişkin (18+) içerik olarak işaretlendi. Devam etmek için uyarıyı onaylayın; yayının açılması için Admin onayı gereklidir.</p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:4px;">
+              <button type="button" class="mini-btn red" style="padding:9px 14px;" onclick="confirmAdultWarning()" data-i18n="acceptAdultWarningBtn">18+ Uyarısını Onayla</button>
+            </div>
+            <div id="adult-approval-state" style="font-size:12px; color:var(--gold); margin-top:4px;"></div>
+          </div>
 
           <div id="fallback-overlay">
             <h3 data-i18n="fallbackTitle">Oynatıcı Gömme Kısıtı / Protokol Uyarısı</h3>
@@ -789,19 +850,32 @@
           </div>
         </div>
 
-        <!-- ANLIK OYNAT / DURDUR / SAR KONTROL ÇUBUĞU (KURUCU + VIP) -->
+        <!-- OYNAT / DURDUR / SAR / HIZ / BAŞTAN İZLE KONTROL ÇUBUĞU -->
         <div id="controller-bar">
-          <button type="button" class="mini-btn red" onclick="controlPlayback('play')" data-i18n="ctrlPlay">▶ Oynat</button>
-          <button type="button" class="mini-btn" onclick="controlPlayback('pause')" data-i18n="ctrlPause">⏸ Durdur</button>
-          <button type="button" class="mini-btn" onclick="controlPlayback('seekDelta', -10)">⏪ -10s</button>
-          <button type="button" class="mini-btn" onclick="controlPlayback('seekDelta', 10)">⏩ +10s</button>
-          <button type="button" class="mini-btn gold" onclick="controlPlayback('sync')" data-i18n="ctrlInstantSync">⚡ Anlık Eşitle</button>
+          <button type="button" class="mini-btn" id="restart-local-btn" onclick="restartFromBeginning()" data-i18n="restartBtn">⏮️ Baştan İzle</button>
+          <span id="staff-playback-controls" style="display:none; gap:6px; flex-wrap:wrap; align-items:center;">
+            <button type="button" class="mini-btn red" onclick="controlPlayback('play')" data-i18n="ctrlPlay">▶ Oynat</button>
+            <button type="button" class="mini-btn" onclick="controlPlayback('pause')" data-i18n="ctrlPause">⏸ Durdur</button>
+            <button type="button" class="mini-btn" onclick="controlPlayback('seekDelta', -10)">⏪ -10s</button>
+            <button type="button" class="mini-btn" onclick="controlPlayback('seekDelta', 10)">⏩ +10s</button>
+            <button type="button" class="mini-btn gold" onclick="controlPlayback('sync')" data-i18n="ctrlInstantSync">⚡ Anlık Eşitle</button>
+            <button type="button" class="mini-btn" onclick="toggleStageFullscreen()">⛶ Tam Ekran</button>
+          </span>
+          <span id="admin-speed-controls" style="display:none; gap:4px; flex-wrap:wrap; align-items:center; margin-left:4px;">
+            <span style="font-size:11px; color:var(--gold); font-weight:700;">⚡ Hız:</span>
+            <button type="button" class="mini-btn speed-btn" data-speed="0.5" onclick="setPlaybackSpeed(0.5)">0.5x</button>
+            <button type="button" class="mini-btn speed-btn" data-speed="0.75" onclick="setPlaybackSpeed(0.75)">0.75x</button>
+            <button type="button" class="mini-btn speed-btn active-speed" data-speed="1" onclick="setPlaybackSpeed(1)">1x</button>
+            <button type="button" class="mini-btn speed-btn" data-speed="1.25" onclick="setPlaybackSpeed(1.25)">1.25x</button>
+            <button type="button" class="mini-btn speed-btn" data-speed="1.5" onclick="setPlaybackSpeed(1.5)">1.5x</button>
+            <button type="button" class="mini-btn speed-btn" data-speed="2" onclick="setPlaybackSpeed(2)">2x</button>
+          </span>
         </div>
 
-        <!-- TV TARZI ARDIŞIK YAYIN KUYRUĞU -->
+        <!-- GİZLİ TV ARDIŞIK KUYRUĞU (YALNIZCA ADMİN GÖRÜR) -->
         <div id="tv-queue-panel">
           <div class="tv-queue-header">
-            <span>📺 <span data-i18n="tvQueueTitle">TV Yayın Alanı (Ardışık Kuyruk)</span> (<span id="queue-count">0</span>)</span>
+            <span>🔒 📺 <span data-i18n="tvQueueTitle">Gizli TV Ardışık Kuyruk (Sadece Admin)</span> (<span id="queue-count">0</span>)</span>
             <div style="display:flex; gap:6px;">
               <button type="button" class="tv-tiny-btn" onclick="playNextInQueue()" data-i18n="nextVideoBtn">⏭️ Sıradaki</button>
               <button type="button" class="tv-tiny-btn" onclick="clearQueue()" data-i18n="clearQueueBtn">🗑️ Temizle</button>
@@ -812,8 +886,12 @@
 
         <div id="host-bar">
           <input type="text" id="media-url" data-i18n-placeholder="urlPlaceholder" placeholder="Video linki yapıştır..." />
+          <label class="adult-toggle-label">
+            <input type="checkbox" id="is-adult-media" />
+            <span>🔞 Adult</span>
+          </label>
           <button type="button" class="mini-btn red" onclick="loadFromUrl(true)" data-i18n="openLinkBtn">Hemen Aç</button>
-          <button type="button" class="mini-btn gold" onclick="addUrlToQueue()" data-i18n="addToTvBtn">📺 TV'ye Ekle</button>
+          <button type="button" class="mini-btn gold" onclick="addUrlToQueue()" data-i18n="addToTvBtn">📺 Kuyruğa Ekle</button>
           <input type="file" id="file-picker" accept="video/*" multiple style="display:none;" onchange="handleLocalFiles(event)" />
           <button type="button" class="mini-btn" onclick="document.getElementById('file-picker').click()" data-i18n="pickLocalFileBtn">📁 Film Seç</button>
           <button type="button" class="mini-btn" onclick="startScreenStream()" data-i18n="shareScreenBtn">🖥️ Ekran / Sekme</button>
@@ -824,7 +902,8 @@
       <aside>
         <div class="aside-tabs">
           <button type="button" class="aside-tab active" id="aside-tab-chat" onclick="switchAsideTab('chat')">💬 <span data-i18n="chatTitle">Sohbet</span></button>
-          <button type="button" class="aside-tab" id="aside-tab-viewers" onclick="switchAsideTab('viewers')">👥 <span data-i18n="viewersTab">İzleyiciler</span> (<span id="viewer-count">0</span>)</button>
+          <button type="button" class="aside-tab" id="aside-tab-viewers" onclick="switchAsideTab('viewers')">👥 <span data-i18n="viewersTab">Kişiler</span> (<span id="viewer-count">0</span>)</button>
+          <button type="button" class="aside-tab" id="aside-tab-history" onclick="switchAsideTab('history')">🕒 <span data-i18n="historyTab">Geçmiş</span></button>
         </div>
 
         <div id="chat-panel">
@@ -851,11 +930,12 @@
         </div>
 
         <div id="viewers-panel"></div>
+        <div id="history-panel"></div>
       </aside>
     </main>
   </div>
 
-  <!-- DESTEK OL PENCERESİ -->
+  <!-- DESTEK OL MODAL PENCERESİ -->
   <div id="support-modal" onclick="if(event.target === this) closeSupportModal()">
     <div class="support-card">
       <div class="support-top">
@@ -874,7 +954,7 @@
         </div>
         <div class="support-row">
           <span class="support-label" data-i18n="lastUpdateLabel">Son Güncelleme Denetlenmesi</span>
-          <span class="support-val" id="update-check-status">2026-12-05 • v2.5</span>
+          <span class="support-val" id="update-check-status">2026-12-05 • v2.7</span>
         </div>
         <p style="color: var(--muted); font-size: 11.5px; margin-top: 2px;" data-i18n="supportDesc">
           Projeyi beğendiysen sosyal kanallardan takip edebilir ve geri bildirim paylaşarak gelişimine destek olabilirsin.
@@ -902,8 +982,35 @@
   </div>
 
   <script>
-    const BUILD_VERSION = "v2.5";
+    const BUILD_VERSION = "v2.7";
     const BUILD_DATE = "2026-12-05";
+    const ADMIN_SECRET = "Z@pevo58";
+    const FIXED_ADMIN_ROOM = "cine-admin-main";
+
+    // Kendi Firebase Realtime Database bilgilerin varsa aşağıya yapıştır
+    const FIREBASE_CONFIG = {
+      apiKey: "",
+      authDomain: "",
+      databaseURL: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
+
+    let firebaseDb = null;
+    if (FIREBASE_CONFIG.databaseURL && typeof firebase !== "undefined") {
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        firebaseDb = firebase.database();
+      } catch (e) {
+        firebaseDb = null;
+      }
+    }
+
+    const STORAGE_USERS_KEY = "cineparty_users_v1";
+    const STORAGE_HISTORY_KEY = "cineparty_history_v1";
+    const STORAGE_PERSISTENT_ROOM_KEY = "cineparty_persistent_room_v1";
 
     const translations = {
       tr: {
@@ -912,22 +1019,37 @@
         preparing: "Salona hazırlanıyor...",
         openingCurtains: "Perdeler Açılıyor...",
         loginSubtitle: "Arkadaşlarınla aynı anda film ve video izle",
-        tabHost: "🎬 Oda Kur",
-        tabViewer: "🎟️ Katıl",
+        tabMember: "👤 Üye Girişi",
+        tabSignup: "✨ Üye Ol",
+        tabViewer: "🎟️ Misafir",
+        tabAdmin: "🛡️ Admin",
+        memberUserLabel: "Kullanıcı Adı",
+        memberUserPlaceholder: "Kayıtlı kullanıcı adın",
+        memberPassLabel: "Şifre",
+        memberRoomOptionLabel: "Özel Oda Modu",
+        privateRoomOption: "Kendi Özel Odamı Aç / Gir",
+        adminRoomOption: "Sabit Admin Salonuna Katıl",
+        memberLoginBtn: "Üye Olarak Giriş Yap",
+        signupUserLabel: "Yeni Kullanıcı Adı",
+        signupUserPlaceholder: "Örn: Emirhan",
+        signupPassLabel: "Şifre Belirle",
+        signupBtn: "Üye Ol ve Kaydet",
         nicknameLabel: "Görünecek Adın",
         nicknamePlaceholder: "Örn: Kaan",
-        defaultHostName: "Yönetici",
         defaultViewerName: "İzleyici",
-        customRoomLabel: "Özel Oda Kodu (İsteğe Bağlı)",
-        customRoomPlaceholder: "Boş bırakırsan otomatik oluşur...",
-        openRoomBtn: "Salonu Aç ve Giriş Yap",
-        targetRoomLabel: "Yöneticiden Aldığın Oda Kodu",
-        targetRoomPlaceholder: "Örn: cine-8492",
+        targetRoomLabel: "Oda Kodu",
+        targetRoomPlaceholder: "cine-admin-main",
         joinRoomBtn: "Salona Giriş Yap",
-        roleHost: "👑 Yönetici",
+        adminNickLabel: "Admin Adı",
+        adminPassLabel: "Admin Şifresi",
+        adminLoginBtn: "Sabit Admin Salonuna Gir",
+        roleHost: "👑 Admin",
+        roleMod: "🛡️ Moderatör",
         roleViewer: "🎟️ İzleyici",
+        roleMember: "👤 Üye",
         roleVip: "⭐ Özel İzleyici",
-        viewerLockBadge: "Sadece Kurucu ve VIP Kontrol Eder",
+        viewerLockBadge: "Durdurma/Sarma Kilitli • Ses & Tam Ekran Serbest",
+        restartBtn: "⏮️ Baştan İzle",
         ctrlPlay: "▶ Oynat",
         ctrlPause: "⏸ Durdur",
         ctrlInstantSync: "⚡ Anlık Eşitle",
@@ -935,21 +1057,27 @@
         supportBtn: "💛 Destek ol",
         exitBtn: "Çıkış",
         curtainOpenedTitle: "Perde Açıldı!",
-        hostHint: "Video linki yapıştır veya TV yayın kuyruğuna sırayla birden fazla video ekle; bitince sıradaki otomatik başlasın.",
-        viewerHint: "Yöneticinin yayını başlatması bekleniyor...",
-        urlPlaceholder: "Video linki yapıştır (YouTube, Dailymotion, Vimeo, Rumble, Twitch, Rutube, VK, OK, ePorner...)",
+        hostHint: "Video linki yapıştır veya gizli TV ardışık kuyruğuna sırayla birden fazla video ekle; bitince sıradaki otomatik başlasın.",
+        viewerHint: "Yayın bekleniyor...",
+        urlPlaceholder: "Video linki yapıştır...",
         openLinkBtn: "Hemen Aç",
-        addToTvBtn: "📺 TV'ye Ekle",
-        tvQueueTitle: "TV Yayın Alanı (Ardışık Kuyruk)",
+        addToTvBtn: "📺 Kuyruğa Ekle",
+        tvQueueTitle: "Gizli TV Ardışık Kuyruk (Sadece Admin)",
         nextVideoBtn: "⏭️ Sıradaki",
         clearQueueBtn: "🗑️ Temizle",
         pickLocalFileBtn: "📁 Film Seç",
         shareScreenBtn: "🖥️ Ekran / Sekme",
         syncBtn: "🔄 Eşitle",
         chatTitle: "Sohbet",
-        viewersTab: "İzleyiciler",
+        viewersTab: "Kişiler",
+        historyTab: "Geçmiş",
         chatPlaceholder: "Mesaj yaz...",
         sendBtn: "Gönder",
+        adultWarningTitle: "🔞 Özel Adult Yayın Uyarısı",
+        adultWarningDesc: "Bu yayın özel yetişkin (18+) içerik olarak işaretlendi. Devam etmek için uyarıyı onaylayın; yayının açılması için Admin onayı gereklidir.",
+        acceptAdultWarningBtn: "18+ Uyarısını Onayla",
+        adultWaitingAdmin: "18+ uyarısı onaylandı. Admin onayı bekleniyor...",
+        adultNotApproved: "Bu özel adult yayın için henüz Admin onayın yok.",
         supportModalTitle: "Destek Ol & Proje Bilgisi",
         creatorLabel: "Yapımcı",
         createdYearLabel: "Oluşturma Yılı",
@@ -961,35 +1089,47 @@
         fileProtocolMsg: "Sayfa doğrudan \"file://\" üzerinden açıldığı için harici oynatıcılar engellenebilir. Dosyayı http:// veya https:// sunucu üzerinden açın; ayrıca yeni sekmede açıp Sekme Yayını ile odadakilere aktarabilirsiniz.",
         embedRestrictedMsg: "Bu video bağlantısı site içi gömülmeye kapalı olabilir veya tarayıcı engeline takılmış olabilir. Yeni sekmede açabilir veya Sekme Yayını ile ekranı odadakilerle paylaşabilirsin.",
         openExternalBtn: "Yeni Sekmede Aç",
-        roomOpenedMsg: "Salon açıldı! Oda kodun: {id}",
-        roomCreateErr: "Oda oluşturulamadı (bu kod kullanımda olabilir): {err}",
+        wrongAdminPass: "Hatalı admin şifresi!",
+        signupEmpty: "Kullanıcı adı ve şifre zorunludur.",
+        signupExists: "Bu kullanıcı adı zaten kayıtlı.",
+        signupSuccess: "Üyelik oluşturuldu! Şimdi giriş yapabilirsin.",
+        memberInvalid: "Kullanıcı adı veya şifre hatalı.",
+        roomOpenedMsg: "Salon aktif! Oda kodu: {id}",
         viewerJoinedMsg: "{name} salona katıldı.",
         viewerLeftMsg: "{name} salondan ayrıldı.",
+        modGrantedMsg: "{name} moderatör yapıldı.",
+        modRevokedMsg: "{name} moderatörlüğü geri alındı.",
         vipGrantedMsg: "{name} özel izleyici (VIP) yapıldı.",
         vipRevokedMsg: "{name} standart izleyiciye çevrildi.",
+        adultGrantedMsg: "{name} özel adult yayın izni aldı.",
+        adultRevokedMsg: "{name} özel adult yayın izni kaldırıldı.",
         kickedMsg: "{name} odadan çıkarıldı.",
         bannedMsg: "{name} engellendi.",
-        youKickedMsg: "Yönetici tarafından odadan çıkarıldın.",
+        youKickedMsg: "Odadan çıkarıldın.",
         youBannedMsg: "Bu odada erişimin engellendi.",
-        enterRoomCodeAlert: "Lütfen yöneticiden aldığın oda kodunu gir.",
+        enterRoomCodeAlert: "Lütfen oda kodunu gir.",
         joinedRoomMsg: "Salona bağlandın: {id}",
-        hostDisconnectedMsg: "Yönetici ile bağlantı kesildi.",
-        joinErrAlert: "Salona bağlanılamadı. Oda kodunu kontrol et: {err}",
+        hostDisconnectedMsg: "Bağlantı kesildi.",
+        joinErrAlert: "Bağlantı kurulamadı: {err}",
         clickToPlayMsg: "Yayını başlatmak için ekrandaki oynat butonuna tıkla.",
         inviteCopiedAlert: "Davet linki kopyalandı!\n\nLink: {url}\nOda Kodu: {id}",
         invalidUrlAlert: "Geçerli bir video linki girin.",
         streamStartedMsg: "Yayın başlatıldı: {provider}",
-        addedToQueueMsg: "TV kuyruğuna eklendi: {title}",
+        addedToQueueMsg: "Gizli TV kuyruğuna eklendi: {title}",
         queueFinishedMsg: "TV yayın kuyruğu tamamlandı.",
-        localStartedMsg: "Yerel film yayını başladı: {name}",
-        screenStartedMsg: "Ekran / sekme canlı yayını başladı.",
         syncedAllMsg: "Tüm izleyiciler anlık olarak eşitlendi.",
-        hostStartedStreamMsg: "Yönetici canlı video akışı başlattı...",
-        makeVipBtn: "⭐ Özel Yap",
-        removeVipBtn: "☆ Özel Kaldır",
+        hostStartedStreamMsg: "Canlı video akışı aktif...",
+        speedChangedMsg: "Yayın hızı {speed}x olarak ayarlandı.",
+        makeModBtn: "🛡️ Mod Yap",
+        removeModBtn: "✕ Mod Al",
+        makeVipBtn: "⭐ VIP",
+        removeVipBtn: "☆ VIP Al",
+        allowAdultBtn: "🔞 İzni Aç",
+        denyAdultBtn: "🚫 İzni Kapat",
         kickBtn: "Çıkar",
         banBtn: "Engelle",
-        noViewersText: "Henüz bağlı izleyici yok."
+        noViewersText: "Bağlı izleyici yok.",
+        emptyHistoryText: "Henüz izleme geçmişi kaydı yok."
       },
       en: {
         pageTitle: "CINEPARTY — Private Cinema Hall",
@@ -997,22 +1137,37 @@
         preparing: "Preparing the hall...",
         openingCurtains: "Opening Curtains...",
         loginSubtitle: "Watch movies and videos together in sync",
-        tabHost: "🎬 Create Room",
-        tabViewer: "🎟️ Join Room",
+        tabMember: "👤 Member",
+        tabSignup: "✨ Sign Up",
+        tabViewer: "🎟️ Guest",
+        tabAdmin: "🛡️ Admin",
+        memberUserLabel: "Username",
+        memberUserPlaceholder: "Your registered username",
+        memberPassLabel: "Password",
+        memberRoomOptionLabel: "Private Room Mode",
+        privateRoomOption: "Open / Enter My Private Room",
+        adminRoomOption: "Join Fixed Admin Hall",
+        memberLoginBtn: "Sign In as Member",
+        signupUserLabel: "New Username",
+        signupUserPlaceholder: "e.g. Alex",
+        signupPassLabel: "Set Password",
+        signupBtn: "Sign Up & Save",
         nicknameLabel: "Display Name",
         nicknamePlaceholder: "e.g. Alex",
-        defaultHostName: "Host",
         defaultViewerName: "Viewer",
-        customRoomLabel: "Custom Room Code (Optional)",
-        customRoomPlaceholder: "Leave blank to auto-generate...",
-        openRoomBtn: "Open Hall & Enter",
-        targetRoomLabel: "Room Code from Host",
-        targetRoomPlaceholder: "e.g. cine-8492",
+        targetRoomLabel: "Room Code",
+        targetRoomPlaceholder: "cine-admin-main",
         joinRoomBtn: "Enter Hall",
-        roleHost: "👑 Host",
+        adminNickLabel: "Admin Name",
+        adminPassLabel: "Admin Password",
+        adminLoginBtn: "Enter Fixed Admin Hall",
+        roleHost: "👑 Admin",
+        roleMod: "🛡️ Moderator",
         roleViewer: "🎟️ Viewer",
+        roleMember: "👤 Member",
         roleVip: "⭐ Special Viewer",
-        viewerLockBadge: "Only Host and VIP Can Control",
+        viewerLockBadge: "Pause/Seek Locked • Audio & Fullscreen Free",
+        restartBtn: "⏮️ Restart",
         ctrlPlay: "▶ Play",
         ctrlPause: "⏸ Pause",
         ctrlInstantSync: "⚡ Instant Sync",
@@ -1020,21 +1175,27 @@
         supportBtn: "💛 Support",
         exitBtn: "Exit",
         curtainOpenedTitle: "Curtains Are Up!",
-        hostHint: "Paste a video link or queue multiple videos in the TV playlist so the next one starts automatically when finished.",
-        viewerHint: "Waiting for the host to start the stream...",
-        urlPlaceholder: "Paste video URL (YouTube, Dailymotion, Vimeo, Rumble, Twitch, Rutube, VK, OK, ePorner...)",
+        hostHint: "Paste a link or add multiple videos to the hidden TV queue so the next one starts automatically.",
+        viewerHint: "Waiting for broadcast...",
+        urlPlaceholder: "Paste video URL...",
         openLinkBtn: "Play Now",
-        addToTvBtn: "📺 Add to TV",
-        tvQueueTitle: "TV Broadcast Area (Sequential Queue)",
+        addToTvBtn: "📺 Add to Queue",
+        tvQueueTitle: "Hidden TV Queue (Admin Only)",
         nextVideoBtn: "⏭️ Next",
         clearQueueBtn: "🗑️ Clear",
         pickLocalFileBtn: "📁 Pick Movie",
         shareScreenBtn: "🖥️ Screen / Tab",
         syncBtn: "🔄 Sync All",
         chatTitle: "Chat",
-        viewersTab: "Viewers",
+        viewersTab: "People",
+        historyTab: "History",
         chatPlaceholder: "Type a message...",
         sendBtn: "Send",
+        adultWarningTitle: "🔞 Special Adult Broadcast Warning",
+        adultWarningDesc: "This broadcast is marked as adult (18+) content. Confirm the warning to proceed; Admin approval is required to watch.",
+        acceptAdultWarningBtn: "Confirm 18+ Warning",
+        adultWaitingAdmin: "18+ warning confirmed. Waiting for Admin approval...",
+        adultNotApproved: "You do not have Admin approval for this adult stream yet.",
         supportModalTitle: "Support & Project Info",
         creatorLabel: "Creator",
         createdYearLabel: "Created Year",
@@ -1046,35 +1207,47 @@
         fileProtocolMsg: "External players may be blocked when opened via \"file://\". Serve this file over http:// or https://, or open in a new tab and broadcast via Screen/Tab share.",
         embedRestrictedMsg: "This link may block embedding or be restricted by browser policies. You can open it in a new tab or stream your tab to viewers.",
         openExternalBtn: "Open in New Tab",
-        roomOpenedMsg: "Hall opened! Your room code: {id}",
-        roomCreateErr: "Could not create room (code may be in use): {err}",
+        wrongAdminPass: "Invalid admin password!",
+        signupEmpty: "Username and password are required.",
+        signupExists: "This username already exists.",
+        signupSuccess: "Account created! You can sign in now.",
+        memberInvalid: "Invalid username or password.",
+        roomOpenedMsg: "Hall active! Room code: {id}",
         viewerJoinedMsg: "{name} joined the hall.",
         viewerLeftMsg: "{name} left the hall.",
-        vipGrantedMsg: "{name} was promoted to Special Viewer (VIP).",
+        modGrantedMsg: "{name} was promoted to Moderator.",
+        modRevokedMsg: "{name} lost Moderator role.",
+        vipGrantedMsg: "{name} was promoted to VIP.",
         vipRevokedMsg: "{name} was set to regular viewer.",
-        kickedMsg: "{name} was removed from the room.",
+        adultGrantedMsg: "{name} was approved for adult broadcasts.",
+        adultRevokedMsg: "{name} adult broadcast approval removed.",
+        kickedMsg: "{name} was removed.",
         bannedMsg: "{name} was banned.",
-        youKickedMsg: "You were removed from the room by the host.",
+        youKickedMsg: "You were removed from the room.",
         youBannedMsg: "Your access to this room is blocked.",
-        enterRoomCodeAlert: "Please enter the room code from the host.",
+        enterRoomCodeAlert: "Please enter a room code.",
         joinedRoomMsg: "Connected to hall: {id}",
-        hostDisconnectedMsg: "Disconnected from host.",
-        joinErrAlert: "Could not join hall. Check the room code: {err}",
-        clickToPlayMsg: "Click the play button on screen to start playback.",
+        hostDisconnectedMsg: "Disconnected.",
+        joinErrAlert: "Connection failed: {err}",
+        clickToPlayMsg: "Click play on screen to start.",
         inviteCopiedAlert: "Invite link copied!\n\nLink: {url}\nRoom Code: {id}",
         invalidUrlAlert: "Please enter a valid video URL.",
         streamStartedMsg: "Stream started: {provider}",
-        addedToQueueMsg: "Added to TV queue: {title}",
+        addedToQueueMsg: "Added to hidden TV queue: {title}",
         queueFinishedMsg: "TV broadcast queue finished.",
-        localStartedMsg: "Local movie stream started: {name}",
-        screenStartedMsg: "Screen / tab live stream started.",
         syncedAllMsg: "All viewers synced in real time.",
-        hostStartedStreamMsg: "Host started a live media stream...",
-        makeVipBtn: "⭐ Make VIP",
-        removeVipBtn: "☆ Unset VIP",
+        hostStartedStreamMsg: "Live media stream active...",
+        speedChangedMsg: "Playback speed set to {speed}x.",
+        makeModBtn: "🛡️ Mod",
+        removeModBtn: "✕ Unmod",
+        makeVipBtn: "⭐ VIP",
+        removeVipBtn: "☆ UnVIP",
+        allowAdultBtn: "🔞 Allow 18+",
+        denyAdultBtn: "🚫 Deny 18+",
         kickBtn: "Kick",
         banBtn: "Ban",
-        noViewersText: "No connected viewers yet."
+        noViewersText: "No connected viewers.",
+        emptyHistoryText: "No watch history recorded yet."
       },
       ru: {
         pageTitle: "CINEPARTY — Кинозал для друзей",
@@ -1082,22 +1255,37 @@
         preparing: "Подготовка зала...",
         openingCurtains: "Открываем занавес...",
         loginSubtitle: "Смотрите фильмы и видео вместе синхронно",
-        tabHost: "🎬 Создать",
-        tabViewer: "🎟️ Войти",
+        tabMember: "👤 Участник",
+        tabSignup: "✨ Регистрация",
+        tabViewer: "🎟️ Гость",
+        tabAdmin: "🛡️ Админ",
+        memberUserLabel: "Имя пользователя",
+        memberUserPlaceholder: "Ваш логин",
+        memberPassLabel: "Пароль",
+        memberRoomOptionLabel: "Режим комнаты",
+        privateRoomOption: "Открыть / Войти в личную комнату",
+        adminRoomOption: "Войти в постоянный зал Админа",
+        memberLoginBtn: "Войти как участник",
+        signupUserLabel: "Новое имя пользователя",
+        signupUserPlaceholder: "Напр.: Артём",
+        signupPassLabel: "Придумайте пароль",
+        signupBtn: "Зарегистрироваться",
         nicknameLabel: "Ваше имя",
         nicknamePlaceholder: "Напр.: Артём",
-        defaultHostName: "Ведущий",
         defaultViewerName: "Зритель",
-        customRoomLabel: "Свой код комнаты (необязательно)",
-        customRoomPlaceholder: "Оставьте пустым для автогенерации...",
-        openRoomBtn: "Открыть зал и войти",
-        targetRoomLabel: "Код комнаты от ведущего",
-        targetRoomPlaceholder: "Напр.: cine-8492",
+        targetRoomLabel: "Код комнаты",
+        targetRoomPlaceholder: "cine-admin-main",
         joinRoomBtn: "Войти в зал",
-        roleHost: "👑 Ведущий",
+        adminNickLabel: "Имя Админа",
+        adminPassLabel: "Пароль Админа",
+        adminLoginBtn: "Войти в постоянный зал Админа",
+        roleHost: "👑 Админ",
+        roleMod: "🛡️ Модератор",
         roleViewer: "🎟️ Зритель",
+        roleMember: "👤 Участник",
         roleVip: "⭐ Особый зритель",
-        viewerLockBadge: "Управляют только ведущий и VIP",
+        viewerLockBadge: "Пауза/перемотка заблокированы • Звук и полный экран свободны",
+        restartBtn: "⏮️ Сначала",
         ctrlPlay: "▶ Пуск",
         ctrlPause: "⏸ Пауза",
         ctrlInstantSync: "⚡ Синхрон",
@@ -1105,21 +1293,27 @@
         supportBtn: "💛 Поддержать",
         exitBtn: "Выход",
         curtainOpenedTitle: "Занавес открыт!",
-        hostHint: "Вставьте ссылку или добавьте несколько видео в ТВ-очередь, чтобы следующее начиналось автоматически.",
-        viewerHint: "Ожидание запуска трансляции ведущим...",
-        urlPlaceholder: "Вставьте ссылку (YouTube, Dailymotion, Vimeo, Rumble, Twitch, Rutube, VK, OK, ePorner...)",
+        hostHint: "Вставьте ссылку или добавьте видео в скрытую ТВ-очередь для автопереключения.",
+        viewerHint: "Ожидание трансляции...",
+        urlPlaceholder: "Вставьте ссылку...",
         openLinkBtn: "Открыть",
-        addToTvBtn: "📺 В ТВ-очередь",
-        tvQueueTitle: "ТВ-эфир (Последовательная очередь)",
+        addToTvBtn: "📺 В очередь",
+        tvQueueTitle: "Скрытая ТВ-очередь (Только Админ)",
         nextVideoBtn: "⏭️ Далее",
         clearQueueBtn: "🗑️ Очистить",
         pickLocalFileBtn: "📁 Фильм",
         shareScreenBtn: "🖥️ Экран / Вкладка",
         syncBtn: "🔄 Синхрон",
         chatTitle: "Чат",
-        viewersTab: "Зрители",
+        viewersTab: "Люди",
+        historyTab: "История",
         chatPlaceholder: "Написать сообщение...",
         sendBtn: "Отправить",
+        adultWarningTitle: "🔞 Предупреждение 18+ (Adult эфир)",
+        adultWarningDesc: "Этот эфир отмечен как 18+. Подтвердите предупреждение; для просмотра требуется одобрение Админа.",
+        acceptAdultWarningBtn: "Подтвердить 18+",
+        adultWaitingAdmin: "18+ подтверждено. Ожидание одобрения Админа...",
+        adultNotApproved: "У вас нет одобрения Админа для этого 18+ эфира.",
         supportModalTitle: "Поддержка и о проекте",
         creatorLabel: "Автор",
         createdYearLabel: "Год создания",
@@ -1131,35 +1325,47 @@
         fileProtocolMsg: "При открытии через \"file://\" внешние плееры могут блокироваться. Откройте страницу через http:// или https:// либо откройте в новой вкладке и запустите трансляцию вкладки.",
         embedRestrictedMsg: "Источник может запрещать встраивание или быть заблокирован браузером. Откройте ссылку в новой вкладке или транслируйте вкладку зрителям.",
         openExternalBtn: "Открыть в новой вкладке",
-        roomOpenedMsg: "Зал открыт! Код комнаты: {id}",
-        roomCreateErr: "Не удалось создать комнату (возможно, код занят): {err}",
+        wrongAdminPass: "Неверный пароль админа!",
+        signupEmpty: "Введите логин и пароль.",
+        signupExists: "Такой пользователь уже существует.",
+        signupSuccess: "Аккаунт создан! Теперь войдите.",
+        memberInvalid: "Неверный логин или пароль.",
+        roomOpenedMsg: "Зал активен! Код комнаты: {id}",
         viewerJoinedMsg: "{name} вошёл в зал.",
         viewerLeftMsg: "{name} покинул зал.",
-        vipGrantedMsg: "{name} назначен особым зрителем (VIP).",
-        vipRevokedMsg: "{name} переведён в обычные зрители.",
-        kickedMsg: "{name} исключён из комнаты.",
+        modGrantedMsg: "{name} назначен модератором.",
+        modRevokedMsg: "Права модератора у {name} сняты.",
+        vipGrantedMsg: "{name} назначен VIP.",
+        vipRevokedMsg: "VIP статус у {name} снят.",
+        adultGrantedMsg: "{name} разрешён 18+ эфир.",
+        adultRevokedMsg: "{name} запрещён 18+ эфир.",
+        kickedMsg: "{name} исключён.",
         bannedMsg: "{name} заблокирован.",
-        youKickedMsg: "Ведущий исключил вас из комнаты.",
-        youBannedMsg: "Доступ в эту комнату заблокирован.",
-        enterRoomCodeAlert: "Введите код комнаты, полученный от ведущего.",
+        youKickedMsg: "Вы исключены из комнаты.",
+        youBannedMsg: "Доступ в комнату заблокирован.",
+        enterRoomCodeAlert: "Введите код комнаты.",
         joinedRoomMsg: "Подключено к залу: {id}",
-        hostDisconnectedMsg: "Соединение с ведущим разорвано.",
-        joinErrAlert: "Не удалось войти в зал. Проверьте код комнаты: {err}",
-        clickToPlayMsg: "Нажмите кнопку воспроизведения на экране, чтобы начать.",
-        inviteCopiedAlert: "Ссылка приглашения скопирована!\n\nСсылка: {url}\nКод комнаты: {id}",
-        invalidUrlAlert: "Введите корректную ссылку на видео.",
+        hostDisconnectedMsg: "Соединение разорвано.",
+        joinErrAlert: "Ошибка подключения: {err}",
+        clickToPlayMsg: "Нажмите воспроизведение на экране.",
+        inviteCopiedAlert: "Ссылка скопирована!\n\nСсылка: {url}\nКод комнаты: {id}",
+        invalidUrlAlert: "Введите корректную ссылку.",
         streamStartedMsg: "Трансляция запущена: {provider}",
-        addedToQueueMsg: "Добавлено в ТВ-очередь: {title}",
-        queueFinishedMsg: "ТВ-очередь завершена.",
-        localStartedMsg: "Запущен показ фильма с ПК: {name}",
-        screenStartedMsg: "Трансляция экрана / вкладки запущена.",
-        syncedAllMsg: "Все зрители мгновенно синхронизированы.",
-        hostStartedStreamMsg: "Ведущий запустил видеотрансляцию...",
-        makeVipBtn: "⭐ Сделать VIP",
+        addedToQueueMsg: "Добавлено в скрытую очередь: {title}",
+        queueFinishedMsg: "Очередь завершена.",
+        syncedAllMsg: "Все зрители синхронизированы.",
+        hostStartedStreamMsg: "Видеотрансляция активна...",
+        speedChangedMsg: "Скорость воспроизведения: {speed}x.",
+        makeModBtn: "🛡️ Мод",
+        removeModBtn: "✕ Снять мод",
+        makeVipBtn: "⭐ VIP",
         removeVipBtn: "☆ Снять VIP",
+        allowAdultBtn: "🔞 Разрешить 18+",
+        denyAdultBtn: "🚫 Запретить 18+",
         kickBtn: "Исключить",
         banBtn: "Бан",
-        noViewersText: "Подключённых зрителей пока нет."
+        noViewersText: "Нет подключённых зрителей.",
+        emptyHistoryText: "История просмотров пуста."
       },
       ka: {
         pageTitle: "CINEPARTY — კინოდარბაზი",
@@ -1167,22 +1373,37 @@
         preparing: "დარბაზის მომზადება...",
         openingCurtains: "ფარდა იხსნება...",
         loginSubtitle: "უყურე ფილმებს და ვიდეოებს მეგობრებთან ერთად",
-        tabHost: "🎬 შექმნა",
-        tabViewer: "🎟️ შესვლა",
+        tabMember: "👤 წევრი",
+        tabSignup: "✨ რეგისტრაცია",
+        tabViewer: "🎟️ სტუმარი",
+        tabAdmin: "🛡️ ადმინი",
+        memberUserLabel: "მომხმარებლის სახელი",
+        memberUserPlaceholder: "თქვენი სახელი",
+        memberPassLabel: "პაროლი",
+        memberRoomOptionLabel: "ოთახის რეჟიმი",
+        privateRoomOption: "პირადი ოთახის გახსნა / შესვლა",
+        adminRoomOption: "ადმინის მუდმივ დარბაზში შესვლა",
+        memberLoginBtn: "შესვლა როგორც წევრი",
+        signupUserLabel: "ახალი მომხმარებლის სახელი",
+        signupUserPlaceholder: "მაგ.: გიორგი",
+        signupPassLabel: "პაროლი",
+        signupBtn: "რეგისტრაცია",
         nicknameLabel: "სახელი",
         nicknamePlaceholder: "მაგ.: გიორგი",
-        defaultHostName: "მასპინძელი",
         defaultViewerName: "მაყურებელი",
-        customRoomLabel: "ოთახის კოდი (არასავალდებულო)",
-        customRoomPlaceholder: "ცარიელი დატოვეთ ავტომატური კოდისთვის...",
-        openRoomBtn: "დარბაზის გახსნა და შესვლა",
-        targetRoomLabel: "მასპინძლის ოთახის კოდი",
-        targetRoomPlaceholder: "მაგ.: cine-8492",
+        targetRoomLabel: "ოთახის კოდი",
+        targetRoomPlaceholder: "cine-admin-main",
         joinRoomBtn: "დარბაზში შესვლა",
-        roleHost: "👑 მასპინძელი",
+        adminNickLabel: "ადმინის სახელი",
+        adminPassLabel: "ადმინის პაროლი",
+        adminLoginBtn: "ადმინის მუდმივ დარბაზში შესვლა",
+        roleHost: "👑 ადმინი",
+        roleMod: "🛡️ მოდერატორი",
         roleViewer: "🎟️ მაყურებელი",
+        roleMember: "👤 წევრი",
         roleVip: "⭐ სპეციალური მაყურებელი",
-        viewerLockBadge: "მართავენ მხოლოდ მასპინძელი და VIP",
+        viewerLockBadge: "პაუზა/გადახვევა დაბლოკილია • ხმა და სრული ეკრანი თავისუფალია",
+        restartBtn: "⏮️ თავიდან",
         ctrlPlay: "▶ გაშვება",
         ctrlPause: "⏸ პაუზა",
         ctrlInstantSync: "⚡ სინქრონი",
@@ -1190,21 +1411,27 @@
         supportBtn: "💛 მხარდაჭერა",
         exitBtn: "გასვლა",
         curtainOpenedTitle: "ფარდა გაიხსნა!",
-        hostHint: "ჩასვით ბმული ან დაამატეთ რამდენიმე ვიდეო TV რიგში, რათა დასრულებისას შემდეგი ავტომატურად ჩაირთოს.",
-        viewerHint: "მიმდინარეობს მასპინძლის მიერ სტრიმის დაწყების მოლოდინი...",
-        urlPlaceholder: "ჩასვით ვიდეო ბმული (YouTube, Dailymotion, Vimeo, Rumble, Twitch, Rutube, VK, OK, ePorner...)",
+        hostHint: "ჩასვით ბმული ან დაამატეთ ვიდეოები ფარულ TV რიგში ავტომატური გაგრძელებისთვის.",
+        viewerHint: "სტრიმის მოლოდინი...",
+        urlPlaceholder: "ჩასვით ვიდეო ბმული...",
         openLinkBtn: "გახსნა",
-        addToTvBtn: "📺 TV რიგში",
-        tvQueueTitle: "TV ეთერი (თანმიმდევრული რიგი)",
+        addToTvBtn: "📺 რიგში",
+        tvQueueTitle: "ფარული TV რიგი (მხოლოდ ადმინი)",
         nextVideoBtn: "⏭️ შემდეგი",
         clearQueueBtn: "🗑️ გასუფთავება",
         pickLocalFileBtn: "📁 ფილმი",
         shareScreenBtn: "🖥️ ეკრანი / ჩანართი",
         syncBtn: "🔄 სინქრონი",
         chatTitle: "ჩატი",
-        viewersTab: "მაყურებლები",
+        viewersTab: "ხალხი",
+        historyTab: "ისტორია",
         chatPlaceholder: "დაწერეთ შეტყობინება...",
         sendBtn: "გაგზავნა",
+        adultWarningTitle: "🔞 18+ სპეციალური ეთერის გაფრთხილება",
+        adultWarningDesc: "ეს ეთერი მონიშნულია როგორც 18+ კონტენტი. დაადასტურეთ გაფრთხილება; საყურებლად საჭიროა ადმინის თანხმობა.",
+        acceptAdultWarningBtn: "18+ გაფრთხილების დადასტურება",
+        adultWaitingAdmin: "18+ დადასტურდა. ელოდება ადმინის თანხმობას...",
+        adultNotApproved: "ამ 18+ ეთერზე ადმინის თანხმობა ჯერ არ გაქვთ.",
         supportModalTitle: "მხარდაჭერა და პროექტის ინფო",
         creatorLabel: "შემქმნელი",
         createdYearLabel: "შექმნის წელი",
@@ -1216,40 +1443,58 @@
         fileProtocolMsg: "\"file://\" რეჟიმში გახსნისას გარე ფლეერები შეიძლება დაიბლოკოს. გახსენით http:// ან https:// სერვერით ან გახსენით ახალ ჩანართში და გაუშვით ჩანართის სტრიმი.",
         embedRestrictedMsg: "ამ ბმულს შეიძლება ჰქონდეს ჩასმის აკრძალვა ან ბრაუზერის შეზღუდვა. გახსენით ახალ ჩანართში ან გააზიარეთ ჩანართი.",
         openExternalBtn: "ახალ ჩანართში გახსნა",
-        roomOpenedMsg: "დარბაზი გაიხსნა! ოთახის კოდი: {id}",
-        roomCreateErr: "ოთახი ვერ შეიქმნა (კოდი შესაძლოა დაკავებულია): {err}",
-        viewerJoinedMsg: "{name} შემოვიდა დარბაზში.",
-        viewerLeftMsg: "{name} გავიდა დარბაზში.",
-        vipGrantedMsg: "{name} გახდა სპეციალური მაყურებელი (VIP).",
-        vipRevokedMsg: "{name} გადავიდა ჩვეულებრივ მაყურებლად.",
-        kickedMsg: "{name} გაირიცხა ოთახიდან.",
+        wrongAdminPass: "ადმინის პაროლი არასწორია!",
+        signupEmpty: "სახელი და პაროლი აუცილებელია.",
+        signupExists: "ეს მომხმარებელი უკვე არსებობს.",
+        signupSuccess: "ანგარიში შეიქმნა! შედით სისტემაში.",
+        memberInvalid: "სახელი ან პაროლი არასწორია.",
+        roomOpenedMsg: "დარბაზი აქტიურია! კოდი: {id}",
+        viewerJoinedMsg: "{name} შემოვიდა.",
+        viewerLeftMsg: "{name} გავიდა.",
+        modGrantedMsg: "{name} გახდა მოდერატორი.",
+        modRevokedMsg: "{name} მოეხსნა მოდერატორობა.",
+        vipGrantedMsg: "{name} გახდა VIP.",
+        vipRevokedMsg: "{name} მოეხსნა VIP.",
+        adultGrantedMsg: "{name} მიეცა 18+ ნებართვა.",
+        adultRevokedMsg: "{name} მოეხსნა 18+ ნებართვა.",
+        kickedMsg: "{name} გაირიცხა.",
         bannedMsg: "{name} დაიბლოკა.",
-        youKickedMsg: "მასპინძელმა გაგრიცხათ ოთახიდან.",
-        youBannedMsg: "ამ ოთახში შესვლა დაბლოკილია.",
-        enterRoomCodeAlert: "გთხოვთ შეიყვანოთ მასპინძლის ოთახის კოდი.",
-        joinedRoomMsg: "დაუკავშირდით დარბაზს: {id}",
-        hostDisconnectedMsg: "მასპინძელთან კავშირი გაწყდა.",
-        joinErrAlert: "დარბაზში შესვლა ვერ მოხერხდა. შეამოწმეთ კოდი: {err}",
-        clickToPlayMsg: "დასაწყებად დააჭირეთ დაკვრის ღილაკს ეკრანზე.",
-        inviteCopiedAlert: "მოწვევის ბმული დაკოპირდა!\n\nბმული: {url}\nოთახის კოდი: {id}",
-        invalidUrlAlert: "გთხოვთ შეიყვანოთ სწორი ვიდეო ბმული.",
+        youKickedMsg: "ოთახიდან გაგრიცხეს.",
+        youBannedMsg: "წვდომა დაბლოკილია.",
+        enterRoomCodeAlert: "შეიყვანეთ ოთახის კოდი.",
+        joinedRoomMsg: "დაუკავშირდით: {id}",
+        hostDisconnectedMsg: "კავშირი გაწყდა.",
+        joinErrAlert: "შეცდომა: {err}",
+        clickToPlayMsg: "დასაწყებად დააჭირეთ play-ს.",
+        inviteCopiedAlert: "ბმული დაკოპირდა!\n\nბმული: {url}\nკოდი: {id}",
+        invalidUrlAlert: "შეიყვანეთ სწორი ბმული.",
         streamStartedMsg: "სტრიმი დაიწყო: {provider}",
-        addedToQueueMsg: "დაემატა TV რიგში: {title}",
-        queueFinishedMsg: "TV ეთერის რიგი დასრულდა.",
-        localStartedMsg: "კომპიუტერიდან ფილმის სტრიმი დაიწყო: {name}",
-        screenStartedMsg: "ეკრანის / ჩანართის სტრიმი დაიწყო.",
-        syncedAllMsg: "ყველა მაყურებელი მყისიერად გათანაბრდა.",
-        hostStartedStreamMsg: "მასპინძელმა ვიდეო სტრიმი დაიწყო...",
-        makeVipBtn: "⭐ VIP გახადე",
+        addedToQueueMsg: "დაემატა ფარულ რიგში: {title}",
+        queueFinishedMsg: "TV რიგი დასრულდა.",
+        syncedAllMsg: "ყველა გათანაბრდა.",
+        hostStartedStreamMsg: "ვიდეო სტრიმი აქტიურია...",
+        speedChangedMsg: "სიჩქარე დაყენდა: {speed}x.",
+        makeModBtn: "🛡️ მოდ",
+        removeModBtn: "✕ მოხსნა",
+        makeVipBtn: "⭐ VIP",
         removeVipBtn: "☆ VIP მოხსნა",
+        allowAdultBtn: "🔞 18+ ნება",
+        denyAdultBtn: "🚫 18+ აკრძალვა",
         kickBtn: "გარიცხვა",
         banBtn: "ბლოკი",
-        noViewersText: "დაკავშირებული მაყურებელი არ არის."
+        noViewersText: "მაყურებელი არ არის.",
+        emptyHistoryText: "ისტორია ცარიელია."
       }
     };
 
     let currentLang = 'tr';
     let lastFallbackUrl = '';
+    let userExplicitlyExited = false;
+
+    function explicitUserLogout() {
+      userExplicitlyExited = true;
+      location.reload();
+    }
 
     function t(key, vars = {}) {
       const dict = translations[currentLang] || translations.tr;
@@ -1260,14 +1505,244 @@
       return str;
     }
 
+    function getUsers() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_USERS_KEY) || '{}'); } catch { return {}; }
+    }
+
+    function saveUsers(obj) {
+      localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(obj));
+      if (firebaseDb) firebaseDb.ref('users').set(obj).catch(() => {});
+    }
+
+    function getHistoryMap() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_HISTORY_KEY) || '{}'); } catch { return {}; }
+    }
+
+    function saveHistoryMap(map) {
+      localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(map));
+      if (firebaseDb && currentMemberUsername) {
+        firebaseDb.ref(`history/${encodeURIComponent(currentMemberUsername)}`).set(map[currentMemberUsername] || []).catch(() => {});
+      }
+    }
+
+    function getPersistentRoomState() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_PERSISTENT_ROOM_KEY) || 'null'); } catch { return null; }
+    }
+
+    function savePersistentRoomState() {
+      const vid = getActiveVideoEl();
+      const state = {
+        queue: serializeQueueForSync(),
+        index: currentQueueIndex,
+        currentMedia: currentMedia ? {
+          kind: currentMedia.kind,
+          provider: currentMedia.provider,
+          title: currentMedia.title,
+          src: currentMedia.src,
+          rawUrl: currentMedia.rawUrl,
+          isAdult: Boolean(currentMedia.isAdult)
+        } : null,
+        currentTime: (vid && vid.srcObject === null && Number.isFinite(vid.currentTime)) ? vid.currentTime : 0,
+        paused: vid ? vid.paused : true,
+        speed: currentSpeed,
+        updatedAt: Date.now()
+      };
+      localStorage.setItem(STORAGE_PERSISTENT_ROOM_KEY, JSON.stringify(state));
+      if (firebaseDb && role === 'host') {
+        firebaseDb.ref(`rooms/${FIXED_ADMIN_ROOM}/state`).set(state).catch(() => {});
+      }
+    }
+
+    function recordWatchHistory(mediaObj, secondsWatched) {
+      if (!currentMemberUsername || !mediaObj) return;
+      const map = getHistoryMap();
+      if (!map[currentMemberUsername]) map[currentMemberUsername] = [];
+      const list = map[currentMemberUsername];
+      const existing = list.find(item => item.title === mediaObj.title && item.rawUrl === mediaObj.rawUrl);
+      const nowLabel = new Date().toLocaleString(currentLang);
+      if (existing) {
+        existing.seconds = Math.max(existing.seconds || 0, Math.floor(secondsWatched || 0));
+        existing.watchedAt = nowLabel;
+      } else {
+        list.unshift({
+          title: mediaObj.title || mediaObj.provider || 'Video',
+          rawUrl: mediaObj.rawUrl || '',
+          seconds: Math.floor(secondsWatched || 0),
+          watchedAt: nowLabel
+        });
+      }
+      map[currentMemberUsername] = list.slice(0, 40);
+      saveHistoryMap(map);
+      renderHistoryPanel();
+    }
+
+    function formatDuration(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}dk ${r}sn`;
+    }
+
+    function renderHistoryPanel() {
+      const panel = document.getElementById('history-panel');
+      panel.innerHTML = '';
+      if (!currentMemberUsername) {
+        const div = document.createElement('div');
+        div.className = 'msg sys';
+        div.textContent = t('emptyHistoryText');
+        panel.appendChild(div);
+        return;
+      }
+      const list = (getHistoryMap()[currentMemberUsername] || []);
+      if (!list.length) {
+        const div = document.createElement('div');
+        div.className = 'msg sys';
+        div.textContent = t('emptyHistoryText');
+        panel.appendChild(div);
+        return;
+      }
+      list.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'history-card';
+        card.innerHTML = `
+          <strong style="color:#fff;">${escapeHtml(item.title)}</strong>
+          <div style="color:var(--gold); font-size:11px;">⏱ ${formatDuration(item.seconds)} • 🕒 ${escapeHtml(item.watchedAt)}</div>
+        `;
+        panel.appendChild(card);
+      });
+    }
+
+    function registerMember() {
+      const u = document.getElementById('signup-user').value.trim();
+      const p = document.getElementById('signup-pass').value;
+      const msgEl = document.getElementById('signup-auth-msg');
+      if (!u || !p) { msgEl.textContent = t('signupEmpty'); return; }
+      const users = getUsers();
+      if (users[u]) { msgEl.textContent = t('signupExists'); return; }
+      users[u] = { password: p, createdAt: Date.now() };
+      saveUsers(users);
+      msgEl.textContent = t('signupSuccess');
+      document.getElementById('member-login-user').value = u;
+      switchLoginTab('member');
+    }
+
+    function loginAsMember() {
+      const u = document.getElementById('member-login-user').value.trim();
+      const p = document.getElementById('member-login-pass').value;
+      const mode = document.getElementById('member-room-mode').value;
+      const msgEl = document.getElementById('member-auth-msg');
+      const users = getUsers();
+      if (!users[u] || users[u].password !== p) {
+        msgEl.textContent = t('memberInvalid');
+        return;
+      }
+      currentMemberUsername = u;
+      myNickname = u;
+      isRegisteredMember = true;
+
+      if (firebaseDb) {
+        firebaseDb.ref(`history/${encodeURIComponent(u)}`).get().then(snap => {
+          if (snap.exists()) {
+            const m = getHistoryMap();
+            m[u] = snap.val();
+            localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(m));
+            renderHistoryPanel();
+          }
+        }).catch(() => {});
+      }
+
+      if (mode === 'private') {
+        const privCode = 'priv-' + u.toLowerCase().replace(/[^a-z0-9-_]/g, '') + '-room';
+        startHostWithCode(privCode, 'member_host');
+      } else {
+        joinRoomById(FIXED_ADMIN_ROOM, 'member');
+      }
+    }
+
+    function startAsAdmin() {
+      const pass = document.getElementById('admin-pass').value;
+      const msgEl = document.getElementById('admin-auth-msg');
+      if (pass !== ADMIN_SECRET) {
+        msgEl.textContent = t('wrongAdminPass');
+        return;
+      }
+      myNickname = document.getElementById('admin-name').value.trim() || 'Admin';
+      startHostWithCode(FIXED_ADMIN_ROOM, 'host');
+    }
+
     function canControlPlayback() {
-      return role === 'host' || (role === 'viewer' && isVip);
+      return role === 'host' || role === 'member_host' || isMod || isVip;
+    }
+
+    function hasFullStaffPrivileges() {
+      return role === 'host' || isMod;
     }
 
     function updateControlPermissionsUI() {
-      const allowed = canControlPlayback();
-      document.body.classList.toggle('locked-viewer', !allowed);
-      document.getElementById('controller-bar').style.display = allowed ? 'flex' : 'none';
+      const canPlay = canControlPlayback();
+      const isStaff = hasFullStaffPrivileges();
+      const isAdmin = role === 'host';
+      const hasDirectVideo = Boolean(currentMedia && (currentMedia.kind === 'direct' || currentMedia.localFileUrl));
+
+      document.body.classList.toggle('locked-viewer', !canPlay);
+      document.getElementById('controller-bar').style.display = (canPlay || hasDirectVideo) ? 'flex' : 'none';
+      document.getElementById('staff-playback-controls').style.display = canPlay ? 'inline-flex' : 'none';
+      document.getElementById('restart-local-btn').style.display = hasDirectVideo ? 'inline-flex' : 'none';
+      document.getElementById('admin-speed-controls').style.display = isAdmin ? 'inline-flex' : 'none';
+      document.getElementById('host-bar').style.display = isStaff ? 'flex' : 'none';
+      document.getElementById('tv-queue-panel').style.display = isAdmin ? 'flex' : 'none';
+    }
+
+    function toggleViewerMute() {
+      const vids = [localVideo, remoteVideo];
+      let nextMuted = false;
+      vids.forEach(v => {
+        if (v && v.style.display === 'block') {
+          v.muted = !v.muted;
+          nextMuted = v.muted;
+        }
+      });
+      document.getElementById('viewer-mute-btn').textContent = nextMuted ? '🔇 Sessiz' : '🔊 Ses';
+    }
+
+    function setViewerVolume(val) {
+      const num = Math.max(0, Math.min(1, parseFloat(val) || 0));
+      [localVideo, remoteVideo].forEach(v => {
+        if (v) {
+          v.volume = num;
+          if (num > 0) v.muted = false;
+        }
+      });
+      document.getElementById('viewer-mute-btn').textContent = (num === 0) ? '🔇 Sessiz' : '🔊 Ses';
+    }
+
+    function toggleStageFullscreen() {
+      const target = document.getElementById('video-wrapper');
+      if (!document.fullscreenElement) {
+        if (target.requestFullscreen) target.requestFullscreen().catch(() => {});
+        else if (localVideo.webkitEnterFullscreen) localVideo.webkitEnterFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function setPlaybackSpeed(speed) {
+      if (role !== 'host') return;
+      currentSpeed = Number(speed) || 1;
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        btn.classList.toggle('active-speed', parseFloat(btn.dataset.speed) === currentSpeed);
+      });
+      applySpeedToElements(currentSpeed);
+      sendRoomSignal({ type: 'speed', speed: currentSpeed });
+      addSystemMsg(t('speedChangedMsg', { speed: currentSpeed }));
+      savePersistentRoomState();
+    }
+
+    function applySpeedToElements(speed) {
+      const s = Number(speed) || 1;
+      [localVideo, remoteVideo].forEach(v => {
+        if (v) v.playbackRate = s;
+      });
     }
 
     function setLanguage(lang) {
@@ -1280,23 +1755,23 @@
       document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
       document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.getAttribute('data-i18n-placeholder')); });
 
-      const nameInput = document.getElementById('user-name');
-      const allHostNames = Object.values(translations).map(d => d.defaultHostName);
-      const allViewerNames = Object.values(translations).map(d => d.defaultViewerName);
-      if (allHostNames.includes(nameInput.value.trim())) nameInput.value = t('defaultHostName');
-      else if (allViewerNames.includes(nameInput.value.trim())) nameInput.value = t('defaultViewerName');
-
-      if (role === 'host') document.getElementById('role-label').textContent = t('roleHost');
-      else if (role === 'viewer') {
-        document.getElementById('role-label').textContent = isVip ? t('roleVip') : t('roleViewer');
-        document.getElementById('stage-hint').textContent = t('viewerHint');
-      }
-
+      refreshRoleLabel();
       document.getElementById('update-check-status').textContent = t('updateCheckedMsg', { date: BUILD_DATE, ver: BUILD_VERSION });
       updateViewerCount();
       renderViewersList();
       renderQueueList();
+      renderHistoryPanel();
       if (document.getElementById('fallback-overlay').style.display === 'flex') showFallback(lastFallbackUrl);
+    }
+
+    function refreshRoleLabel() {
+      const el = document.getElementById('role-label');
+      if (role === 'host') el.textContent = t('roleHost');
+      else if (isMod) el.textContent = t('roleMod');
+      else if (role === 'member_host') el.textContent = t('roleMember');
+      else if (isVip) el.textContent = t('roleVip');
+      else if (isRegisteredMember) el.textContent = t('roleMember');
+      else el.textContent = t('roleViewer');
     }
 
     const moviePosters = [
@@ -1357,16 +1832,10 @@
     }
 
     function switchLoginTab(tab) {
-      document.getElementById('tab-host').classList.toggle('active', tab === 'host');
-      document.getElementById('tab-viewer').classList.toggle('active', tab === 'viewer');
-      document.getElementById('form-host').style.display = tab === 'host' ? 'block' : 'none';
-      document.getElementById('form-viewer').style.display = tab === 'viewer' ? 'block' : 'none';
-
-      const nameInput = document.getElementById('user-name');
-      const allHostNames = Object.values(translations).map(d => d.defaultHostName);
-      const allViewerNames = Object.values(translations).map(d => d.defaultViewerName);
-      if (tab === 'viewer' && allHostNames.includes(nameInput.value.trim())) nameInput.value = t('defaultViewerName');
-      else if (tab === 'host' && allViewerNames.includes(nameInput.value.trim())) nameInput.value = t('defaultHostName');
+      ['member', 'signup', 'viewer', 'admin'].forEach(key => {
+        document.getElementById('tab-' + key).classList.toggle('active', key === tab);
+        document.getElementById('form-' + key).style.display = (key === tab) ? 'block' : 'none';
+      });
     }
 
     function openSupportModal() { document.getElementById('support-modal').style.display = 'flex'; }
@@ -1377,12 +1846,12 @@
       document.getElementById('update-check-status').textContent = t('updateCheckedMsg', { date: nowStr, ver: BUILD_VERSION });
     }
 
-    function resolveMediaSource(rawUrl, customTitle = '') {
+    function resolveMediaSource(rawUrl, customTitle = '', isAdult = false) {
       const input = rawUrl.trim();
       if (!input) return null;
 
       if (/^https?:\/\/.+\.(mp4|webm|m3u8|ogg|ogv|mov)(\?.*)?$/i.test(input)) {
-        return { kind: 'direct', provider: 'Direct Video', title: customTitle || input.split('/').pop().split('?')[0], src: input, rawUrl: input };
+        return { kind: 'direct', provider: 'Direct Video', title: customTitle || input.split('/').pop().split('?')[0], src: input, rawUrl: input, isAdult };
       }
 
       let parsed;
@@ -1414,7 +1883,8 @@
             provider: 'YouTube',
             title: customTitle || `YouTube (${vid})`,
             rawUrl: `https://www.youtube.com/watch?v=${vid}`,
-            src: `https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&rel=0&modestbranding=1&playsinline=1${originParam}`
+            src: `https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&rel=0&modestbranding=1&playsinline=1${originParam}`,
+            isAdult
           };
         }
       }
@@ -1426,72 +1896,58 @@
           const m = path.match(/\/(?:video|embed\/video)\/([a-zA-Z0-9]+)/);
           if (m) id = m[1];
         }
-        if (id) {
-          return { kind: 'iframe', provider: 'Dailymotion', title: customTitle || `Dailymotion (${id})`, rawUrl: input, src: `https://geo.dailymotion.com/player.html?video=${encodeURIComponent(id)}` };
-        }
+        if (id) return { kind: 'iframe', provider: 'Dailymotion', title: customTitle || `Dailymotion (${id})`, rawUrl: input, src: `https://geo.dailymotion.com/player.html?video=${encodeURIComponent(id)}`, isAdult };
       }
 
       if (host.endsWith('vimeo.com')) {
         const m = path.match(/\/(?:video\/)?(\d+)/);
         if (m) {
           const h = search.get('h') ? `?h=${encodeURIComponent(search.get('h'))}&autoplay=1` : '?autoplay=1';
-          return { kind: 'iframe', provider: 'Vimeo', title: customTitle || `Vimeo (${m[1]})`, rawUrl: input, src: `https://player.vimeo.com/video/${m[1]}${h}` };
+          return { kind: 'iframe', provider: 'Vimeo', title: customTitle || `Vimeo (${m[1]})`, rawUrl: input, src: `https://player.vimeo.com/video/${m[1]}${h}`, isAdult };
         }
       }
 
       if (host.endsWith('odysee.com')) {
         const cleanPath = path.replace(/^\/+\$\/embed\//, '/');
-        return { kind: 'iframe', provider: 'Odysee', title: customTitle || 'Odysee', rawUrl: input, src: `https://odysee.com/$/embed${cleanPath}${parsed.search}` };
+        return { kind: 'iframe', provider: 'Odysee', title: customTitle || 'Odysee', rawUrl: input, src: `https://odysee.com/$/embed${cleanPath}${parsed.search}`, isAdult };
       }
 
       if (host.endsWith('rumble.com')) {
         const embedMatch = path.match(/\/embed\/([a-zA-Z0-9_-]+)/);
         const src = embedMatch ? `https://rumble.com/embed/${embedMatch[1]}/` : input;
-        return { kind: 'iframe', provider: 'Rumble', title: customTitle || 'Rumble', rawUrl: input, src };
+        return { kind: 'iframe', provider: 'Rumble', title: customTitle || 'Rumble', rawUrl: input, src, isAdult };
       }
 
       const ptMatch = path.match(/\/(?:w|videos\/watch)\/([a-zA-Z0-9-]+)/);
-      if (ptMatch) {
-        return { kind: 'iframe', provider: 'PeerTube', title: customTitle || 'PeerTube', rawUrl: input, src: `${parsed.origin}/videos/embed/${ptMatch[1]}` };
-      }
+      if (ptMatch) return { kind: 'iframe', provider: 'PeerTube', title: customTitle || 'PeerTube', rawUrl: input, src: `${parsed.origin}/videos/embed/${ptMatch[1]}`, isAdult };
 
       if (host.endsWith('twitch.tv')) {
         const vodMatch = path.match(/\/videos\/(\d+)/);
-        if (vodMatch) {
-          return { kind: 'iframe', provider: 'Twitch VOD', title: customTitle || `Twitch VOD ${vodMatch[1]}`, rawUrl: input, src: `https://player.twitch.tv/?video=${vodMatch[1]}&parent=${encodeURIComponent(parentHost)}&autoplay=true` };
-        }
+        if (vodMatch) return { kind: 'iframe', provider: 'Twitch VOD', title: customTitle || `Twitch VOD ${vodMatch[1]}`, rawUrl: input, src: `https://player.twitch.tv/?video=${vodMatch[1]}&parent=${encodeURIComponent(parentHost)}&autoplay=true`, isAdult };
         const chMatch = path.match(/^\/([a-zA-Z0-9_]+)/);
         if (chMatch && !['directory', 'p', 'settings', 'moderator'].includes(chMatch[1].toLowerCase())) {
-          return { kind: 'iframe', provider: 'Twitch', title: customTitle || chMatch[1], rawUrl: input, src: `https://player.twitch.tv/?channel=${encodeURIComponent(chMatch[1])}&parent=${encodeURIComponent(parentHost)}&autoplay=true` };
+          return { kind: 'iframe', provider: 'Twitch', title: customTitle || chMatch[1], rawUrl: input, src: `https://player.twitch.tv/?channel=${encodeURIComponent(chMatch[1])}&parent=${encodeURIComponent(parentHost)}&autoplay=true`, isAdult };
         }
       }
 
       if (host.endsWith('rutube.ru')) {
         const m = path.match(/\/(?:video|play\/embed)\/([a-zA-Z0-9]+)/);
-        if (m) {
-          return { kind: 'iframe', provider: 'Rutube', title: customTitle || `Rutube (${m[1]})`, rawUrl: input, src: `https://rutube.ru/play/embed/${m[1]}` };
-        }
+        if (m) return { kind: 'iframe', provider: 'Rutube', title: customTitle || `Rutube (${m[1]})`, rawUrl: input, src: `https://rutube.ru/play/embed/${m[1]}`, isAdult };
       }
 
       if (host.endsWith('vk.com') || host.endsWith('vkvideo.ru')) {
         const m = path.match(/video(-?\d+)_(\d+)/) || (search.get('z') && search.get('z').match(/video(-?\d+)_(\d+)/));
-        if (m) {
-          return { kind: 'iframe', provider: 'VK Video', title: customTitle || `VK (${m[1]}_${m[2]})`, rawUrl: input, src: `https://vk.com/video_ext.php?oid=${m[1]}&id=${m[2]}&hd=2` };
-        }
+        if (m) return { kind: 'iframe', provider: 'VK Video', title: customTitle || `VK (${m[1]}_${m[2]})`, rawUrl: input, src: `https://vk.com/video_ext.php?oid=${m[1]}&id=${m[2]}&hd=2`, isAdult };
       }
 
       if (host.endsWith('ok.ru')) {
         const m = path.match(/\/video\/(\d+)/) || path.match(/\/videoembed\/(\d+)/);
-        if (m) {
-          return { kind: 'iframe', provider: 'OK.ru', title: customTitle || `OK.ru (${m[1]})`, rawUrl: input, src: `https://ok.ru/videoembed/${m[1]}` };
-        }
+        if (m) return { kind: 'iframe', provider: 'OK.ru', title: customTitle || `OK.ru (${m[1]})`, rawUrl: input, src: `https://ok.ru/videoembed/${m[1]}`, isAdult };
       }
 
       if (host.endsWith('eporner.com')) {
         const m = path.match(/\/(?:hd-porn|video|embed)\/([a-zA-Z0-9_-]+)/);
-        if (m) {
-          return { kind: 'iframe', provider: 'ePorner', title: customTitle || 'ePorner', rawUrl: input, src: `https://www.eporner.com/embed/${m[1]}/` };
-        }
+        if (m) return { kind: 'iframe', provider: 'ePorner', title: customTitle || 'ePorner', rawUrl: input, src: `https://www.eporner.com/embed/${m[1]}/`, isAdult: true };
       }
 
       let providerLabel = host;
@@ -1500,7 +1956,7 @@
       else if (host.includes('noodlemagazine')) providerLabel = 'NoodleMagazine';
       else if (host.includes('yandex') || host === 'ya.ru') providerLabel = 'Yandex Video';
 
-      return { kind: 'iframe', provider: providerLabel, title: customTitle || providerLabel, rawUrl: input, src: input };
+      return { kind: 'iframe', provider: providerLabel, title: customTitle || providerLabel, rawUrl: input, src: input, isAdult };
     }
 
     const peerConfig = {
@@ -1513,14 +1969,22 @@
     };
 
     let peer = null;
-    let role = null;
+    let role = null; // 'host' | 'member_host' | 'viewer'
+    let isMod = false;
     let isVip = false;
+    let isRegisteredMember = false;
+    let currentMemberUsername = "";
+    let currentSpeed = 1;
+    let adultWarningAccepted = false;
+    let adultApprovedByAdmin = false;
+
     let myRoomId = "";
     let myNickname = "Misafir";
     let viewers = [];
     let bannedPeers = new Set();
     let hostConn = null;
     let currentMedia = null;
+    let pendingResumeTime = 0;
     let activeStream = null;
     let activeMode = null;
     let tvQueue = [];
@@ -1532,6 +1996,9 @@
     const localVideo = document.getElementById('local-video');
     const remoteVideo = document.getElementById('remote-video');
     const fallbackOverlay = document.getElementById('fallback-overlay');
+    const adultGateOverlay = document.getElementById('adult-gate-overlay');
+
+    localVideo.addEventListener('ended', () => handleMediaEnded());
 
     function getActiveVideoEl() {
       if (activeMode === 'stream' && role === 'viewer') return remoteVideo;
@@ -1541,10 +2008,29 @@
     }
 
     function sendRoomSignal(payload) {
-      if (role === 'host') {
+      if (role === 'host' || role === 'member_host') {
         broadcast(payload);
       } else if (role === 'viewer' && hostConn && hostConn.open) {
         hostConn.send(payload);
+      }
+    }
+
+    // İzleyici veya Admin videoyu baştan başlatır (donma önleyici temiz sıfırlama)
+    function restartFromBeginning() {
+      const vid = getActiveVideoEl();
+      if (!vid || vid.srcObject !== null || !vid.src) return;
+      suppressLocalEvents = true;
+      try {
+        vid.pause();
+        vid.currentTime = 0;
+        vid.playbackRate = currentSpeed || 1;
+        const p = vid.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch (e) {}
+      setTimeout(() => { suppressLocalEvents = false; }, 160);
+
+      if (canControlPlayback()) {
+        sendRoomSignal({ type: 'playback', action: 'seek', time: 0, speed: currentSpeed });
       }
     }
 
@@ -1552,76 +2038,114 @@
       if (!canControlPlayback()) return;
       const vid = getActiveVideoEl();
 
+      suppressLocalEvents = true;
       if (action === 'play') {
         if (vid && vid.srcObject === null && vid.src) {
-          vid.play().catch(() => {});
+          vid.playbackRate = currentSpeed || 1;
+          const p = vid.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
         }
-        sendRoomSignal({ type: 'playback', action: 'play', time: vid ? vid.currentTime : 0 });
+        sendRoomSignal({ type: 'playback', action: 'play', time: vid ? vid.currentTime : 0, speed: currentSpeed });
       } else if (action === 'pause') {
-        if (vid && vid.srcObject === null && vid.src) {
-          vid.pause();
-        }
-        sendRoomSignal({ type: 'playback', action: 'pause', time: vid ? vid.currentTime : 0 });
+        if (vid && vid.srcObject === null && vid.src) vid.pause();
+        sendRoomSignal({ type: 'playback', action: 'pause', time: vid ? vid.currentTime : 0, speed: currentSpeed });
       } else if (action === 'seekDelta') {
         if (vid && vid.srcObject === null && Number.isFinite(vid.currentTime)) {
           const targetTime = Math.max(0, vid.currentTime + value);
           vid.currentTime = targetTime;
-          sendRoomSignal({ type: 'playback', action: 'seek', time: targetTime });
+          sendRoomSignal({ type: 'playback', action: 'seek', time: targetTime, speed: currentSpeed });
         }
       } else if (action === 'sync') {
         if (vid && vid.srcObject === null && Number.isFinite(vid.currentTime)) {
           sendRoomSignal({
             type: 'playback',
             action: vid.paused ? 'pause' : 'play',
-            time: vid.currentTime
+            time: vid.currentTime,
+            speed: currentSpeed
           });
         }
         addSystemMsg(t('syncedAllMsg'));
       }
+      setTimeout(() => { suppressLocalEvents = false; }, 140);
+      if (role === 'host') savePersistentRoomState();
     }
 
     function applyRemotePlaybackSignal(data) {
       const vid = getActiveVideoEl();
       if (!vid) return;
+      if (typeof data.speed === 'number' && data.speed > 0) {
+        currentSpeed = data.speed;
+        applySpeedToElements(currentSpeed);
+      }
       suppressLocalEvents = true;
 
       if (typeof data.time === 'number' && Number.isFinite(data.time) && vid.srcObject === null) {
-        if (Math.abs((vid.currentTime || 0) - data.time) > 0.25) {
+        if (Math.abs((vid.currentTime || 0) - data.time) > 0.35) {
           vid.currentTime = data.time;
         }
       }
 
       if (data.action === 'play') {
-        vid.play().catch(() => {});
+        const p = vid.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
       } else if (data.action === 'pause') {
         vid.pause();
       } else if (data.action === 'seek' && typeof data.time === 'number' && vid.srcObject === null) {
         vid.currentTime = data.time;
+        if (!vid.paused) {
+          const p = vid.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        }
       }
 
-      setTimeout(() => { suppressLocalEvents = false; }, 120);
+      setTimeout(() => { suppressLocalEvents = false; }, 140);
     }
 
     localVideo.addEventListener('play', () => {
       if (suppressLocalEvents || !canControlPlayback()) return;
-      sendRoomSignal({ type: 'playback', action: 'play', time: localVideo.currentTime || 0 });
+      sendRoomSignal({ type: 'playback', action: 'play', time: localVideo.currentTime || 0, speed: currentSpeed });
+      if (role === 'host') savePersistentRoomState();
     });
 
     localVideo.addEventListener('pause', () => {
       if (suppressLocalEvents || !canControlPlayback()) return;
-      sendRoomSignal({ type: 'playback', action: 'pause', time: localVideo.currentTime || 0 });
+      sendRoomSignal({ type: 'playback', action: 'pause', time: localVideo.currentTime || 0, speed: currentSpeed });
+      if (role === 'host') savePersistentRoomState();
     });
 
     localVideo.addEventListener('seeked', () => {
       if (suppressLocalEvents || !canControlPlayback()) return;
-      sendRoomSignal({ type: 'playback', action: 'seek', time: localVideo.currentTime || 0 });
+      sendRoomSignal({ type: 'playback', action: 'seek', time: localVideo.currentTime || 0, speed: currentSpeed });
+      if (role === 'host') savePersistentRoomState();
     });
 
+    // Telefon ekranı kararsa veya sekme arka plana geçerse odadan ÇIKMAYALIM
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && role === 'host') savePersistentRoomState();
+      if (!document.hidden && !userExplicitlyExited) {
+        const vid = getActiveVideoEl();
+        if (vid && vid.srcObject === null && vid.src) {
+          applySpeedToElements(currentSpeed);
+        }
+      }
+    });
+
+    setInterval(() => {
+      const vid = getActiveVideoEl();
+      if (currentMedia && vid && vid.srcObject === null && !vid.paused) {
+        recordWatchHistory(currentMedia, vid.currentTime || 0);
+      }
+      if (role === 'host') savePersistentRoomState();
+    }, 3000);
+
     function switchAsideTab(tab) {
-      document.getElementById('aside-tab-chat').classList.toggle('active', tab === 'chat');
-      document.getElementById('aside-tab-viewers').classList.toggle('active', tab === 'viewers');
+      ['chat', 'viewers', 'history'].forEach(k => {
+        document.getElementById('aside-tab-' + k).classList.toggle('active', k === tab);
+      });
       document.getElementById('chat-panel').style.display = (tab === 'chat') ? 'flex' : 'none';
       document.getElementById('viewers-panel').style.display = (tab === 'viewers') ? 'flex' : 'none';
+      document.getElementById('history-panel').style.display = (tab === 'history') ? 'flex' : 'none';
+      if (tab === 'history') renderHistoryPanel();
     }
 
     function hideFallback() { fallbackOverlay.style.display = 'none'; }
@@ -1642,6 +2166,34 @@
       fallbackOverlay.style.display = 'flex';
     }
 
+    function confirmAdultWarning() {
+      adultWarningAccepted = true;
+      if (role === 'viewer' && hostConn && hostConn.open) {
+        hostConn.send({ type: 'adult_warning_accepted', name: myNickname });
+      }
+      updateAdultGateVisibility();
+    }
+
+    function updateAdultGateVisibility() {
+      const needsGate = Boolean(currentMedia && currentMedia.isAdult) && role === 'viewer' && !isMod;
+      if (!needsGate) {
+        adultGateOverlay.style.display = 'none';
+        return;
+      }
+
+      if (adultWarningAccepted && adultApprovedByAdmin) {
+        adultGateOverlay.style.display = 'none';
+        renderMediaElement(currentMedia);
+      } else {
+        adultGateOverlay.style.display = 'flex';
+        embedFrame.style.display = 'none';
+        localVideo.style.display = 'none';
+        remoteVideo.style.display = 'none';
+        const stateEl = document.getElementById('adult-approval-state');
+        stateEl.textContent = adultWarningAccepted ? t('adultWaitingAdmin') : t('adultNotApproved');
+      }
+    }
+
     function switchStage(mode) {
       document.getElementById('empty-stage').style.display = 'none';
       embedFrame.style.display = (mode === 'iframe') ? 'block' : 'none';
@@ -1651,18 +2203,23 @@
       if (mode !== 'local') localVideo.pause();
     }
 
-    function applyMediaToStage(mediaObj) {
+    function renderMediaElement(mediaObj) {
       if (!mediaObj) return;
-      currentMedia = mediaObj;
-      activeMode = 'media';
-      hideFallback();
-
       if (mediaObj.localFileUrl) {
         switchStage('local');
         localVideo.src = mediaObj.localFileUrl;
-        localVideo.play().catch(() => {});
+        localVideo.playbackRate = currentSpeed || 1;
+        localVideo.onloadedmetadata = () => {
+          if (pendingResumeTime > 0 && Number.isFinite(localVideo.duration)) {
+            localVideo.currentTime = Math.min(pendingResumeTime, Math.max(0, localVideo.duration - 1));
+            pendingResumeTime = 0;
+          }
+          localVideo.playbackRate = currentSpeed || 1;
+          const p = localVideo.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        };
         activeStream = localVideo.captureStream ? localVideo.captureStream() : (localVideo.mozCaptureStream ? localVideo.mozCaptureStream() : null);
-        if (role === 'host' && activeStream) {
+        if ((role === 'host' || role === 'member_host') && activeStream) {
           viewers.forEach(v => {
             if (v.conn && v.conn.open) peer.call(v.peerId, activeStream);
           });
@@ -1670,7 +2227,16 @@
       } else if (mediaObj.kind === 'direct') {
         switchStage('local');
         localVideo.src = mediaObj.src;
-        localVideo.play().catch(() => {});
+        localVideo.playbackRate = currentSpeed || 1;
+        localVideo.onloadedmetadata = () => {
+          if (pendingResumeTime > 0 && Number.isFinite(localVideo.duration)) {
+            localVideo.currentTime = Math.min(pendingResumeTime, Math.max(0, localVideo.duration - 1));
+            pendingResumeTime = 0;
+          }
+          localVideo.playbackRate = currentSpeed || 1;
+          const p = localVideo.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        };
       } else {
         switchStage('iframe');
         if (window.location.protocol === 'file:') {
@@ -1680,6 +2246,24 @@
         }
         embedFrame.src = mediaObj.src;
       }
+      updateControlPermissionsUI();
+    }
+
+    function applyMediaToStage(mediaObj, resumeSec = 0) {
+      if (!mediaObj) return;
+      currentMedia = mediaObj;
+      pendingResumeTime = resumeSec || 0;
+      activeMode = 'media';
+      hideFallback();
+      recordWatchHistory(mediaObj, resumeSec || 0);
+
+      if (mediaObj.isAdult && role === 'viewer' && !isMod) {
+        updateAdultGateVisibility();
+        return;
+      }
+
+      adultGateOverlay.style.display = 'none';
+      renderMediaElement(mediaObj);
     }
 
     function serializeQueueForSync() {
@@ -1690,14 +2274,16 @@
         provider: item.provider,
         src: item.src,
         rawUrl: item.rawUrl,
+        isAdult: Boolean(item.isAdult),
         isLocal: Boolean(item.localFileUrl)
       }));
     }
 
+    // Ardışık kuyruk sadece Admin'e gösterilir; diğerlerine kuyruk listesi/isimleri gönderilmez
     function syncQueueState() {
-      if (role !== 'host') return;
+      if (!hasFullStaffPrivileges()) return;
       renderQueueList();
-      broadcast({ type: 'queue_sync', queue: serializeQueueForSync(), index: currentQueueIndex });
+      if (role === 'host') savePersistentRoomState();
     }
 
     function renderQueueList() {
@@ -1705,33 +2291,37 @@
       const list = document.getElementById('tv-queue-list');
       const countEl = document.getElementById('queue-count');
 
-      panel.style.display = (role === 'host' || tvQueue.length > 0) ? 'flex' : 'none';
+      panel.style.display = (role === 'host') ? 'flex' : 'none';
+      if (role !== 'host') return;
+
       countEl.textContent = String(tvQueue.length);
       list.innerHTML = '';
 
       tvQueue.forEach((item, idx) => {
         const div = document.createElement('div');
         div.className = 'tv-item' + (idx === currentQueueIndex ? ' active' : '');
+        const adultTag = item.isAdult ? '🔞 ' : '';
         div.innerHTML = `
           <span>${idx + 1}.</span>
-          <span class="tv-item-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</span>
-          ${role === 'host' ? `
-            <button type="button" class="tv-tiny-btn" onclick="playQueueIndex(${idx})">▶</button>
-            <button type="button" class="tv-tiny-btn" onclick="removeQueueIndex(${idx})">✕</button>
-          ` : ''}
+          <span class="tv-item-title" title="${escapeHtml(item.title)}">${adultTag}${escapeHtml(item.title)}</span>
+          <button type="button" class="tv-tiny-btn" onclick="playQueueIndex(${idx})">▶</button>
+          <button type="button" class="tv-tiny-btn" onclick="removeQueueIndex(${idx})">✕</button>
         `;
         list.appendChild(div);
       });
     }
 
     function addUrlToQueue() {
+      if (!hasFullStaffPrivileges()) return;
       const raw = document.getElementById('media-url').value.trim();
-      const mediaObj = resolveMediaSource(raw);
+      const isAdult = document.getElementById('is-adult-media').checked;
+      const mediaObj = resolveMediaSource(raw, '', isAdult);
       if (!mediaObj) return alert(t('invalidUrlAlert'));
 
       const entry = { id: 'q-' + Math.random().toString(36).substring(2, 8), ...mediaObj };
       tvQueue.push(entry);
       document.getElementById('media-url').value = '';
+      document.getElementById('is-adult-media').checked = false;
       addSystemMsg(t('addedToQueueMsg', { title: entry.title }));
 
       if (currentQueueIndex === -1 && !currentMedia) playQueueIndex(0);
@@ -1739,32 +2329,36 @@
     }
 
     function playQueueIndex(idx) {
-      if (role !== 'host' || idx < 0 || idx >= tvQueue.length) return;
+      if (!hasFullStaffPrivileges() || idx < 0 || idx >= tvQueue.length) return;
       currentQueueIndex = idx;
       const item = tvQueue[idx];
 
       if (item.localFileUrl) {
         activeMode = 'stream';
+        currentMedia = item;
         switchStage('local');
         localVideo.src = item.localFileUrl;
+        localVideo.playbackRate = currentSpeed || 1;
         localVideo.onloadedmetadata = () => {
-          localVideo.play().catch(() => {});
+          localVideo.playbackRate = currentSpeed || 1;
+          const p = localVideo.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
           activeStream = localVideo.captureStream ? localVideo.captureStream() : (localVideo.mozCaptureStream ? localVideo.mozCaptureStream() : null);
-          broadcast({ type: 'stream_mode', title: item.title });
+          sendRoomSignal({ type: 'stream_mode', title: 'Live Broadcast', isAdult: Boolean(item.isAdult), speed: currentSpeed });
           viewers.forEach(v => {
             if (v.conn && v.conn.open && activeStream) peer.call(v.peerId, activeStream);
           });
         };
       } else {
-        applyMediaToStage(item);
-        broadcast({ type: 'load_media', media: item });
+        applyMediaToStage(item, 0);
+        sendRoomSignal({ type: 'load_media', media: item, resumeTime: 0, speed: currentSpeed });
       }
       addSystemMsg(t('streamStartedMsg', { provider: item.title }));
       syncQueueState();
     }
 
     function playNextInQueue() {
-      if (role !== 'host') return;
+      if (!hasFullStaffPrivileges()) return;
       if (currentQueueIndex + 1 < tvQueue.length) playQueueIndex(currentQueueIndex + 1);
       else {
         addSystemMsg(t('queueFinishedMsg'));
@@ -1773,7 +2367,7 @@
     }
 
     function removeQueueIndex(idx) {
-      if (role !== 'host') return;
+      if (!hasFullStaffPrivileges()) return;
       tvQueue.splice(idx, 1);
       if (idx < currentQueueIndex) currentQueueIndex--;
       else if (idx === currentQueueIndex) currentQueueIndex = -1;
@@ -1781,30 +2375,35 @@
     }
 
     function clearQueue() {
-      if (role !== 'host') return;
+      if (!hasFullStaffPrivileges()) return;
       tvQueue = [];
       currentQueueIndex = -1;
       syncQueueState();
     }
 
     function handleMediaEnded() {
-      if (role === 'host' && activeMode === 'media') playNextInQueue();
+      if (hasFullStaffPrivileges() && activeMode === 'media') playNextInQueue();
     }
 
     function loadFromUrl(playImmediately = true) {
+      if (!hasFullStaffPrivileges()) return;
       const raw = document.getElementById('media-url').value.trim();
-      const mediaObj = resolveMediaSource(raw);
+      const isAdult = document.getElementById('is-adult-media').checked;
+      const mediaObj = resolveMediaSource(raw, '', isAdult);
       if (!mediaObj) return alert(t('invalidUrlAlert'));
 
       if (playImmediately) {
-        applyMediaToStage(mediaObj);
-        broadcast({ type: 'load_media', media: mediaObj });
+        applyMediaToStage(mediaObj, 0);
+        sendRoomSignal({ type: 'load_media', media: mediaObj, resumeTime: 0, speed: currentSpeed });
         addSystemMsg(t('streamStartedMsg', { provider: mediaObj.provider }));
+        if (role === 'host') savePersistentRoomState();
       }
     }
 
     function handleLocalFiles(event) {
+      if (!hasFullStaffPrivileges()) return;
       const files = Array.from(event.target.files || []);
+      const isAdult = document.getElementById('is-adult-media').checked;
       if (!files.length) return;
 
       const startLen = tvQueue.length;
@@ -1816,6 +2415,7 @@
           title: file.name,
           rawUrl: file.name,
           src: '',
+          isAdult,
           localFileUrl: URL.createObjectURL(file)
         });
         addSystemMsg(t('addedToQueueMsg', { title: file.name }));
@@ -1827,6 +2427,7 @@
     }
 
     async function startScreenStream() {
+      if (!hasFullStaffPrivileges()) return;
       if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
         return alert(t('embedRestrictedMsg'));
       }
@@ -1838,11 +2439,11 @@
         localVideo.srcObject = stream;
         localVideo.play().catch(() => {});
 
-        broadcast({ type: 'stream_mode', title: 'Screen Share' });
+        sendRoomSignal({ type: 'stream_mode', title: 'Screen Share', speed: currentSpeed });
         viewers.forEach(v => {
           if (v.conn && v.conn.open && activeStream) peer.call(v.peerId, activeStream);
         });
-        addSystemMsg(t('screenStartedMsg'));
+        addSystemMsg(t('hostStartedStreamMsg'));
 
         stream.getVideoTracks()[0].onended = () => {
           localVideo.srcObject = null;
@@ -1852,12 +2453,14 @@
     }
 
     function forceSync() {
-      if (role !== 'host') return;
+      if (!hasFullStaffPrivileges()) return;
+      const vid = getActiveVideoEl();
+      const nowTime = (vid && vid.srcObject === null && Number.isFinite(vid.currentTime)) ? vid.currentTime : 0;
       if (activeMode === 'media' && currentMedia) {
-        broadcast({ type: 'load_media', media: currentMedia });
+        sendRoomSignal({ type: 'load_media', media: currentMedia, resumeTime: nowTime, speed: currentSpeed });
         addSystemMsg(t('syncedAllMsg'));
       } else if (activeMode === 'stream' && activeStream) {
-        broadcast({ type: 'stream_mode', title: 'Live Stream' });
+        sendRoomSignal({ type: 'stream_mode', title: 'Live Stream', speed: currentSpeed });
         viewers.forEach(v => {
           if (v.conn && v.conn.open) peer.call(v.peerId, activeStream);
         });
@@ -1867,7 +2470,7 @@
     }
 
     function updateViewerCount() {
-      const count = (role === 'host') ? viewers.length : 0;
+      const count = (role === 'host' || role === 'member_host' || isMod) ? viewers.length : 0;
       document.getElementById('viewer-count').textContent = String(count);
     }
 
@@ -1875,10 +2478,10 @@
       const panel = document.getElementById('viewers-panel');
       panel.innerHTML = '';
 
-      if (role !== 'host') {
+      if (!hasFullStaffPrivileges()) {
         const div = document.createElement('div');
         div.className = 'msg sys';
-        div.textContent = `${myNickname} (${isVip ? t('roleVip') : t('roleViewer')})`;
+        div.textContent = `${myNickname}`;
         panel.appendChild(div);
         return;
       }
@@ -1894,12 +2497,21 @@
       viewers.forEach(v => {
         const card = document.createElement('div');
         card.className = 'viewer-card';
+        const badgeClass = v.mod ? 'mod' : (v.vip ? 'vip' : '');
+        const badgeText = v.mod ? t('roleMod') : (v.vip ? t('roleVip') : (v.isMember ? t('roleMember') : t('roleViewer')));
+
+        const adminOnlyButtons = (role === 'host') ? `
+          <button type="button" class="v-btn mod-btn ${v.mod ? 'active' : ''}" onclick="toggleViewerMod('${v.peerId}')">${v.mod ? t('removeModBtn') : t('makeModBtn')}</button>
+          <button type="button" class="v-btn adult-btn ${v.adultApproved ? 'active' : ''}" onclick="toggleViewerAdultApproval('${v.peerId}')">${v.adultApproved ? t('denyAdultBtn') : t('allowAdultBtn')}</button>
+        ` : '';
+
         card.innerHTML = `
           <div class="viewer-top">
             <span>${escapeHtml(v.name || t('defaultViewerName'))}</span>
-            <span class="viewer-badge ${v.vip ? 'vip' : ''}">${v.vip ? t('roleVip') : t('roleViewer')}</span>
+            <span class="viewer-badge ${badgeClass}">${badgeText}</span>
           </div>
           <div class="viewer-actions">
+            ${adminOnlyButtons}
             <button type="button" class="v-btn vip-btn ${v.vip ? 'active' : ''}" onclick="toggleViewerVip('${v.peerId}')">${v.vip ? t('removeVipBtn') : t('makeVipBtn')}</button>
             <button type="button" class="v-btn" onclick="kickViewer('${v.peerId}')">${t('kickBtn')}</button>
             <button type="button" class="v-btn danger" onclick="banViewer('${v.peerId}')">${t('banBtn')}</button>
@@ -1909,8 +2521,20 @@
       });
     }
 
-    function toggleViewerVip(peerId) {
+    function toggleViewerMod(peerId) {
       if (role !== 'host') return;
+      const target = viewers.find(v => v.peerId === peerId);
+      if (!target) return;
+      target.mod = !target.mod;
+      if (target.conn && target.conn.open) {
+        target.conn.send({ type: 'mod_status', mod: target.mod });
+      }
+      addSystemMsg(t(target.mod ? 'modGrantedMsg' : 'modRevokedMsg', { name: target.name }));
+      renderViewersList();
+    }
+
+    function toggleViewerVip(peerId) {
+      if (!hasFullStaffPrivileges()) return;
       const target = viewers.find(v => v.peerId === peerId);
       if (!target) return;
       target.vip = !target.vip;
@@ -1921,8 +2545,20 @@
       renderViewersList();
     }
 
-    function kickViewer(peerId) {
+    function toggleViewerAdultApproval(peerId) {
       if (role !== 'host') return;
+      const target = viewers.find(v => v.peerId === peerId);
+      if (!target) return;
+      target.adultApproved = !target.adultApproved;
+      if (target.conn && target.conn.open) {
+        target.conn.send({ type: 'adult_approval', approved: target.adultApproved });
+      }
+      addSystemMsg(t(target.adultApproved ? 'adultGrantedMsg' : 'adultRevokedMsg', { name: target.name }));
+      renderViewersList();
+    }
+
+    function kickViewer(peerId) {
+      if (!hasFullStaffPrivileges()) return;
       const target = viewers.find(v => v.peerId === peerId);
       if (!target) return;
       if (target.conn && target.conn.open) {
@@ -1936,7 +2572,7 @@
     }
 
     function banViewer(peerId) {
-      if (role !== 'host') return;
+      if (!hasFullStaffPrivileges()) return;
       const target = viewers.find(v => v.peerId === peerId);
       if (!target) return;
       bannedPeers.add(peerId);
@@ -1950,36 +2586,54 @@
       addSystemMsg(t('bannedMsg', { name: target.name }));
     }
 
-    function enterCinemaRoom(isHost, roomId) {
+    function enterCinemaRoom(roomId) {
       document.getElementById('login-screen').style.display = 'none';
       document.getElementById('app-screen').style.display = 'flex';
       document.getElementById('display-room-id').textContent = roomId;
-      document.getElementById('role-label').textContent = isHost ? t('roleHost') : (isVip ? t('roleVip') : t('roleViewer'));
-      document.getElementById('host-bar').style.display = isHost ? 'flex' : 'none';
-      document.getElementById('tv-queue-panel').style.display = isHost ? 'flex' : 'none';
-      if (!isHost) document.getElementById('stage-hint').textContent = t('viewerHint');
+      refreshRoleLabel();
+      if (!hasFullStaffPrivileges()) document.getElementById('stage-hint').textContent = t('viewerHint');
       updateControlPermissionsUI();
       renderViewersList();
       renderQueueList();
+      renderHistoryPanel();
     }
 
-    function startAsHost() {
-      myNickname = document.getElementById('user-name').value.trim() || t('defaultHostName');
-      const customCode = document.getElementById('custom-room-code').value.trim().replace(/[^a-zA-Z0-9-_]/g, '');
-      const roomCode = customCode || ('cine-' + Math.random().toString(36).substring(2, 7));
-
+    function startHostWithCode(roomCode, hostRoleType) {
       peer = new Peer(roomCode, peerConfig);
 
       peer.on('open', (id) => {
-        role = 'host';
+        role = hostRoleType;
+        isMod = false;
         isVip = true;
         myRoomId = id;
-        enterCinemaRoom(true, id);
+        enterCinemaRoom(id);
         addSystemMsg(t('roomOpenedMsg', { id }));
+
+        if (role === 'host') {
+          const saved = getPersistentRoomState();
+          if (saved && Array.isArray(saved.queue) && saved.queue.length > 0) {
+            tvQueue = saved.queue;
+            currentQueueIndex = typeof saved.index === 'number' ? saved.index : 0;
+            renderQueueList();
+          }
+          if (typeof saved?.speed === 'number' && saved.speed > 0) {
+            currentSpeed = saved.speed;
+          }
+          if (saved && saved.currentMedia && !saved.currentMedia.localFileUrl) {
+            applyMediaToStage(saved.currentMedia, saved.currentTime || 0);
+          }
+        }
       });
 
       peer.on('error', (err) => {
-        alert(t('roomCreateErr', { err: err.type }));
+        if (role === 'host' && err.type === 'unavailable-id') {
+          role = 'host';
+          myRoomId = roomCode;
+          enterCinemaRoom(roomCode);
+          addSystemMsg(t('roomOpenedMsg', { id: roomCode }));
+        } else {
+          alert(t('joinErrAlert', { err: err.type }));
+        }
       });
 
       peer.on('connection', (conn) => {
@@ -1991,37 +2645,47 @@
           return;
         }
 
-        const viewerEntry = { peerId: conn.peer, conn, name: t('defaultViewerName'), vip: false };
+        const viewerEntry = {
+          peerId: conn.peer,
+          conn,
+          name: (conn.metadata && conn.metadata.name) || t('defaultViewerName'),
+          isMember: Boolean(conn.metadata && conn.metadata.isMember),
+          mod: false,
+          vip: false,
+          adultApproved: false
+        };
         viewers.push(viewerEntry);
         updateViewerCount();
         renderViewersList();
 
         conn.on('open', () => {
-          if (conn.metadata && conn.metadata.name) {
-            viewerEntry.name = conn.metadata.name;
-            renderViewersList();
-          }
           addSystemMsg(t('viewerJoinedMsg', { name: viewerEntry.name }));
 
-          conn.send({ type: 'queue_sync', queue: serializeQueueForSync(), index: currentQueueIndex });
+          const vid = getActiveVideoEl();
+          const currentSec = (vid && vid.srcObject === null && Number.isFinite(vid.currentTime)) ? vid.currentTime : 0;
+
           if (activeMode === 'media' && currentMedia && !currentMedia.localFileUrl) {
-            conn.send({ type: 'load_media', media: currentMedia });
+            conn.send({ type: 'load_media', media: currentMedia, resumeTime: currentSec, speed: currentSpeed });
           } else if (activeMode === 'stream' && activeStream) {
             peer.call(conn.peer, activeStream);
-            conn.send({ type: 'stream_mode', title: 'Live Stream' });
+            conn.send({ type: 'stream_mode', title: 'Live Stream', speed: currentSpeed });
           }
         });
 
         conn.on('data', (data) => {
-          if (data.type === 'hello' && data.name) {
-            viewerEntry.name = data.name;
+          if (data.type === 'hello') {
+            if (data.name) viewerEntry.name = data.name;
+            if (typeof data.isMember === 'boolean') viewerEntry.isMember = data.isMember;
             renderViewersList();
           } else if (data.type === 'chat') {
-            addChatMsg(data.user, data.text, Boolean(viewerEntry.vip));
+            addChatMsg(data.user, data.text, Boolean(viewerEntry.mod), Boolean(viewerEntry.vip));
             broadcast(data, conn);
-          } else if (data.type === 'playback' && viewerEntry.vip) {
+          } else if (data.type === 'playback' && (viewerEntry.mod || viewerEntry.vip)) {
             applyRemotePlaybackSignal(data);
             broadcast(data, conn);
+            if (role === 'host') savePersistentRoomState();
+          } else if (data.type === 'adult_warning_accepted') {
+            addSystemMsg(`🔞 ${viewerEntry.name} -> 18+ uyarısını onayladı.`);
           }
         });
 
@@ -2039,23 +2703,29 @@
       myNickname = document.getElementById('user-name').value.trim() || t('defaultViewerName');
       const targetId = document.getElementById('target-room-code').value.trim();
       if (!targetId) return alert(t('enterRoomCodeAlert'));
+      joinRoomById(targetId, 'viewer');
+    }
 
+    function joinRoomById(targetId, viewerRoleType) {
       peer = new Peer(peerConfig);
 
       peer.on('open', () => {
-        role = 'viewer';
+        role = viewerRoleType;
+        isMod = false;
         isVip = false;
         myRoomId = targetId;
-        hostConn = peer.connect(targetId, { metadata: { name: myNickname } });
+        hostConn = peer.connect(targetId, { metadata: { name: myNickname, isMember: isRegisteredMember } });
 
         hostConn.on('open', () => {
-          hostConn.send({ type: 'hello', name: myNickname });
-          enterCinemaRoom(false, targetId);
+          hostConn.send({ type: 'hello', name: myNickname, isMember: isRegisteredMember });
+          enterCinemaRoom(targetId);
           addSystemMsg(t('joinedRoomMsg', { id: targetId }));
         });
 
         hostConn.on('data', (data) => handleViewerData(data));
-        hostConn.on('close', () => addSystemMsg(t('hostDisconnectedMsg')));
+        hostConn.on('close', () => {
+          if (!userExplicitlyExited) addSystemMsg(t('hostDisconnectedMsg'));
+        });
       });
 
       peer.on('error', (err) => {
@@ -2067,6 +2737,7 @@
         call.on('stream', (stream) => {
           switchStage('remote');
           remoteVideo.srcObject = stream;
+          remoteVideo.playbackRate = currentSpeed || 1;
           remoteVideo.play().catch(() => {
             addSystemMsg(t('clickToPlayMsg'));
           });
@@ -2076,27 +2747,37 @@
 
     function handleViewerData(data) {
       if (data.type === 'chat') {
-        addChatMsg(data.user, data.text, false);
+        addChatMsg(data.user, data.text, false, false);
       } else if (data.type === 'load_media' && data.media) {
-        applyMediaToStage(data.media);
+        if (typeof data.speed === 'number' && data.speed > 0) currentSpeed = data.speed;
+        applyMediaToStage(data.media, data.resumeTime || 0);
       } else if (data.type === 'stream_mode') {
+        if (typeof data.speed === 'number' && data.speed > 0) currentSpeed = data.speed;
         activeMode = 'stream';
         switchStage('remote');
         addSystemMsg(t('hostStartedStreamMsg'));
       } else if (data.type === 'playback') {
         applyRemotePlaybackSignal(data);
-      } else if (data.type === 'queue_sync') {
-        tvQueue = Array.isArray(data.queue) ? data.queue : [];
-        currentQueueIndex = typeof data.index === 'number' ? data.index : -1;
+      } else if (data.type === 'speed' && typeof data.speed === 'number' && data.speed > 0) {
+        currentSpeed = data.speed;
+        applySpeedToElements(currentSpeed);
+      } else if (data.type === 'mod_status') {
+        isMod = Boolean(data.mod);
+        refreshRoleLabel();
+        updateControlPermissionsUI();
+        renderViewersList();
         renderQueueList();
       } else if (data.type === 'vip_status') {
         isVip = Boolean(data.vip);
-        document.getElementById('role-label').textContent = isVip ? t('roleVip') : t('roleViewer');
+        refreshRoleLabel();
         updateControlPermissionsUI();
         renderViewersList();
+      } else if (data.type === 'adult_approval') {
+        adultApprovedByAdmin = Boolean(data.approved);
+        updateAdultGateVisibility();
       } else if (data.type === 'mod_action') {
         alert(data.reason || t('youKickedMsg'));
-        location.reload();
+        explicitUserLogout();
       } else if (data.type === 'delete_msg' && data.msgId) {
         const el = document.getElementById(data.msgId);
         if (el) el.remove();
@@ -2127,19 +2808,19 @@
     }
 
     function deleteChatMessage(msgId) {
-      if (role !== 'host') return;
+      if (!hasFullStaffPrivileges()) return;
       const el = document.getElementById(msgId);
       if (el) el.remove();
-      broadcast({ type: 'delete_msg', msgId });
+      sendRoomSignal({ type: 'delete_msg', msgId });
     }
 
-    function addChatMsg(user, text, vipUser = false) {
+    function addChatMsg(user, text, modUser = false, vipUser = false) {
       const box = document.getElementById('chat-box');
       const msgId = 'msg-' + (++msgCounter) + '-' + Math.random().toString(36).substring(2, 5);
       const div = document.createElement('div');
       div.id = msgId;
-      div.className = 'msg' + (vipUser ? ' vip-msg' : '');
-      const delBtn = (role === 'host')
+      div.className = 'msg' + (modUser ? ' mod-msg' : (vipUser ? ' vip-msg' : ''));
+      const delBtn = hasFullStaffPrivileges()
         ? `<button type="button" class="del-msg-btn" onclick="deleteChatMessage('${msgId}')">✕</button>`
         : '';
       div.innerHTML = `<span><strong>${escapeHtml(user)}:</strong> ${escapeHtml(text)}</span>${delBtn}`;
@@ -2166,16 +2847,24 @@
       const text = input.value.trim();
       if (!text) return;
 
-      addChatMsg(myNickname, text, role === 'host' || isVip);
+      addChatMsg(myNickname, text, role === 'host' || isMod, isVip);
       const payload = { type: 'chat', user: myNickname, text };
 
-      if (role === 'host') broadcast(payload);
-      else if (role === 'viewer' && hostConn && hostConn.open) hostConn.send(payload);
+      sendRoomSignal(payload);
       input.value = '';
       document.getElementById('emoji-picker').classList.remove('open');
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      if (firebaseDb) {
+        firebaseDb.ref('users').get().then(snap => {
+          if (snap.exists()) {
+            const merged = { ...getUsers(), ...snap.val() };
+            localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(merged));
+          }
+        }).catch(() => {});
+      }
+
       const params = new URLSearchParams(window.location.search);
       const langParam = params.get('lang');
       if (langParam && translations[langParam]) currentLang = langParam;
